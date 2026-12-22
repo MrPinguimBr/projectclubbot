@@ -227,6 +227,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
     descartar: async (i) => { await i.deferUpdate(); await s.descartar(eu(i)); await editor(i, { nota: 'Mudanças descartadas.' }); },
     desfazer: async (i) => { await i.deferUpdate(); await s.desfazer(eu(i)); await editor(i, { nota: 'Voltei para a versão anterior. Clique de novo para trocar de volta.' }); },
   };
+  ed.figurinha = ed.adesivo; // mesmo pedido, vindo do menu do álbum
   function mudarForm(aba, fn) {
     return async (i) => { await i.deferUpdate(); await s.editar(eu(i), (p) => fn(p, i)); await editor(i, { aba }); };
   }

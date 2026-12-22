@@ -6,6 +6,7 @@ import { COMANDOS } from '../src/discord/comandos.js';
 import { criarGaleria } from '../src/discord/galeria.js';
 import { criarInteracoes } from '../src/discord/interacoes.js';
 import { seguro } from '../src/discord/telas.js';
+import { FIGURINHAS } from '../src/render/catalogo.js';
 import { ANA, BIA, STAFF, montar } from './apoio.js';
 
 const CARGO = '200000000000000001';
@@ -280,17 +281,17 @@ test('conquista nova avisa uma vez, dá pacote e pode ser destacada', async (t) 
 test('álbum: abre pacote, mostra o dos outros e libera o adesivo', async (t) => {
   const { agir, s, bd } = await palco(t);
   const meu = ultimo(await agir(ANA, { comando: 'album' }));
-  assert.match(meu.content, /0 de 24/);
+  assert.match(meu.content, /0 de 32/);
   assert.equal(ultimo(await agir(ANA, { id: 'ed:adesivo:meio', valores: ['gato'] })).content, 'Você ainda não tem essa figurinha.');
   assert.match(ultimo(await agir(ANA, { id: 'alb:abrir' })).content, /Você tirou/);
   await bd.q("insert into figurinhas values ($1, 'gato', 1, now()) on conflict do nothing", [ANA]);
   const aba = ultimo(await agir(ANA, { id: 'ed:aba', valores: ['adesivos'] }));
-  assert.ok(aba.components[2].components[0].options.some((o) => o.value === 'gato'));
-  await agir(ANA, { id: 'ed:adesivo:meio', valores: ['gato'] });
+  assert.ok(aba.components[3].components[0].options.some((o) => o.value === 'gato'));
+  await agir(ANA, { id: 'ed:figurinha:meio', valores: ['gato'] });
   assert.equal((await s.rascunho(ANA)).perfil.adesivos.find((a) => a.pos === 'meio').id, 'gato');
   const outro = ultimo(await agir(BIA, { id: `alb:ver:${ANA}:achados`, publica: true }));
   assert.equal(outro.components.length, 1, 'quem visita não abre pacotes');
   assert.equal(ultimo(await agir(BIA, { id: `alb:ver:${ANA}:constructor` })).tipo, 'extra');
-  await bd.q("insert into figurinhas select $1, x, 9, now() from unnest($2::text[]) x on conflict (membro, id) do update set quantidade = 9", [ANA, ['disquete', 'cassete', 'cursor', 'celular', 'tv', 'cd', 'controle', 'modem', 'raio', 'boton', 'fone', 'spray', 'skate', 'caveira', 'vinil', 'guitarra', 'estrela', 'coracao', 'flor', 'dado', 'cogumelo', 'lua', 'gato', 'fantasma']]);
-  assert.equal(ultimo(await agir(ANA, { id: 'ed:aba', valores: ['adesivos'] })).components[2].components[0].options.length, 25, 'cabe no limite do Discord com o álbum cheio');
+  await bd.q("insert into figurinhas select $1, x, 9, now() from unnest($2::text[]) x on conflict (membro, id) do update set quantidade = 9", [ANA, Object.keys(FIGURINHAS)]);
+  assert.equal(ultimo(await agir(ANA, { id: 'ed:aba', valores: ['adesivos'] })).components[3].components[0].options.length, 22, 'cabe no limite do Discord com o álbum cheio');
 });

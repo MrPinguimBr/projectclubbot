@@ -47,6 +47,7 @@ export const SERIES = {
   quarto: { nome: 'Quarto dos anos 2000', itens: [f('disquete', 'Disquete'), f('cassete', 'Fita cassete'), f('cursor', 'Cursor'), f('celular', 'Celular tijolão'), f('tv', 'TV de tubo'), f('cd', 'CD', 'rara'), f('controle', 'Controle', 'rara'), f('modem', 'Modem', 'lendaria')] },
   underground: { nome: 'Underground', itens: [f('raio', 'Raio'), f('boton', 'Bóton'), f('fone', 'Fone'), f('spray', 'Spray'), f('skate', 'Skate'), f('caveira', 'Caveira', 'rara'), f('vinil', 'Vinil', 'rara'), f('guitarra', 'Guitarra', 'lendaria')] },
   achados: { nome: 'Achados da madrugada', itens: [f('estrela', 'Estrela'), f('coracao', 'Coração'), f('flor', 'Flor'), f('dado', 'Dado'), f('cogumelo', 'Cogumelo'), f('lua', 'Lua', 'rara'), f('gato', 'Gato', 'rara'), f('fantasma', 'Fantasma', 'lendaria')] },
+  criaturas: { nome: 'Criaturas de Fita', itens: [f('disquetuga', 'Disquetuga'), f('cabolesma', 'Cabolesma'), f('fitossauro', 'Fitossauro'), f('pilhoca', 'Pilhoca'), f('botonho', 'Botonho'), f('modemorcego', 'Modemorcego', 'rara'), f('vinilula', 'Vinilula', 'rara'), f('auroraia', 'Auroraia', 'lendaria')] },
 };
 export const FIGURINHAS = Object.fromEntries(Object.entries(SERIES).flatMap(([serie, s]) => s.itens.map((i) => [i.id, { ...i, serie }])));
 
@@ -70,7 +71,7 @@ export const CONQUISTAS = {
   veterano: { nome: 'Veterano', como: 'Esteja há 1 ano no servidor', metal: 'ouro', arte: 'lua', ganhou: (n) => n.diasNoServidor >= 365 },
   colecionador: { nome: 'Colecionador', como: 'Junte 8 figurinhas diferentes', metal: 'prata', arte: 'disquete', ganhou: (n) => n.figurinhas >= 8 },
   sortudo: { nome: 'Sortudo', como: 'Tire uma figurinha lendária', metal: 'prata', arte: 'dado', ganhou: (n) => n.lendarias >= 1 },
-  albumcheio: { nome: 'Álbum cheio', como: 'Complete as 24 figurinhas', metal: 'ouro', arte: 'trofeu', ganhou: (n) => n.figurinhas >= 24 },
+  albumcheio: { nome: 'Álbum cheio', como: `Complete as ${Object.keys(FIGURINHAS).length} figurinhas`, metal: 'ouro', arte: 'trofeu', ganhou: (n) => n.figurinhas >= Object.keys(FIGURINHAS).length },
 };
 export const MAX_DESTAQUES = 4;
 

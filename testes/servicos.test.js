@@ -309,12 +309,12 @@ test('a atualização para um clube por pessoa mantém o primeiro', async (t) =>
 });
 
 test('sorteio respeita as chances e alcança todas as figurinhas', () => {
-  assert.equal(Object.keys(FIGURINHAS).length, 24);
+  assert.equal(Object.keys(FIGURINHAS).length, 32);
   assert.equal(Object.values(RARIDADES).reduce((n, r) => n + r.peso, 0), 100);
   const conta = { comum: 0, rara: 0, lendaria: 0 };
   const vistas = new Set();
   for (let i = 0; i < 20000; i++) { const id = sortearFigurinha(); vistas.add(id); conta[FIGURINHAS[id].raridade]++; }
-  assert.equal(vistas.size, 24);
+  assert.equal(vistas.size, 32);
   for (const r of Object.keys(conta)) assert.ok(Math.abs(conta[r] / 200 - RARIDADES[r].peso) < 2.5, `${r}: ${conta[r] / 200}%`);
 });
 
@@ -362,7 +362,7 @@ test('conquistas: cada uma vale um pacote, uma vez só, e não se perde', async 
 });
 
 test('toda conquista é possível', () => {
-  const muito = { publicou: true, piclog: true, clube: true, recadosFeitos: 1e4, recadosRecebidos: 1e4, amigos: 8, amigoDe: 99, depoimentosFeitos: 99, depoimentosRecebidos: 99, visitas: 1e5, diasNoServidor: 999, figurinhas: 24, lendarias: 3 };
+  const muito = { publicou: true, piclog: true, clube: true, recadosFeitos: 1e4, recadosRecebidos: 1e4, amigos: 8, amigoDe: 99, depoimentosFeitos: 99, depoimentosRecebidos: 99, visitas: 1e5, diasNoServidor: 999, figurinhas: 32, lendarias: 3 };
   const nada = { publicou: false, piclog: false, clube: false, recadosFeitos: 0, recadosRecebidos: 0, amigos: 0, amigoDe: 0, depoimentosFeitos: 0, depoimentosRecebidos: 0, visitas: 0, diasNoServidor: 0, figurinhas: 0, lendarias: 0 };
   for (const [id, q] of Object.entries(CONQUISTAS)) assert.deepEqual([Boolean(q.ganhou(muito)), Boolean(q.ganhou(nada))], [true, false], id);
 });

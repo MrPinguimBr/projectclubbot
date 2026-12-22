@@ -78,7 +78,7 @@ for (const id of Object.keys(MOLDURAS)) {
   await peca(`moldura-${id}`, 200, 200, (x, w, h) => { chao(x, w, h); desenharFoto(x, null, 26, 26, 148, 'Robbie', { ...base, moldura: id, cores: { ...base.cores, destaque: '#e23d80', borda: '#0c6468' } }); });
 }
 for (const id of Object.keys(ADESIVOS)) {
-  await peca(`adesivo-${id}`, 150, 150, (x, w, h) => { chao(x, w, h); desenharAdesivo(x, { id, pos: 'meio' }, w, h, createCanvas); });
+  await peca(`adesivo-${id}`, 150, 150, (x, w, h) => { chao(x, w, h); desenharAdesivo(x, { id, pos: 'meio' }, w, h); });
 }
 for (const id of Object.keys(PADROES)) await peca(`padrao-${id}`, 260, 140, (x, w, h) => desenharFundo(x, w, h, { tipo: 'padrao', padrao: id, cor: '#ffe27a', cor2: '#f6a93b' }));
 const cores = { ...base.cores, caixa: '#ffffff', borda: '#0c6468', destaque: '#e23d80', titulo: '#0c6468' };
@@ -94,7 +94,7 @@ for (const [id, f] of Object.entries(FIGURINHAS)) {
   await peca(`figurinha-${id}`, 150, 150, (x, w, h) => {
     chao(x, w, h, { comum: '#e3eaf0', rara: '#bfe0fa', lendaria: '#ffe39a' }[f.raridade]);
     x.strokeStyle = RARIDADES[f.raridade].cor; x.lineWidth = 8; x.strokeRect(0, 0, w, h);
-    desenharAdesivo(x, { id, pos: 'meio' }, w, h, createCanvas);
+    desenharAdesivo(x, { id, pos: 'meio' }, w, h);
   });
 }
 for (const id of Object.keys(CONQUISTAS)) await peca(`conquista-${id}`, 150, 150, (x, w, h) => { chao(x, w, h); desenharMedalha(x, id, w / 2, h / 2, 128); });
@@ -203,7 +203,7 @@ ${secao('cores', 'Paletas de cores', 'Também dá para escolher cada cor por có
 ${secao('fontes', 'Fontes', 'Uma para os títulos e outra para os textos.', galeria('fonte', FONTES))}
 ${secao('molduras', 'Molduras da foto', '', galeria('moldura', MOLDURAS, 'mini'))}
 ${secao('adesivos', 'Adesivos', `Até ${MAX_ADESIVOS} por perfil, um em cada posição: ${Object.values(POSICOES).map((p) => p.toLowerCase()).join('; ')}.`, galeria('adesivo', ADESIVOS, 'mini'))}
-${secao('figurinhas', 'Álbum de figurinhas', `Chance de cada figurinha do pacote: ${Object.values(RARIDADES).map((r) => `${r.nome.toLowerCase()} ${r.peso}%`).join(', ')}. As que a pessoa tem também servem de adesivo no perfil.`, Object.values(SERIES).map((s) => `<h3 class=sub>${esc(s.nome)}</h3><ul class="grade mini">${s.itens.map((i) => `<li class=item data-b="figurinha ${esc(`${i.nome} ${i.id} ${RARIDADES[i.raridade].nome} ${s.nome}`)}"><img src="img/figurinha-${i.id}.webp" alt="${esc(i.nome)}" loading=lazy><b>${esc(i.nome)}</b><span>${RARIDADES[i.raridade].nome}</span><code>${i.id}</code></li>`).join('')}</ul>`).join(''))}
+${secao('figurinhas', 'Álbum de figurinhas', `As raras têm borda holográfica e as lendárias são inteiras em foil. Chance de cada figurinha do pacote: ${Object.values(RARIDADES).map((r) => `${r.nome.toLowerCase()} ${r.peso}%`).join(', ')}. As que a pessoa tem também servem de adesivo no perfil.`, Object.values(SERIES).map((s) => `<h3 class=sub>${esc(s.nome)}</h3><ul class="grade mini">${s.itens.map((i) => `<li class=item data-b="figurinha ${esc(`${i.nome} ${i.id} ${RARIDADES[i.raridade].nome} ${s.nome}`)}"><img src="img/figurinha-${i.id}.webp" alt="${esc(i.nome)}" loading=lazy><b>${esc(i.nome)}</b><span>${RARIDADES[i.raridade].nome}</span><code>${i.id}</code></li>`).join('')}</ul>`).join(''))}
 ${secao('conquistas', 'Conquistas', 'Cada uma dá um pacote de figurinhas, uma vez só, e nunca é perdida.', `<ul class="grade mini">${Object.entries(CONQUISTAS).map(([id, q]) => `<li class=item data-b="conquista ${esc(`${q.nome} ${id} ${q.como} ${q.metal}`)}"><img src="img/conquista-${id}.webp" alt="${esc(q.nome)}" loading=lazy><b>${esc(q.nome)}</b><span>${esc(q.como)}</span><code>${id}</code></li>`).join('')}</ul>`)}
 ${secao('fundos', 'Desenhos de fundo', 'As duas cores são livres. O fundo também pode ser cor lisa, degradê ou uma imagem enviada.', galeria('padrao', PADROES))}
 ${secao('caixas', 'Caixas', 'Bordas com canto reto ou redondo, e transparência de caixa cheia até sem caixa.', `${galeria('borda', BORDAS)}<h3 class=sub>Título da caixa</h3>${galeria('titulo', TITULOS)}`)}

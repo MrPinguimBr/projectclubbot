@@ -67,7 +67,7 @@ export async function desenharPerfil(dados) {
   }
   c.restore();
   if (!ehFicha) rodape(c, A, dados.visitas, p);
-  for (const a of p.adesivos) desenharAdesivo(c, a, L, A, createCanvas, ehFicha ? 0.7 : 1);
+  for (const a of p.adesivos) desenharAdesivo(c, a, L, A, ehFicha ? 0.7 : 1);
   return tela.encode('png');
 }
 

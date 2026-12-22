@@ -20,7 +20,7 @@ class Recentes {
   get size() { return this.#mapa.size; }
 }
 
-/** Junta os dados, busca as fotos e desenha, no máximo 2 perfis por vez. */
+/** Junta os dados, busca as fotos e desenha, um por vez, para caber em 512 MB. */
 export function criarGaleria(servicos, { buscar = fetch, desenhar = desenharPerfil } = {}) {
   const prontos = new Recentes(50);
   const avatares = new Recentes(200);
@@ -28,7 +28,7 @@ export function criarGaleria(servicos, { buscar = fetch, desenhar = desenharPerf
   const fila = [];
 
   async function comVaga(fn) {
-    if (ativos >= 2) await new Promise((r) => fila.push(r));
+    if (ativos >= 1) await new Promise((r) => fila.push(r));
     else ativos++;
     try {
       return await fn();

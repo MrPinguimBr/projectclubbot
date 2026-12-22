@@ -1,5 +1,6 @@
 import { corSobre } from '../perfil.js';
-import { ARTES, bola, coracao, cx, estrela, pinta } from './artes.js';
+import { colar } from './adesivo.js';
+import { bola, coracao, cx, estrela, pinta } from './artes.js';
 import { fonte } from './fontes.js';
 
 
@@ -176,33 +177,13 @@ export function desenharFoto(c, img, x, y, t, nome, { moldura, cores }) {
 // ---------- adesivos ----------
 const GIRO = { 'topo-esq': -0.2, topo: 0.08, 'topo-dir': 0.2, 'meio-esq': 0.15, meio: -0.1, 'meio-dir': -0.15, 'base-esq': 0.18, base: -0.06, 'base-dir': -0.2 };
 
-/** A arte e a silhueta branca que fica em volta, como em um adesivo recortado. */
-export function recortar(id, criarCanvas) {
-  const T = 128;
-  const arte = criarCanvas(T, T);
-  const a = arte.getContext('2d');
-  a.translate(T / 2, T / 2);
-  ARTES[id](a);
-  const contorno = criarCanvas(T, T);
-  const k = contorno.getContext('2d');
-  for (let i = 0; i < 16; i++) k.drawImage(arte, Math.cos((i * Math.PI) / 8) * 6, Math.sin((i * Math.PI) / 8) * 6);
-  k.globalCompositeOperation = 'source-in';
-  k.fillStyle = '#ffffff';
-  k.fillRect(0, 0, T, T);
-  return { arte, contorno, T };
-}
-
-export function desenharAdesivo(c, { id, pos }, L, A, criarCanvas, escala = 1) {
-  const { arte, contorno, T } = recortar(id, criarCanvas);
+export function desenharAdesivo(c, { id, pos }, L, A, escala = 1) {
   const [v, h] = pos === 'topo' || pos === 'base' || pos === 'meio' ? [pos, 'centro'] : pos.split('-');
   c.save();
   const b = 60 * escala;
   c.translate({ esq: b, centro: L / 2, dir: L - b }[h], { topo: b, meio: A / 2, base: A - b }[v]);
   c.scale(escala, escala);
   c.rotate(GIRO[pos]);
-  c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
-  c.drawImage(contorno, -T / 2, -T / 2);
-  c.shadowColor = 'transparent';
-  c.drawImage(arte, -T / 2, -T / 2);
+  colar(c, id, 0, 0, 128);
   c.restore();
 }

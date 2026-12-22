@@ -1,23 +1,17 @@
 // Imagens do álbum, dos pacotes e das conquistas, com as cores do perfil de cada pessoa.
 import { createCanvas } from '@napi-rs/canvas';
 import { corSobre } from '../perfil.js';
+import { acabamentoDe, colar, recortar } from './adesivo.js';
 import { bola, cx } from './artes.js';
 import { CONQUISTAS, FIGURINHAS, RARIDADES, SERIES } from './catalogo.js';
-import { desenharCaixa, desenharFundo, recortar } from './enfeites.js';
+import { desenharCaixa, desenharFundo } from './enfeites.js';
 import { carregarFontes, fonte } from './fontes.js';
 import { encurtar } from './texto.js';
 
 const METAIS = { bronze: ['#e0a070', '#a8623a'], prata: ['#eef2f7', '#98a5b5'], ouro: ['#ffe07a', '#d99a1c'] };
-const memoria = new Map();
-/** Cada arte é recortada uma vez só. */
-function arteDe(id) {
-  if (!memoria.has(id)) memoria.set(id, recortar(id, createCanvas));
-  return memoria.get(id);
-}
-
 /** Silhueta de uma cor só, para o que ainda não foi conseguido. */
 function sombra(id, cor) {
-  const { arte, T } = arteDe(id);
+  const { arte, T } = recortar(id);
   const s = createCanvas(T, T);
   const x = s.getContext('2d');
   x.drawImage(arte, 0, 0);
@@ -53,7 +47,7 @@ export function desenharMedalha(c, id, x, y, t, { ganha = true, cores } = {}) {
   c.stroke();
   const k = r * 1.3;
   if (ganha) {
-    const { arte: a, contorno } = arteDe(arte);
+    const { arte: a, contorno } = recortar(arte);
     c.drawImage(contorno, -k / 2, -k / 2, k, k);
     c.drawImage(a, -k / 2, -k / 2, k, k);
   } else c.drawImage(sombra(arte, cores.borda), -k / 2, -k / 2, k, k);
@@ -72,6 +66,13 @@ function desenharFigurinha(c, id, x, y, w, h, n, p, { nova = false } = {}) {
     g.addColorStop(1, { comum: '#e3eaf0', rara: '#bfe0fa', lendaria: '#ffe39a' }[f.raridade]);
     c.fillStyle = g;
     c.fill();
+    if (acabamentoDe(id) === 'foil') {
+      // A cartela das lendárias também reflete.
+      const h2 = c.createLinearGradient(x, y + h, x + w, y);
+      ['#ffd1ee', '#fff0b8', '#cbffe2', '#c8ecff', '#dfd1ff', '#ffd1ee'].forEach((q, i) => h2.addColorStop(i / 5, q));
+      c.fillStyle = h2;
+      c.fill();
+    }
     c.strokeStyle = cor;
     c.lineWidth = 6;
     c.stroke();
@@ -90,11 +91,7 @@ function desenharFigurinha(c, id, x, y, w, h, n, p, { nova = false } = {}) {
   const ax = x + (w - k) / 2;
   const ay = y + (h - 40 - k) / 2 + 4;
   if (n) {
-    const { arte, contorno } = arteDe(id);
-    c.shadowColor = 'rgba(0,0,0,.28)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
-    c.drawImage(contorno, ax, ay, k, k);
-    c.shadowColor = 'transparent';
-    c.drawImage(arte, ax, ay, k, k);
+    colar(c, id, x + w / 2, ay + k / 2, k * 1.04);
   } else {
     c.globalAlpha = 0.45;
     c.drawImage(sombra(id, p.cores.borda), ax, ay, k, k);

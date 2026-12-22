@@ -283,7 +283,8 @@ export function telaEditor({ perfil: p, mudou, podeDesfazer }, png, { aba = 'tem
       const em = (x) => p.adesivos.find((a) => a.pos === x)?.id;
       return [
         linha(menu('ed:posicao', 'Onde?', nomes(POSICOES).map(([id, n]) => [id, n, em(id) ? FIGURINHAS[em(id)].nome : 'Vazio']), pos)),
-        linha(menu(`ed:adesivo:${pos}`, 'Qual adesivo?', [['nenhum', 'Nenhum'], ...nomes(ADESIVOS), ...figurinhas.map((f) => [f, FIGURINHAS[f].nome, 'Do seu álbum'])], em(pos) ?? 'nenhum')),
+        linha(menu(`ed:adesivo:${pos}`, 'Qual adesivo?', [['nenhum', 'Nenhum'], ...nomes(ADESIVOS)], em(pos) ?? 'nenhum')),
+        ...(figurinhas.length ? [linha(menu(`ed:figurinha:${pos}`, 'Ou uma figurinha do seu álbum', figurinhas.map((f) => [f, FIGURINHAS[f].nome]), em(pos)))] : []),
       ];
     },
   };
