@@ -79,14 +79,14 @@ test('ver perfil conta a visita, e Mais muda para o dono', async (t) => {
 test('todas as abas e formulários do editor abrem', async (t) => {
   const { agir } = await palco(t);
   assert.match(ultimo(await agir(ANA, { comando: 'editar' })).content, /seu perfil agora/);
-  for (const aba of ['tema', 'fundo', 'cores', 'caixas', 'fontes', 'foto', 'textos', 'blocos', 'adesivos']) assert.equal(ultimo(await agir(ANA, { id: 'ed:aba', valores: [aba] })).tipo, 'edit', aba);
-  for (const f of ['frases', 'sobre', 'cores', 'corfundo', 'fundo', 'foto']) assert.equal(ultimo(await agir(ANA, { id: `ed:form:${f}` })).tipo, 'form', f);
+  for (const aba of ['tema', 'fundo', 'cores', 'caixas', 'fontes', 'foto', 'piclog', 'textos', 'blocos', 'adesivos']) assert.equal(ultimo(await agir(ANA, { id: 'ed:aba', valores: [aba] })).tipo, 'edit', aba);
+  for (const f of ['frases', 'sobre', 'cores', 'corfundo', 'fundo', 'foto', 'piclog']) assert.equal(ultimo(await agir(ANA, { id: `ed:form:${f}` })).tipo, 'form', f);
 });
 
 test('cada controle do editor muda o rascunho certo', async (t) => {
   const { agir, s } = await palco(t);
   const casos = [
-    [{ id: 'ed:tema', valores: ['zine'] }, (p) => p.tema, 'zine'], [{ id: 'ed:fundo', valores: ['p-listras'] }, (p) => p.fundo.padrao, 'listras'],
+    [{ id: 'ed:tema', valores: ['zine'] }, (p) => p.tema, 'zine'], [{ id: 'ed:formato', valores: ['ficha'] }, (p) => p.formato, 'ficha'], [{ id: 'ed:fundo', valores: ['p-listras'] }, (p) => p.fundo.padrao, 'listras'],
     [{ id: 'ed:fundo', valores: ['cor'] }, (p) => p.fundo.tipo, 'cor'], [{ id: 'ed:paleta', valores: ['uva'] }, (p) => p.cores.caixa, '#2a1546'],
     [{ id: 'ed:opacidade', valores: ['0.6'] }, (p) => p.caixa.opacidade, 0.6], [{ id: 'ed:borda', valores: ['dupla-14'] }, (p) => `${p.caixa.borda}${p.caixa.raio}`, 'dupla14'],
     [{ id: 'ed:titulo', valores: ['barra'] }, (p) => p.caixa.titulo, 'barra'], [{ id: 'ed:fontetitulo', valores: ['arcade'] }, (p) => p.fonteTitulo, 'arcade'],
@@ -223,4 +223,23 @@ test('clubes: só o dono cria, edita e apaga; todo mundo entra', async (t) => {
   assert.match(ultimo(await agir(STAFF, { id: `clu:apagar:${id}` })).content, /perfil de 1 pessoa\b/);
   assert.equal(ultimo(await agir(STAFF, { id: `clu:confirmar:${id}` })).files.length, 0);
   assert.equal((await s.listarClubes(ANA)).total, 0);
+});
+
+test('piclog: enviar, mudar só a legenda e tirar', async (t) => {
+  const png = createCanvas(300, 200).toBuffer('image/png');
+  const { agir, s, paraStaff } = await palco(t, { buscar: async () => new Response(png) });
+  assert.match(ultimo(await agir(ANA, { id: 'ed:enviarpiclog', campos: { legenda: 'x' } })).content, /Envie uma imagem/);
+  await agir(ANA, { id: 'ed:mostrar:piclog' });
+  await agir(ANA, { id: 'ed:enviarpiclog', campos: { legenda: 'praia' }, arquivo: { size: png.length, url: 'https://cdn.discordapp.com/x.png' } });
+  await agir(ANA, { id: 'ed:salvar' });
+  const { piclog } = await s.perfil(ANA);
+  assert.ok((await s.dadosDoDesenho(ANA)).piclog);
+  assert.equal(paraStaff.length, 1, 'a staff vê a imagem');
+  assert.match(ultimo(await agir(BIA, { id: `per:texto:${ANA}`, publica: true })).content, /Piclog:\*\* praia/);
+  await agir(ANA, { id: 'ed:enviarpiclog', campos: { legenda: 'serra' } });
+  await agir(ANA, { id: 'ed:salvar' });
+  assert.deepEqual([(await s.perfil(ANA)).piclog, (await s.perfil(ANA)).legenda, paraStaff.length], [piclog, 'serra', 1]);
+  await agir(ANA, { id: 'ed:tirarpiclog' });
+  await agir(ANA, { id: 'ed:salvar' });
+  assert.equal((await s.dadosDoDesenho(ANA)).piclog, null);
 });

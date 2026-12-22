@@ -6,13 +6,13 @@ import { aplicarTema, avisoDeLeitura, lerCor, lerLinks, limparTexto, moverBloco,
 import { ADESIVOS, FONTES, MOLDURAS, PADROES, POSICOES, TEMAS } from '../src/render/catalogo.js';
 import { desenharPerfil } from '../src/render/index.js';
 
-const vazio = { foto: null, fundo: null, avatar: null, top8: [], depoimento: null, clube: null, visitas: 0 };
+const vazio = { foto: null, fundo: null, avatar: null, top8: [], depoimento: null, clube: null, piclog: null, visitas: 0, contagem: { recados: 0, depoimentos: 0 } };
 
 test('normalizar aceita lixo e devolve um perfil válido', () => {
   for (const lixo of [undefined, {}, { tema: '__proto__', cores: 'x', blocos: 'y', adesivos: [null, { id: 'constructor', pos: 'topo' }], caixa: { opacidade: NaN }, links: [null] }]) {
     const p = normalizar(lixo);
     assert.equal(p.tema, 'janela');
-    assert.equal(p.blocos.length, 7);
+    assert.equal(p.blocos.length, 8);
     assert.deepEqual(normalizar(p), p, 'normalizar de novo não muda nada');
   }
 });
@@ -37,8 +37,8 @@ test('trocar de tema mantém textos, blocos e foto', () => {
 test('mover bloco troca com o vizinho da mesma coluna', () => {
   const p = perfilPadrao('Ana');
   const col1 = (x) => x.blocos.filter((b) => b.coluna === 1).map((b) => b.id);
-  assert.deepEqual(col1(p), ['sobre', 'ouvindo', 'jogando', 'links']);
-  assert.deepEqual(col1(moverBloco(p, 'ouvindo', -1)), ['ouvindo', 'sobre', 'jogando', 'links']);
+  assert.deepEqual(col1(p), ['sobre', 'piclog', 'ouvindo', 'jogando', 'links']);
+  assert.deepEqual(col1(moverBloco(p, 'ouvindo', -1)), ['sobre', 'ouvindo', 'piclog', 'jogando', 'links']);
   assert.deepEqual(col1(moverBloco(p, 'sobre', -1)), col1(p));
 });
 
@@ -49,21 +49,23 @@ test('os temas são legíveis e o editor avisa quando não é', () => {
   assert.match(avisoDeLeitura({ ...p, caixa: { ...p.caixa, opacidade: 0 }, fundo: { ...p.fundo, tipo: 'imagem' } }), /menos transparente/);
 });
 
-test('desenha todas as opções, sempre dentro de 1600 px', async () => {
+test('desenha todas as opções, sempre dentro de 1900 px', async () => {
   const [fontes, molduras, padroes, adesivos, posicoes] = [FONTES, MOLDURAS, PADROES, ADESIVOS, POSICOES].map(Object.keys);
-  for (let i = 0; i < 10; i++) {
+  const alta = createCanvas(300, 900).toBuffer('image/png');
+  for (let n = 0; n < 20; n++) {
+    const i = n % 10;
     const texto = (n) => ['Coração 🐧 ', 'W', 'a\n', '你好 '][i % 4].repeat(n).slice(0, n);
     const perfil = normalizar({
       ...perfilPadrao(texto(32)), fonteTitulo: fontes[i], fonteTexto: fontes[i], moldura: molduras[i % 8], fundo: { tipo: 'padrao', padrao: padroes[i % 6] },
       sobre: texto(500), status: texto(80), humor: texto(80), ouvindo: texto(80), jogando: texto(80), links: [1, 2, 3].map(() => ({ rotulo: texto(30), url: 'https://a.co' })),
-      caixa: { titulo: 'etiqueta', borda: 'sombra' }, adesivos: [{ id: adesivos[i], pos: posicoes[i % 9] }],
+      formato: n < 10 ? 'classico' : 'ficha', piclog: 'x', legenda: texto(80), caixa: { titulo: 'etiqueta', borda: 'sombra' }, adesivos: [{ id: adesivos[i], pos: posicoes[i % 9] }],
       // O pior caso: quase tudo em uma coluna estreita só.
-      blocos: ['sobre', 'top8', 'depoimento', 'clubes', 'jogando', 'links', 'ouvindo'].map((id) => ({ id, coluna: id === 'ouvindo' ? 2 : 1 })),
+      blocos: ['sobre', 'piclog', 'top8', 'depoimento', 'clubes', 'jogando', 'links', 'ouvindo'].map((id) => ({ id, coluna: id === 'ouvindo' ? 2 : 1 })),
     });
-    const png = await desenharPerfil({ ...vazio, perfil, visitas: 1234567, clube: { nome: texto(32), foto: null }, top8: Array(8).fill({ nome: texto(32), avatar: null }), depoimento: { autor: texto(32), texto: texto(500) } });
+    const png = await desenharPerfil({ ...vazio, perfil, visitas: 1234567, piclog: alta, clube: { nome: texto(32), foto: null }, top8: Array(8).fill({ nome: texto(32), avatar: null }), depoimento: { autor: texto(32), texto: texto(500) } });
     const img = await loadImage(png);
     assert.equal(img.width, 1000);
-    assert.ok(img.height < 1600, `${fontes[i]}: ${img.height}, o conteúdo não pode ser cortado embaixo`);
+    assert.ok(img.height < 1900, `${fontes[i]}: ${img.height}, o conteúdo não pode ser cortado embaixo`);
   }
 });
 
@@ -86,10 +88,11 @@ test('etiqueta reduz sem cortar e mantém a transparência', async () => {
 
 test('etiqueta aparece ao lado do nome, em qualquer formato e com nome longo', async () => {
   const cor = async (w, h) => { const c = createCanvas(w, h); const x = c.getContext('2d'); x.fillStyle = '#00ff00'; x.fillRect(0, 0, w, h); return c.toBuffer('image/png'); };
-  for (const nome of ['Ana', 'W'.repeat(32)]) {
+  for (const formato of ['classico', 'ficha']) for (const nome of ['Ana', 'W'.repeat(32)]) {
     for (const [w, h] of [[480, 120], [40, 120], [480, 4], [null]]) {
       const perfil = perfilPadrao(nome);
       perfil.adesivos = [];
+      perfil.formato = formato;
       perfil.blocos.forEach((b) => { b.visivel = false; });
       const foto = await cor(50, 50);
       const img = await loadImage(await desenharPerfil({ ...vazio, perfil, clube: { nome: 'X', foto, etiqueta: w && (await cor(w, h)) } }));
@@ -98,7 +101,7 @@ test('etiqueta aparece ao lado do nome, em qualquer formato e com nome longo', a
       const { data } = x.getImageData(0, 0, img.width, 280);
       let menor = 9999, maior = 0;
       for (let i = 0; i < data.length; i += 4) if (data[i] < 60 && data[i + 1] > 200 && data[i + 2] < 60) { const px = (i / 4) % img.width; menor = Math.min(menor, px); maior = Math.max(maior, px); }
-      assert.ok(menor > 288 && maior > menor && maior < 940, `${nome.length} letras, ${w}x${h}: ${menor} a ${maior}`);
+      assert.ok(menor > 285 && maior > menor && maior < 960, `${formato}, ${nome.length} letras, ${w}x${h}: ${menor} a ${maior}`);
     }
   }
 });

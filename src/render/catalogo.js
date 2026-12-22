@@ -43,9 +43,11 @@ export const POSICOES = {
 export const MAX_ADESIVOS = 6;
 
 export const BLOCOS = {
-  sobre: 'Sobre mim', top8: 'Top 8', ouvindo: 'Ouvindo', jogando: 'Jogando',
+  sobre: 'Sobre mim', piclog: 'Piclog', top8: 'Top 8', ouvindo: 'Ouvindo', jogando: 'Jogando',
   depoimento: 'Depoimento', clubes: 'Clube', links: 'Links',
 };
+
+export const FORMATOS = { classico: 'Clássico', ficha: 'Ficha' };
 
 /** Só aparência: trocar de tema nunca mexe nos textos, nos blocos nem na foto enviada. */
 export const TEMAS = {
@@ -96,6 +98,15 @@ export const TEMAS = {
     caixa: { opacidade: 0.96, raio: 10, borda: 'tracejada', titulo: 'etiqueta' },
     fonteTitulo: 'pincel', fonteTexto: 'caderno', moldura: 'polaroid',
     adesivos: [{ id: 'flor', pos: 'topo-dir' }, { id: 'coracao', pos: 'base-dir' }],
+  },
+  rede2005: {
+    nome: 'Rede 2005',
+    formato: 'ficha',
+    fundo: { tipo: 'degrade', cor: '#c9d9f2', cor2: '#e3d6f1' },
+    cores: { texto: '#2f3550', titulo: '#34549c', caixa: '#ffffff', borda: '#aebfe0', destaque: '#a83f8c' },
+    caixa: { opacidade: 1, raio: 8, borda: 'solida', titulo: 'linha' },
+    fonteTitulo: 'inter', fonteTexto: 'inter', moldura: 'simples',
+    adesivos: [{ id: 'flor', pos: 'topo-dir' }],
   },
 };
 

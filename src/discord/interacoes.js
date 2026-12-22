@@ -134,6 +134,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
     aba: async (i) => { await i.deferUpdate(); await editor(i, { aba: i.values[0] }); },
     form: async (i, qual) => i.showModal(t.FORMS_EDITOR[qual]((await s.rascunho(eu(i))).perfil)),
     tema: mudar('tema', (p, v) => aplicarTema(p, v)),
+    formato: mudar('tema', (p, v) => ({ ...p, formato: v })),
     fundo: mudar('fundo', (p, v) => ({ ...p, fundo: v.startsWith('p-') && Object.hasOwn(PADROES, v.slice(2)) ? { ...p.fundo, tipo: 'padrao', padrao: v.slice(2) } : { ...p.fundo, tipo: v } })),
     paleta: mudar('cores', (p, v) => ({ ...p, cores: PALETAS[v].cores })),
     opacidade: mudar('caixas', (p, v) => ({ ...p, caixa: { ...p.caixa, opacidade: Number(v) } })),
@@ -159,6 +160,19 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
     salvarcores: mudarForm('cores', (p, i) => ({ ...p, cores: Object.fromEntries(Object.keys(p.cores).map((k) => [k, lerCor(texto(i, k))])) })),
     salvarcorfundo: mudarForm('fundo', (p, i) => ({ ...p, fundo: { ...p.fundo, tipo: p.fundo.tipo === 'imagem' ? 'degrade' : p.fundo.tipo, cor: lerCor(texto(i, 'cor')), cor2: lerCor(texto(i, 'cor2')) } })),
     enviarfoto: (i) => receberImagem(i, 'foto', (p, id) => ({ ...p, foto: id })),
+    async enviarpiclog(i) {
+      await i.deferUpdate();
+      await s.exigirAtivo(eu(i));
+      const bytes = await lerEnvio(i);
+      const id = bytes && (await s.guardarImagem(eu(i), bytes));
+      await s.editar(eu(i), (p) => {
+        if (!id && !p.piclog) throw new ErroUsuario('Envie uma imagem para o Piclog.');
+        // Quem envia quer ver: reaparece mesmo que o bloco estivesse escondido.
+        return { ...p, piclog: id ?? p.piclog, legenda: texto(i, 'legenda'), blocos: p.blocos.map((b) => (b.id === 'piclog' ? { ...b, visivel: true } : b)) };
+      });
+      await editor(i, { aba: 'piclog' });
+    },
+    tirarpiclog: mudar('piclog', (p) => ({ ...p, piclog: null, legenda: '' })),
     enviarfundo: (i) => receberImagem(i, 'fundo', (p, id) => ({ ...p, fundo: { ...p.fundo, tipo: 'imagem', imagem: id } })),
     async salvar(i) {
       await i.deferUpdate();

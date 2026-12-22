@@ -1,11 +1,11 @@
 import { ErroUsuario } from './erros.js';
 import {
-  ADESIVOS, BLOCOS, BORDAS, FONTES, MAX_ADESIVOS, MOLDURAS, PADROES, POSICOES, TEMAS, TITULOS,
+  ADESIVOS, BLOCOS, BORDAS, FONTES, FORMATOS, MAX_ADESIVOS, MOLDURAS, PADROES, POSICOES, TEMAS, TITULOS,
 } from './render/catalogo.js';
 
 export const LIMITES = {
   nome: 32, status: 80, humor: 80, sobre: 500, ouvindo: 80, jogando: 80,
-  links: 3, rotulo: 30, url: 200, clube: 32, recado: 300, depoimento: 500, motivo: 300,
+  links: 3, rotulo: 30, url: 200, legenda: 80, clube: 32, recado: 300, depoimento: 500, motivo: 300,
 };
 const HEX = /^#[0-9a-f]{6}$/;
 
@@ -55,8 +55,8 @@ export function perfilPadrao(nome) {
 }
 
 function aparencia(tema) {
-  const { fundo, cores, caixa, fonteTitulo, fonteTexto, moldura, adesivos } = structuredClone(TEMAS[tema]);
-  return { tema, fundo, cores, caixa, fonteTitulo, fonteTexto, moldura, adesivos };
+  const { fundo, cores, caixa, fonteTitulo, fonteTexto, moldura, adesivos, formato = 'classico' } = structuredClone(TEMAS[tema]);
+  return { tema, formato, fundo, cores, caixa, fonteTitulo, fonteTexto, moldura, adesivos };
 }
 
 export function aplicarTema(perfil, tema) {
@@ -95,6 +95,7 @@ export function normalizar(p = {}) {
   const tipo = ['cor', 'degrade', 'padrao', 'imagem'].includes(f.tipo) ? f.tipo : base.fundo.tipo;
   return {
     tema,
+    formato: um(p.formato, FORMATOS, base.formato),
     nome: limparTexto(p.nome, LIMITES.nome) || 'Sem nome',
     status: limparTexto(p.status, LIMITES.status),
     humor: limparTexto(p.humor, LIMITES.humor),
@@ -123,6 +124,8 @@ export function normalizar(p = {}) {
     fonteTexto: um(p.fonteTexto, FONTES, base.fonteTexto),
     moldura: um(p.moldura, MOLDURAS, base.moldura),
     foto: typeof p.foto === 'string' ? p.foto : null,
+    piclog: typeof p.piclog === 'string' ? p.piclog : null,
+    legenda: limparTexto(p.legenda, LIMITES.legenda),
     blocos,
     adesivos,
   };
@@ -144,7 +147,7 @@ export function moverBloco(perfil, id, direcao) {
 }
 
 export function textosDoPerfil(p) {
-  return [p.nome, p.status, p.humor, p.sobre, p.ouvindo, p.jogando, ...p.links.flatMap((l) => [l.rotulo, l.url])];
+  return [p.nome, p.status, p.humor, p.sobre, p.ouvindo, p.jogando, p.legenda, ...p.links.flatMap((l) => [l.rotulo, l.url])];
 }
 
 const canais = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));

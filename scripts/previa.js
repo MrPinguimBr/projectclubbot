@@ -15,6 +15,18 @@ const exemplo = createCanvas(220, 72);
   x.fillStyle = '#111111'; x.font = fonte('cartaz', 44); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('VINIL', 110, 38);
 }
 const etiqueta = exemplo.toBuffer('image/png');
+/** Foto de exemplo para o Piclog: um pôr do sol desenhado. */
+const cena = createCanvas(640, 400);
+{
+  const x = cena.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, 270);
+  g.addColorStop(0, '#5b4b9a'); g.addColorStop(1, '#ff9d6c');
+  x.fillStyle = g; x.fillRect(0, 0, 640, 400);
+  x.fillStyle = '#ffe08a'; x.beginPath(); x.arc(430, 225, 62, 0, 7); x.fill();
+  x.fillStyle = '#3c3a6e'; x.beginPath(); x.moveTo(0, 270); x.quadraticCurveTo(140, 120, 290, 270); x.quadraticCurveTo(470, 190, 640, 270); x.lineTo(640, 400); x.lineTo(0, 400); x.fill();
+  x.fillStyle = '#25305c'; x.fillRect(0, 290, 640, 110);
+}
+const piclog = cena.toBuffer('image/png');
 const cheio = process.argv.includes('--cheio');
 const longo = (n) => 'Ação, coração e um pão de queijo às três da manhã 🐧🔥. '.repeat(20).slice(0, n);
 mkdirSync('previas', { recursive: true });
@@ -27,11 +39,12 @@ for (const tema of Object.keys(TEMAS)) {
     sobre: cheio ? longo(500) : 'Faço vídeos, coleciono consoles esquecidos e aceito indicação de banda que ninguém conhece.\n\nDeixa um recado antes de sair!',
     ouvindo: cheio ? longo(80) : 'uma demo gravada em garagem',
     jogando: cheio ? longo(80) : 'um RPG de 1998 pela terceira vez',
+    legenda: cheio ? longo(80) : 'fim de tarde na serra', piclog: 'exemplo',
     links: [{ rotulo: 'Meu canal', url: 'https://example.com/' }],
   }, tema);
   const nomes = ['Bia', 'Caio', 'Duda', 'Enzo 🎮', 'Fernanda Lima', 'Gui', 'Hel', 'Ivo'];
   const png = await desenharPerfil({
-    clube: { nome: cheio ? 'W'.repeat(32) : 'Clube do Vinil', foto: null, etiqueta },
+    piclog, contagem: { recados: 42, depoimentos: 7 }, clube: { nome: cheio ? 'W'.repeat(32) : 'Clube do Vinil', foto: null, etiqueta },
     perfil, foto: null, fundo: null, avatar: null, visitas: 128,
     top8: nomes.map((nome) => ({ nome: cheio ? nome.repeat(4) : nome, avatar: null })),
     depoimento: { autor: 'Duda', texto: cheio ? longo(500) : 'Conheço faz anos e ainda não sei como essa pessoa dorme. Gente boa demais.' },

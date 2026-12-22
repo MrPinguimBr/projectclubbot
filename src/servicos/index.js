@@ -122,7 +122,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
         [id, JSON.stringify(p), JSON.stringify(perfilPadrao((await linhaPerfil(q, id)).nome_discord))],
       );
       if (!feito.length) throw new ErroUsuario('Não há mudanças para salvar.');
-      const usadas = [p.foto, p.fundo.tipo === 'imagem' ? p.fundo.imagem : null].filter(Boolean);
+      const usadas = [p.foto, p.piclog, p.fundo.tipo === 'imagem' ? p.fundo.imagem : null].filter(Boolean);
       return q('update imagens set avisada = true where dono = $1 and id = any($2::text[]) and not avisada returning id, status, dados', [id, usadas]);
     });
   }
@@ -193,6 +193,10 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
       avatarUrl: m.avatar_url,
       foto: await lerImagem(id, p.foto, { comPendentes: editando }),
       fundo: p.fundo.tipo === 'imagem' ? await lerImagem(id, p.fundo.imagem, { comPendentes: editando }) : null,
+      piclog: await lerImagem(id, p.piclog, { comPendentes: editando }),
+      contagem: await um(bd.q,
+        `select (select count(*)::int from recados r join membros a on a.id = r.autor where r.dono = $1 and a.saiu_em is null) as recados,
+           (select count(*)::int from depoimentos d join membros a on a.id = d.autor where d.dono = $1 and d.aceito and a.saiu_em is null) as depoimentos`, [id]),
       top8: amigos.map((a) => ({ nome: a.nome, avatarUrl: a.avatar_url })),
       depoimento: dep,
       clube: await clubeDe(id),

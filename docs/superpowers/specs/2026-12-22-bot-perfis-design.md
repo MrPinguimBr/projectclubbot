@@ -82,9 +82,15 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 - Se o texto ficar ilegível sobre o fundo, o editor avisa e sugere aumentar a opacidade da caixa. Ele não impede a escolha.
 - Quem nunca editou recebe um perfil pronto com o tema padrão, a foto e o nome do Discord.
 
+### Piclog e formatos (pedido em 22/12/2026)
+
+- **Piclog:** uma imagem com legenda de até 80 caracteres, mostrada inteira em um bloco do perfil. Segue as mesmas regras das outras imagens enviadas. Uma nova substitui a anterior.
+- **Formatos de página:** Clássico (cabeçalho e até duas colunas) e Ficha (três colunas: foto e contadores, dados em tabela, amigos). Qualquer tema funciona nos dois.
+- O tema Rede 2005 lembra as redes sociais dos anos 2000 com desenho próprio, sem nome, logotipo nem telas de redes reais.
+
 ### Editor
 
-`/editar` abre um painel que só o dono vê, com a prévia e um menu: **Tema, Fundo, Cores, Fontes, Foto, Textos, Blocos, Adesivos**.
+`/editar` abre um painel que só o dono vê, com a prévia e um menu: **Tema, Fundo, Cores, Caixas, Fontes, Foto, Piclog, Textos, Blocos, Adesivos**.
 
 - Cada mudança atualiza a prévia como rascunho.
 - O perfil público só muda em **Salvar**. **Descartar** volta ao que estava.
@@ -201,7 +207,7 @@ Clicar com o botão direito em alguém também oferece **Ver perfil** em Apps.
 - O Discord exige resposta em 3 segundos. O bot confirma na hora e envia a imagem quando ela ficar pronta.
 - No máximo 2 imagens são desenhadas ao mesmo tempo. As demais esperam na fila.
 - Perfis prontos ficam em cache até algo mudar, com limite de 50.
-- Imagem final com 1000 px de largura e altura de até 1600 px.
+- Imagem final com 1000 px de largura e altura de até 1900 px.
 - Imagens enviadas são verificadas pelo conteúdo, não pela extensão. São recusadas acima de 25 megapixels, reduzidas para no máximo 1200 px e regravadas em WebP, o que remove localização e outros metadados.
 - As imagens ficam no banco, junto com o resto, e entram no mesmo backup.
 - O bot só baixa arquivos enviados pelo próprio Discord. Não aceita endereço de imagem.

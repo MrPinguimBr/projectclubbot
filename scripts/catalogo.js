@@ -20,6 +20,18 @@ const exemplo = createCanvas(220, 72);
   x.fillStyle = '#111111'; x.font = fonte('cartaz', 44); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('VINIL', 110, 38);
 }
 const etiqueta = exemplo.toBuffer('image/png');
+/** Foto de exemplo para o Piclog: um pôr do sol desenhado. */
+const cena = createCanvas(640, 400);
+{
+  const x = cena.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, 270);
+  g.addColorStop(0, '#5b4b9a'); g.addColorStop(1, '#ff9d6c');
+  x.fillStyle = g; x.fillRect(0, 0, 640, 400);
+  x.fillStyle = '#ffe08a'; x.beginPath(); x.arc(430, 225, 62, 0, 7); x.fill();
+  x.fillStyle = '#3c3a6e'; x.beginPath(); x.moveTo(0, 270); x.quadraticCurveTo(140, 120, 290, 270); x.quadraticCurveTo(470, 190, 640, 270); x.lineTo(640, 400); x.lineTo(0, 400); x.fill();
+  x.fillStyle = '#25305c'; x.fillRect(0, 290, 640, 110);
+}
+const piclog = cena.toBuffer('image/png');
 const base = perfilPadrao('Robbie');
 
 async function peca(nome, w, h, desenhar) {
@@ -33,9 +45,9 @@ const chao = (x, w, h, cor = '#cfe9e6') => { x.fillStyle = cor; x.fillRect(0, 0,
 
 for (const id of Object.keys(TEMAS)) {
   const png = await desenharPerfil({
-    perfil: normalizar(aplicarTema({ ...base, status: 'online até o modem cair', humor: 'nostálgico 📼', sobre: 'Coleciono consoles esquecidos e aceito indicação de banda que ninguém conhece.', ouvindo: 'uma demo gravada em garagem', jogando: 'um RPG de 1998' }, id)),
+    perfil: normalizar(aplicarTema({ ...base, status: 'online até o modem cair', humor: 'nostálgico 📼', sobre: 'Coleciono consoles esquecidos e aceito indicação de banda que ninguém conhece.', ouvindo: 'uma demo gravada em garagem', jogando: 'um RPG de 1998', piclog: 'exemplo', legenda: 'fim de tarde na serra' }, id)),
     foto: null, fundo: null, avatar: null, visitas: 128, top8: ['Bia', 'Caio', 'Duda', 'Enzo', 'Fê', 'Gui', 'Hel', 'Ivo'].map((nome) => ({ nome, avatar: null })),
-    clube: { nome: 'Clube do Vinil', foto: null, etiqueta },
+    piclog, contagem: { recados: 42, depoimentos: 7 }, clube: { nome: 'Clube do Vinil', foto: null, etiqueta },
     depoimento: { autor: 'Duda', texto: 'Gente boa demais.' },
   });
   const img = await loadImage(png);
@@ -70,7 +82,7 @@ for (const id of Object.keys(TITULOS)) {
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const DETALHE = {
   perfil: 'Sem escolher ninguém, mostra o seu. Conta uma visita por pessoa por dia.',
-  editar: 'Só você vê o editor. Nada é publicado antes de Salvar, e dá para voltar à versão anterior.',
+  editar: 'Só você vê o editor. Tem abas para tema, fundo, cores, caixas, fontes, foto, Piclog, textos, blocos e adesivos. Nada é publicado antes de Salvar, e dá para voltar à versão anterior.',
   recado: `Até ${LIMITES.recado} caracteres, público. Um por minuto no mesmo perfil e 5 a cada 10 minutos.`,
   depoimento: `Até ${LIMITES.depoimento} caracteres. Só aparece se a pessoa aceitar.`,
   top8: 'Escolha até 8 pessoas e suba cada uma de posição.',
@@ -102,6 +114,7 @@ const BOTOES = [
 ];
 const LIM = [
   ['Nome no perfil', `${LIMITES.nome} caracteres`], ['Status, humor, ouvindo e jogando', `${LIMITES.status} caracteres cada`], ['Sobre mim', `${LIMITES.sobre} caracteres`],
+  ['Piclog', `Uma imagem, com legenda de até ${LIMITES.legenda} caracteres`],
   ['Nome do clube', `${LIMITES.clube} caracteres, sem repetir`],
   ['Etiqueta do clube', 'PNG, JPG ou WebP até 8 MB, reduzida para caber em 480 x 120 px'],
   ['Links', `${LIMITES.links}, sempre com https`], ['Adesivos', `${MAX_ADESIVOS} por perfil, em ${conta(POSICOES)} posições`], ['Imagem enviada', '8 MB; PNG, JPG ou WebP parado'],
@@ -161,7 +174,7 @@ footer{background:#0c6468;color:#fff;padding-block:24px}
 <main>
 <p id=nada hidden>Nada com esse nome. Tente outra palavra.</p>
 ${secao('comandos', 'Comandos', 'Digite no servidor. O que aparece em rosa é o que o comando pede.', `<ul class=lista>${comandos.filter((c) => !c.staff).map(linhaComando).join('')}</ul><h3 class=sub>Só para a staff</h3><ul class=lista>${comandos.filter((c) => c.staff).map(linhaComando).join('')}</ul><h3 class=sub>Botões</h3><ul class=lista>${BOTOES.map(([a, b]) => `<li class=item data-b="botao ${esc(a + b)}"><h3>${a}</h3><p>${b}</p></li>`).join('')}</ul>`)}
-${secao('temas', 'Temas', 'Um ponto de partida: trocar de tema muda só a aparência, nunca os textos nem a foto. As pessoas das imagens são exemplos.', galeria('tema', TEMAS, 'temas'))}
+${secao('temas', 'Temas', 'Um ponto de partida: trocar de tema muda só a aparência, nunca os textos nem as fotos. O tema <code>rede2005</code> usa o formato Ficha, em três colunas; os outros usam o Clássico. Dá para combinar qualquer tema com qualquer formato. As pessoas das imagens são exemplos.', galeria('tema', TEMAS, 'temas'))}
 ${secao('cores', 'Paletas de cores', 'Também dá para escolher cada cor por código, como #ff66cc.', `<ul class=grade>${Object.entries(PALETAS).map(([id, p]) => `<li class=item data-b="paleta cores ${esc(p.nome)}"><div class=faixa>${Object.values(p.cores).map((c) => `<span style="background:${c}"></span>`).join('')}</div><b>${p.nome}</b><code>${id}</code></li>`).join('')}</ul>`)}
 ${secao('fontes', 'Fontes', 'Uma para os títulos e outra para os textos.', galeria('fonte', FONTES))}
 ${secao('molduras', 'Molduras da foto', '', galeria('moldura', MOLDURAS, 'mini'))}

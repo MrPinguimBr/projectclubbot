@@ -4,7 +4,7 @@ import {
   StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, UserSelectMenuBuilder, escapeMarkdown,
 } from 'discord.js';
 import { LIMITES, avisoDeLeitura } from '../perfil.js';
-import { ADESIVOS, BLOCOS, BORDAS, FONTES, MOLDURAS, PADROES, PALETAS, POSICOES, TEMAS, TITULOS } from '../render/catalogo.js';
+import { ADESIVOS, BLOCOS, BORDAS, FONTES, FORMATOS, MOLDURAS, PADROES, PALETAS, POSICOES, TEMAS, TITULOS } from '../render/catalogo.js';
 
 /** Texto de membro mostrado como foi escrito, sem virar link disfarçado nem formatação. */
 export const seguro = (t) => escapeMarkdown(String(t), { maskedLink: true, heading: true, bulletedList: true, numberedList: true })
@@ -48,6 +48,7 @@ export function telaTexto(perfil, { top8, depoimento, clube, visitas }) {
   const ver = (id) => perfil.blocos.find((b) => b.id === id).visivel;
   if (top8.length && ver('top8')) partes.push(`**Top 8:** ${top8.map((a) => seguro(a.nome)).join(', ')}`);
   if (depoimento && ver('depoimento')) partes.push(`**Depoimento de ${seguro(depoimento.autor)}:** ${seguro(depoimento.texto)}`);
+  if (perfil.piclog && perfil.legenda && ver('piclog')) partes.push(`**Piclog:** ${seguro(perfil.legenda)}`);
   if (clube && ver('clubes')) partes.push(`**Clube:** ${seguro(clube.nome)}`);
   partes.push(`**Visitas:** ${visitas}`);
   const links = ver('links') ? perfil.links : [];
@@ -127,6 +128,10 @@ export const FORMS_EDITOR = {
     campo('cor', 'Cor principal', { max: 7, valor: p.fundo.cor, obrigatorio: true }), campo('cor2', 'Segunda cor (degradê ou desenho)', { max: 7, valor: p.fundo.cor2, obrigatorio: true })),
   fundo: () => formImagem('fundo', 'Imagem de fundo'),
   foto: () => formImagem('foto', 'Foto do perfil'),
+  piclog: (p) => new ModalBuilder().setCustomId('ed:enviarpiclog').setTitle('Piclog').addLabelComponents(
+    new LabelBuilder().setLabel(p.piclog ? 'Imagem nova (opcional)' : 'Imagem').setDescription('PNG, JPG ou WebP, até 8 MB. A staff também vê as imagens enviadas.')
+      .setFileUploadComponent(new FileUploadBuilder().setCustomId('arquivo').setMinValues(p.piclog ? 0 : 1).setMaxValues(1).setRequired(!p.piclog)),
+    campo('legenda', 'Legenda (opcional)', { max: LIMITES.legenda, valor: p.legenda })),
 };
 const formImagem = (qual, titulo) => new ModalBuilder().setCustomId(`ed:enviar${qual}`).setTitle(titulo).addLabelComponents(
   new LabelBuilder().setLabel(titulo).setDescription('PNG, JPG ou WebP, até 8 MB. A staff também vê as imagens enviadas.')
@@ -186,11 +191,11 @@ export const telaApagarClube = (c) => ({
 });
 
 // ---------- editor ----------
-export const ABAS = { tema: 'Tema', fundo: 'Fundo', cores: 'Cores', caixas: 'Caixas', fontes: 'Fontes', foto: 'Foto', textos: 'Textos', blocos: 'Blocos', adesivos: 'Adesivos' };
+export const ABAS = { tema: 'Tema', fundo: 'Fundo', cores: 'Cores', caixas: 'Caixas', fontes: 'Fontes', foto: 'Foto', piclog: 'Piclog', textos: 'Textos', blocos: 'Blocos', adesivos: 'Adesivos' };
 
 export function telaEditor({ perfil: p, mudou, podeDesfazer }, png, { aba = 'tema', sel, nota } = {}) {
   const meio = {
-    tema: () => [linha(menu('ed:tema', 'Escolha um tema', nomes(TEMAS), p.tema))],
+    tema: () => [linha(menu('ed:tema', 'Escolha um tema', nomes(TEMAS), p.tema)), linha(menu('ed:formato', 'Formato da página', nomes(FORMATOS).map(([id, n]) => [id, `Formato: ${n}`, id === 'ficha' ? 'Três colunas, com os dados em tabela' : 'Cabeçalho e blocos em até duas colunas']), p.formato))],
     fundo: () => [
       linha(menu('ed:fundo', 'Tipo de fundo', [['cor', 'Cor lisa'], ['degrade', 'Degradê'], ...nomes(PADROES).map(([id, n]) => [`p-${id}`, `Desenho: ${n}`]), ...(p.fundo.imagem ? [['imagem', 'Minha imagem']] : [])],
         p.fundo.tipo === 'padrao' ? `p-${p.fundo.padrao}` : p.fundo.tipo)),
@@ -210,6 +215,7 @@ export function telaEditor({ perfil: p, mudou, podeDesfazer }, png, { aba = 'tem
       linha(menu('ed:moldura', 'Moldura', nomes(MOLDURAS).map(([id, n]) => [id, `Moldura: ${n}`]), p.moldura)),
       linha(botao('ed:form:foto', 'Enviar foto'), botao('ed:fotodiscord', 'Usar a do Discord', undefined, !p.foto)),
     ],
+    piclog: () => [linha(botao('ed:form:piclog', p.piclog ? 'Trocar imagem ou legenda' : 'Enviar imagem', Primary), botao('ed:tirarpiclog', 'Tirar do perfil', undefined, !p.piclog))],
     textos: () => [linha(botao('ed:form:frases', 'Nome e frases', Primary), botao('ed:form:sobre', 'Sobre mim e links', Primary))],
     blocos: () => {
       const b = p.blocos.find((x) => x.id === sel) ?? p.blocos[0];

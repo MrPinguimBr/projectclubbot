@@ -245,7 +245,7 @@ const DESENHOS = {
 };
 const GIRO = { 'topo-esq': -0.2, topo: 0.08, 'topo-dir': 0.2, 'meio-esq': 0.15, meio: -0.1, 'meio-dir': -0.15, 'base-esq': 0.18, base: -0.06, 'base-dir': -0.2 };
 
-export function desenharAdesivo(c, { id, pos }, L, A, criarCanvas) {
+export function desenharAdesivo(c, { id, pos }, L, A, criarCanvas, escala = 1) {
   const T = 128;
   const arte = criarCanvas(T, T);
   const a = arte.getContext('2d');
@@ -261,7 +261,9 @@ export function desenharAdesivo(c, { id, pos }, L, A, criarCanvas) {
 
   const [v, h] = pos === 'topo' || pos === 'base' || pos === 'meio' ? [pos, 'centro'] : pos.split('-');
   c.save();
-  c.translate({ esq: 58, centro: L / 2, dir: L - 58 }[h], { topo: 62, meio: A / 2, base: A - 62 }[v]);
+  const b = 60 * escala;
+  c.translate({ esq: b, centro: L / 2, dir: L - b }[h], { topo: b, meio: A / 2, base: A - b }[v]);
+  c.scale(escala, escala);
   c.rotate(GIRO[pos]);
   c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
   c.drawImage(contorno, -T / 2, -T / 2);
