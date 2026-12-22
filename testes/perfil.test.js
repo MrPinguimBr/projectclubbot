@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createCanvas, loadImage } from '@napi-rs/canvas';
+import { baixarDoDiscord, inspecionar, prepararImagem } from '../src/imagens/index.js';
+import { aplicarTema, avisoDeLeitura, lerCor, lerLinks, limparTexto, moverBloco, normalizar, perfilPadrao } from '../src/perfil.js';
+import { ADESIVOS, FONTES, MOLDURAS, PADROES, POSICOES, TEMAS } from '../src/render/catalogo.js';
+import { desenharPerfil } from '../src/render/index.js';
+
+const vazio = { foto: null, fundo: null, avatar: null, top8: [], depoimento: null, visitas: 0 };
+
+test('normalizar aceita lixo e devolve um perfil válido', () => {
+  for (const lixo of [undefined, {}, { tema: '__proto__', cores: 'x', blocos: 'y', adesivos: [null, { id: 'constructor', pos: 'topo' }], caixa: { opacidade: NaN }, links: [null] }]) {
+    const p = normalizar(lixo);
+    assert.equal(p.tema, 'janela');
+    assert.equal(p.blocos.length, 6);
+    assert.deepEqual(normalizar(p), p, 'normalizar de novo não muda nada');
+  }
+});
+
+test('textos, cores e links', () => {
+  assert.equal(limparTexto('a\u202eb\u0000c', 10), 'ab c');
+  assert.equal([...limparTexto('🐧'.repeat(50), 32)].length, 32);
+  assert.equal(lerCor('F6C'), '#ff66cc');
+  assert.throws(() => lerCor('rosa'), /não é uma cor/);
+  assert.deepEqual(lerLinks('Canal | https://youtube.com/@x\nhttps://example.com'), [
+    { rotulo: 'Canal', url: 'https://youtube.com/@x' }, { rotulo: 'example.com', url: 'https://example.com/' }]);
+  for (const ruim of ['x | http://a.com', 'x | javascript:alert(1)', 'x | https://discord.com@mal.com', 'x']) assert.throws(() => lerLinks(ruim), /https/);
+  assert.throws(() => lerLinks('https://a.co\n'.repeat(4)), /no máximo 3/);
+});
+
+test('trocar de tema mantém textos, blocos e foto', () => {
+  const p = { ...perfilPadrao('Ana'), sobre: 'oi', foto: 'abc' };
+  const q = normalizar(aplicarTema(p, 'zine'));
+  assert.deepEqual([q.sobre, q.foto, q.tema, q.fonteTitulo], ['oi', 'abc', 'zine', 'cartaz']);
+});
+
+test('mover bloco troca com o vizinho da mesma coluna', () => {
+  const p = perfilPadrao('Ana');
+  const col1 = (x) => x.blocos.filter((b) => b.coluna === 1).map((b) => b.id);
+  assert.deepEqual(col1(p), ['sobre', 'ouvindo', 'jogando', 'links']);
+  assert.deepEqual(col1(moverBloco(p, 'ouvindo', -1)), ['ouvindo', 'sobre', 'jogando', 'links']);
+  assert.deepEqual(col1(moverBloco(p, 'sobre', -1)), col1(p));
+});
+
+test('os temas são legíveis e o editor avisa quando não é', () => {
+  for (const tema of Object.keys(TEMAS)) assert.equal(avisoDeLeitura(normalizar(aplicarTema(perfilPadrao('A'), tema))), null, tema);
+  const p = perfilPadrao('A');
+  assert.match(avisoDeLeitura({ ...p, cores: { ...p.cores, texto: p.cores.caixa } }), /quase da cor/);
+  assert.match(avisoDeLeitura({ ...p, caixa: { ...p.caixa, opacidade: 0 }, fundo: { ...p.fundo, tipo: 'imagem' } }), /menos transparente/);
+});
+
+test('desenha todas as opções, sempre dentro de 1600 px', async () => {
+  const [fontes, molduras, padroes, adesivos, posicoes] = [FONTES, MOLDURAS, PADROES, ADESIVOS, POSICOES].map(Object.keys);
+  for (let i = 0; i < 10; i++) {
+    const texto = (n) => ['Coração 🐧 ', 'W', 'a\n', '你好 '][i % 4].repeat(n).slice(0, n);
+    const perfil = normalizar({
+      ...perfilPadrao(texto(32)), fonteTitulo: fontes[i], fonteTexto: fontes[i], moldura: molduras[i % 8], fundo: { tipo: 'padrao', padrao: padroes[i % 6] },
+      sobre: texto(500), status: texto(80), humor: texto(80), ouvindo: texto(80), jogando: texto(80), links: [1, 2, 3].map(() => ({ rotulo: texto(30), url: 'https://a.co' })),
+      caixa: { titulo: 'etiqueta', borda: 'sombra' }, adesivos: [{ id: adesivos[i], pos: posicoes[i % 9] }],
+      // O pior caso: quase tudo em uma coluna estreita só.
+      blocos: ['sobre', 'top8', 'depoimento', 'jogando', 'links', 'ouvindo'].map((id) => ({ id, coluna: id === 'ouvindo' ? 2 : 1 })),
+    });
+    const png = await desenharPerfil({ ...vazio, perfil, visitas: 1234567, top8: Array(8).fill({ nome: texto(32), avatar: null }), depoimento: { autor: texto(32), texto: texto(500) } });
+    const img = await loadImage(png);
+    assert.equal(img.width, 1000);
+    assert.ok(img.height < 1600, `${fontes[i]}: ${img.height}, o conteúdo não pode ser cortado embaixo`);
+  }
+});
+
+test('imagem quebrada não derruba o desenho', async () => {
+  const lixo = Buffer.from('nada disso é imagem');
+  const p = perfilPadrao('Ana');
+  p.fundo.tipo = 'imagem';
+  assert.ok((await desenharPerfil({ ...vazio, perfil: p, foto: lixo, fundo: lixo, avatar: lixo })).length > 1000);
+});
+
+test('imagens enviadas: confere pelo conteúdo, reduz e regrava', async () => {
+  const c = createCanvas(2400, 600);
+  c.getContext('2d').fillRect(0, 0, 100, 100);
+  for (const [tipo, bytes] of [['png', c.toBuffer('image/png')], ['jpg', c.toBuffer('image/jpeg')], ['webp', c.toBuffer('image/webp')]]) {
+    const i = inspecionar(bytes);
+    assert.deepEqual([i.tipo, i.largura, i.altura], [tipo, 2400, 600]);
+    const pronta = inspecionar(await prepararImagem(bytes));
+    assert.deepEqual([pronta.tipo, pronta.largura, pronta.altura], ['webp', 1200, 300]);
+  }
+  const png = c.toBuffer('image/png');
+  const gigante = Buffer.from(png); gigante.writeUInt32BE(30000, 16); gigante.writeUInt32BE(30000, 20);
+  await assert.rejects(prepararImagem(gigante), /grande demais/);
+  const animada = Buffer.concat([png.subarray(0, 33), Buffer.from([0, 0, 0, 8]), Buffer.from('acTL'), Buffer.alloc(12), png.subarray(33)]);
+  await assert.rejects(prepararImagem(animada), /animadas/);
+  await assert.rejects(prepararImagem(png.subarray(0, 60)), /corrompida/);
+  await assert.rejects(prepararImagem(Buffer.from('<svg onload=alert(1)>'.padEnd(80))), /PNG, JPG/);
+  for (let n = 0; n < 40; n++) assert.doesNotThrow(() => { inspecionar(png.subarray(0, n)); inspecionar(c.toBuffer('image/jpeg').subarray(0, n)); });
+});
+
+test('só baixa do Discord e para no limite', async () => {
+  const buscar = async () => new Response(new Uint8Array(2000));
+  for (const url of ['http://cdn.discordapp.com/a', 'https://169.254.169.254/', 'https://cdn.discordapp.com.mal.com/a']) await assert.rejects(baixarDoDiscord(url, { buscar }), /pelo próprio Discord/);
+  await assert.rejects(baixarDoDiscord('https://cdn.discordapp.com/a', { limite: 1000, buscar }), /8 MB/);
+  assert.equal((await baixarDoDiscord('https://cdn.discordapp.com/a', { buscar })).length, 2000);
+});

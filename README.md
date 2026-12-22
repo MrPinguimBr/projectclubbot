@@ -1,0 +1,87 @@
+# Project Club Bot
+
+Bot de Discord com perfis personalizados no estilo das redes sociais antigas: fundo, cores, fontes, molduras, adesivos, recados, depoimentos e Top 8.
+
+![Os seis temas prontos](docs/imagens/temas.jpg)
+
+## 1. Criar o bot no Discord
+
+1. Abra o [Discord Developer Portal](https://discord.com/developers/applications) e crie um aplicativo.
+2. Em **Bot**, gere o token e ligue **Server Members Intent**. Ele serve para esconder o perfil de quem sai.
+3. Desligue **Public Bot**. O bot é só do Project Club.
+4. Convide o bot trocando `ID_DO_APP` neste endereço:
+
+   `https://discord.com/oauth2/authorize?client_id=ID_DO_APP&scope=bot%20applications.commands&permissions=35840`
+
+   As permissões são só ver canais, enviar mensagens e anexar arquivos.
+5. Crie um canal privado para a staff e dê acesso ao bot. As denúncias e as imagens enviadas chegam lá.
+
+Teste primeiro em um servidor de teste, com outro aplicativo.
+
+## 2. Rodar no PC
+
+Precisa do Node.js 22.9 ou mais novo.
+
+```bash
+git clone https://github.com/MrPinguimBr/projectclubbot.git
+cd projectclubbot
+npm install
+cp .env.example .env
+```
+
+Preencha o `.env`. Para copiar os IDs, ligue o modo desenvolvedor no Discord, clique com o botão direito no servidor, no cargo da staff e no canal, e escolha **Copiar ID**. Depois:
+
+```bash
+npm start
+```
+
+O banco fica na pasta `dados/`. Não precisa instalar PostgreSQL.
+
+**O token nunca vai para o GitHub.** Se ele vazar, gere outro no Developer Portal na hora.
+
+## Comandos
+
+| Comando | Faz |
+|---|---|
+| `/perfil` | Mostra um perfil |
+| `/editar` | Abre o editor, com prévia |
+| `/recado`, `/depoimento` | Escreve para alguém |
+| `/top8` | Escolhe os amigos em destaque |
+| `/avisos` | Recados novos e depoimentos para aceitar |
+| `/privacidade` | Visitantes, bloqueios, baixar ou apagar os dados |
+| `/mod` | Suspender, liberar, palavras proibidas e registro da staff |
+
+`/mod` funciona para quem tem o cargo da staff ou Gerenciar Servidor. O Discord só mostra o comando para quem tem **Moderar membros**; dá para mudar em Configurações do Servidor > Integrações.
+
+## 3. Colocar na Shard Cloud
+
+1. Crie um PostgreSQL no painel e copie o endereço de conexão.
+2. Envie o projeto. O arquivo `.shardcloud` já reserva 512 MB.
+3. Nas variáveis de ambiente do painel, preencha `DISCORD_TOKEN`, `GUILD_ID`, `STAFF_ROLE_ID`, `STAFF_CHANNEL_ID` e `DATABASE_URL`. **Não use `BANCO_LOCAL` na nuvem.**
+4. Não deixe o mesmo bot ligado no PC e na nuvem ao mesmo tempo.
+
+## Backup
+
+```bash
+npm run backup
+npm run restaurar -- backups/arquivo.json.gz
+```
+
+Com o banco local, pare o bot antes. Para copiar o banco da nuvem, preencha `DATABASE_URL` no `.env` do PC. A restauração só aceita um banco vazio. O arquivo tem dados pessoais: guarde em lugar seguro.
+
+## Desenvolvimento
+
+```bash
+npm test          # testes
+npm run previa    # desenha os temas na pasta previas/
+```
+
+| Pasta | O que tem |
+|---|---|
+| `src/servicos` | Regras do bot, sem nada do Discord |
+| `src/render` | Desenho do perfil; `catalogo.js` tem temas, fontes e adesivos |
+| `src/discord` | Comandos, telas e cliques |
+| `src/imagens` | Confere e regrava as imagens enviadas |
+| `src/banco` | Tabelas, migrações e backup |
+
+O projeto completo está em [docs/superpowers/specs](docs/superpowers/specs/2026-12-22-bot-perfis-design.md).

@@ -1,0 +1,95 @@
+import { Client, Events, GatewayIntentBits } from 'discord.js';
+import { abrirBanco } from './banco/index.js';
+import { lerConfig } from './config.js';
+import { COMANDOS } from './discord/comandos.js';
+import { criarGaleria } from './discord/galeria.js';
+import { criarInteracoes } from './discord/interacoes.js';
+import { seguro } from './discord/telas.js';
+import { carregarFontes } from './render/fontes.js';
+import { criarServicos } from './servicos/index.js';
+
+export async function iniciar() {
+  let config;
+  try {
+    config = lerConfig();
+  } catch (erro) {
+    console.error(erro.message);
+    process.exitCode = 1;
+    return;
+  }
+  carregarFontes();
+  const bd = await abrirBanco(config.banco);
+  const s = criarServicos(bd);
+
+  const cliente = new Client({
+    intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers],
+    // Nada escrito por membros consegue marcar alguém.
+    allowedMentions: { parse: [] },
+  });
+
+  async function avisarStaff(mensagem) {
+    try {
+      const canal = await cliente.channels.fetch(config.staffChannelId);
+      await canal.send(mensagem);
+    } catch (erro) {
+      console.error('[staff] não consegui escrever no canal da staff:', erro.message);
+    }
+  }
+
+  const tratar = criarInteracoes({ s, galeria: criarGaleria(s), config, avisarStaff });
+  const seguroDeErro = (nome, fn) => (...args) => fn(...args).catch((erro) => console.error(`[${nome}]`, erro.message));
+  const doServidor = (m) => m.guild.id === config.guildId;
+  const ficha = (m) => ({ id: m.id, nome: m.displayName, avatar: m.displayAvatarURL({ extension: 'png', size: 256, forceStatic: true }) });
+
+  cliente.on(Events.InteractionCreate, tratar);
+  cliente.on(Events.GuildMemberRemove, seguroDeErro('saída', async (m) => { if (doServidor(m)) await s.saiu(m.id); }));
+  cliente.on(Events.GuildMemberAdd, seguroDeErro('entrada', async (m) => { if (doServidor(m)) await s.atualizarMembro(ficha(m)); }));
+  cliente.on(Events.GuildMemberUpdate, seguroDeErro('mudança', async (_, m) => { if (doServidor(m)) await s.atualizarMembro(ficha(m)); }));
+  cliente.on(Events.Error, (erro) => console.error('[discord]', erro.message));
+
+  const rotina = seguroDeErro('rotina', async () => {
+    await s.faxina();
+    for (const { id, textos } of await s.resumosDoDia()) {
+      const mostrados = textos.slice(-8).map((x) => `- ${seguro(x)}`).join('\n');
+      const resto = textos.length > 8 ? `\n…e mais ${textos.length - 8}.` : '';
+      // Quem fecha as mensagens diretas continua vendo tudo em /avisos.
+      await cliente.users.send(id, { content: `**Novidades no Project Club**\n${mostrados}${resto}\n\nPara parar: /privacidade no servidor.`.slice(0, 2000) }).catch(() => {});
+    }
+  });
+  let relogio;
+
+  cliente.once(Events.ClientReady, async () => {
+    try {
+      const servidor = await cliente.guilds.fetch(config.guildId);
+      await servidor.commands.set(COMANDOS);
+      console.log(`Pronto! ${cliente.user.tag} está em ${servidor.name}.`);
+      await rotina();
+      relogio = setInterval(rotina, 60 * 60 * 1000);
+    } catch (erro) {
+      console.error('Não consegui preparar o servidor. Confira o GUILD_ID e se o bot foi convidado:', erro.message);
+      await parar(1);
+    }
+  });
+
+  let parando = false;
+  async function parar(codigo = 0) {
+    if (parando) return;
+    parando = true;
+    clearInterval(relogio);
+    await cliente.destroy();
+    await bd.fechar();
+    process.exit(codigo);
+  }
+  process.on('SIGINT', () => parar());
+  process.on('SIGTERM', () => parar());
+
+  try {
+    await cliente.login(config.token);
+  } catch (erro) {
+    const dica = /disallowed intents/i.test(erro.message)
+      ? 'Ligue "Server Members Intent" no Developer Portal, na aba Bot.'
+      : erro.code === 'TokenInvalid' ? 'O DISCORD_TOKEN não foi aceito. Gere outro no Developer Portal.' : erro.message;
+    console.error(`Não consegui entrar no Discord. ${dica}`);
+    await parar(1);
+  }
+}

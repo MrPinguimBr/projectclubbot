@@ -1,0 +1,6 @@
+DISPLAY_NAME=Project Club Bot
+DESCRIPTION=Perfis no estilo das redes sociais antigas
+MAIN=index.js
+LANGUAGE=node
+MEMORY=512
+VERSION=recommended

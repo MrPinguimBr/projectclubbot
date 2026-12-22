@@ -1,0 +1,28 @@
+import {
+  ApplicationCommandType, ContextMenuCommandBuilder, InteractionContextType, PermissionFlagsBits, SlashCommandBuilder,
+} from 'discord.js';
+
+const cmd = (nome, descricao) => new SlashCommandBuilder().setName(nome).setDescription(descricao).setContexts(InteractionContextType.Guild);
+const pessoa = (o, obrigatorio = true) => o.setName('membro').setDescription('De quem?').setRequired(obrigatorio);
+const motivo = (o) => o.setName('motivo').setDescription('Por quê? Fica no registro da staff').setRequired(true).setMaxLength(300);
+
+export const COMANDOS = [
+  cmd('perfil', 'Mostra um perfil').addUserOption((o) => pessoa(o, false)),
+  cmd('editar', 'Deixa o seu perfil com a sua cara'),
+  cmd('recado', 'Deixa um recado no perfil de alguém').addUserOption((o) => pessoa(o)),
+  cmd('depoimento', 'Escreve um depoimento para alguém').addUserOption((o) => pessoa(o)),
+  cmd('top8', 'Escolhe os seus 8 amigos em destaque'),
+  cmd('avisos', 'Mostra o que chegou para você'),
+  cmd('privacidade', 'Visitantes, bloqueios e os seus dados'),
+  cmd('mod', 'Ferramentas da staff')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
+    .addSubcommand((s) => s.setName('suspender').setDescription('Impede alguém de editar e escrever')
+      .addUserOption((o) => pessoa(o))
+      .addIntegerOption((o) => o.setName('dias').setDescription('Por quanto tempo?').setRequired(true)
+        .addChoices({ name: '1 dia', value: 1 }, { name: '7 dias', value: 7 }, { name: '30 dias', value: 30 }, { name: 'Até a staff liberar', value: 0 }))
+      .addStringOption(motivo))
+    .addSubcommand((s) => s.setName('liberar').setDescription('Encerra uma suspensão').addUserOption((o) => pessoa(o)).addStringOption(motivo))
+    .addSubcommand((s) => s.setName('palavras').setDescription('Edita a lista de palavras proibidas'))
+    .addSubcommand((s) => s.setName('registro').setDescription('Mostra as últimas ações da staff')),
+  new ContextMenuCommandBuilder().setName('Ver perfil').setType(ApplicationCommandType.User).setContexts(InteractionContextType.Guild),
+].map((c) => c.toJSON());

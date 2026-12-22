@@ -1,0 +1,249 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { exportar, restaurar } from '../src/banco/copia.js';
+import { abrirBanco } from '../src/banco/index.js';
+import { ANA, BIA, CAIO, DIA, STAFF, montar } from './apoio.js';
+
+const nega = (promessa, padrao) => assert.rejects(promessa, { message: padrao });
+
+test('rascunho só fica público ao salvar, e dá para voltar', async (t) => {
+  const { s } = await montar(t);
+  await s.editar(ANA, (p) => ({ ...p, sobre: 'um' }));
+  assert.equal((await s.perfil(ANA)).sobre, '');
+  await s.publicar(ANA);
+  await s.editar(ANA, (p) => ({ ...p, sobre: 'dois' }));
+  await s.publicar(ANA);
+  assert.equal((await s.perfil(ANA)).sobre, 'dois');
+  await s.desfazer(ANA);
+  assert.equal((await s.perfil(ANA)).sobre, 'um');
+  await nega(s.publicar(ANA), /Não há mudanças/);
+});
+
+test('edições simultâneas não se perdem e rascunho vence em 24 horas', async (t) => {
+  const { s, relogio } = await montar(t);
+  await Promise.all([s.editar(ANA, (p) => ({ ...p, humor: 'bom' })), s.editar(ANA, (p) => ({ ...p, ouvindo: 'rock' }))]);
+  const { perfil } = await s.rascunho(ANA);
+  assert.deepEqual([perfil.humor, perfil.ouvindo], ['bom', 'rock']);
+  relogio.passar(DIA + 1);
+  assert.equal((await s.rascunho(ANA)).mudou, false);
+});
+
+test('recados: limites resistem a apagar e a envios simultâneos', async (t) => {
+  const { s, relogio } = await montar(t);
+  const r = await Promise.allSettled([1, 2, 3].map(() => s.enviarRecado(ANA, BIA, 'oi')));
+  assert.equal(r.filter((x) => x.status === 'fulfilled').length, 1);
+  const [item] = (await s.listarRecados(ANA)).itens;
+  await nega(s.apagarRecado(CAIO, item.id), /Só quem/);
+  await s.apagarRecado(BIA, item.id);
+  await nega(s.enviarRecado(ANA, BIA, 'de novo'), /Espere um minuto/);
+  for (let i = 0; i < 4; i++) { relogio.passar(61_000); await s.enviarRecado(ANA, BIA, `n${i}`); }
+  relogio.passar(61_000);
+  await nega(s.enviarRecado(ANA, BIA, 'sexto'), /5 recados/);
+  await nega(s.enviarRecado(ANA, ANA, 'eu'), /outra pessoa/);
+  await nega(s.enviarRecado(ANA, CAIO, ' \n '), /Escreva/);
+});
+
+test('paginação mostra do mais novo para o mais antigo', async (t) => {
+  const { s, relogio } = await montar(t);
+  for (let i = 1; i <= 7; i++) { relogio.passar(11 * 60_000); await s.enviarRecado(ANA, BIA, `r${i}`); }
+  const p1 = await s.listarRecados(ANA, 0);
+  assert.deepEqual([p1.itens[0].texto, p1.itens.length, p1.paginas, p1.total], ['r7', 5, 2, 7]);
+  assert.deepEqual((await s.listarRecados(ANA, '99')).itens.map((i) => i.texto), ['r2', 'r1']);
+});
+
+test('depoimento só aparece com o aceite do dono', async (t) => {
+  const { s, relogio } = await montar(t);
+  await s.enviarDepoimento(ANA, BIA, 'gente boa');
+  assert.equal((await s.listarDepoimentos(ANA)).total, 0);
+  assert.equal((await s.dadosDoDesenho(ANA)).depoimento, null);
+  const p = await s.proximoPendente(ANA);
+  await nega(s.lerItem('depoimentos', p.id, CAIO), /não existe/);
+  await nega(s.aceitarDepoimento(BIA, p.id), /esperando/);
+  await s.aceitarDepoimento(ANA, p.id);
+  assert.equal((await s.dadosDoDesenho(ANA)).depoimento.texto, 'gente boa');
+  await nega(s.destacarDepoimento(BIA, p.id), /destacar/);
+  relogio.passar(61_000);
+  await s.enviarDepoimento(ANA, BIA, 'trocado depois do aceite');
+  assert.equal((await s.listarDepoimentos(ANA)).total, 0, 'o novo volta para aprovação');
+});
+
+test('bloqueio vale para tudo e resiste a apagar os dados', async (t) => {
+  const { s } = await montar(t);
+  await s.definirTop8(BIA, [ANA]);
+  await s.enviarDepoimento(ANA, BIA, 'pendente');
+  await s.bloquear(ANA, BIA);
+  assert.equal((await s.listarTop8(BIA)).length, 0);
+  assert.equal(await s.proximoPendente(ANA), null);
+  await nega(s.enviarRecado(ANA, BIA, 'oi'), /^Não foi possível enviar/);
+  await nega(s.enviarDepoimento(ANA, BIA, 'oi'), /^Não foi possível enviar/);
+  await nega(s.definirTop8(BIA, [ANA]), /não pode ser adicionada/);
+  await s.apagarDados(BIA);
+  await s.garantirMembro({ id: BIA, nome: 'Bia', entrouEm: null });
+  await nega(s.enviarRecado(ANA, BIA, 'voltei'), /^Não foi possível enviar/);
+  await s.desbloquear(ANA, BIA);
+  await s.enviarRecado(ANA, BIA, 'oi');
+});
+
+test('suspensão impede escrever e editar, tem prazo e resiste a apagar os dados', async (t) => {
+  const { s, relogio } = await montar(t);
+  await s.suspender(STAFF, BIA, 7, 'spam');
+  await s.apagarDados(BIA);
+  await s.garantirMembro({ id: BIA, nome: 'Bia', entrouEm: null });
+  for (const acao of [() => s.enviarRecado(ANA, BIA, 'x'), () => s.enviarDepoimento(ANA, BIA, 'x'), () => s.editar(BIA, (p) => p), () => s.publicar(BIA),
+    () => s.desfazer(BIA), () => s.definirTop8(BIA, []), () => s.guardarImagem(BIA, Buffer.from('x'))]) await nega(acao(), /sem poder editar/);
+  relogio.passar(7 * DIA + 1);
+  await s.enviarRecado(ANA, BIA, 'aprendi');
+  await s.suspender(STAFF, BIA, 0, 'de novo');
+  relogio.passar(400 * DIA);
+  await nega(s.enviarRecado(ANA, BIA, 'x'), /até a staff liberar/);
+  await s.liberar(STAFF, BIA, 'conversamos');
+  await nega(s.suspender(STAFF, BIA, -1, 'x'), /Escolha/);
+});
+
+test('palavras proibidas ignoram acento e não pegam pedaço de palavra', async (t) => {
+  const { s, relogio } = await montar(t);
+  await s.definirPalavras(STAFF, 'bobão, cu\n***');
+  await nega(s.enviarRecado(ANA, BIA, 'seu BOBAO!'), /não é permitida/);
+  await s.enviarRecado(ANA, BIA, 'que escuro e curioso');
+  await s.editar(CAIO, (p) => ({ ...p, links: [{ rotulo: 'bobão', url: 'https://example.com' }] }));
+  await nega(s.publicar(CAIO), /não é permitida/);
+  relogio.passar(1);
+  assert.deepEqual(await s.palavras(), ['bobão', 'cu']);
+});
+
+test('imagem de novato espera aprovação; o dono já vê no editor', async (t) => {
+  const { s, relogio } = await montar(t);
+  await s.garantirMembro({ id: STAFF, nome: 'Novo', entrouEm: relogio.agora });
+  const id = await s.guardarImagem(STAFF, Buffer.from([1, 2, 3]));
+  await s.editar(STAFF, (p) => ({ ...p, foto: id }));
+  const novas = await s.publicar(STAFF);
+  assert.deepEqual([novas.length, novas[0].status], [1, 'pendente']);
+  assert.equal((await s.dadosDoDesenho(STAFF)).foto, null);
+  assert.deepEqual([...(await s.dadosDoDesenho(STAFF, { editando: true })).foto], [1, 2, 3]);
+  await s.aprovarImagem(ANA, id);
+  assert.deepEqual([...(await s.dadosDoDesenho(STAFF)).foto], [1, 2, 3]);
+  await s.removerImagem(ANA, id);
+  assert.equal((await s.dadosDoDesenho(STAFF)).foto, null);
+});
+
+test('ninguém usa a imagem enviada por outra pessoa', async (t) => {
+  const { s } = await montar(t);
+  const id = await s.guardarImagem(ANA, Buffer.from([1]));
+  await s.editar(BIA, (p) => ({ ...p, foto: id }));
+  assert.equal((await s.dadosDoDesenho(BIA, { editando: true })).foto, null);
+});
+
+test('denúncia: remove, registra e não resolve duas vezes', async (t) => {
+  const { s } = await montar(t);
+  await s.enviarRecado(ANA, BIA, 'feio');
+  const { id } = (await s.listarRecados(ANA)).itens[0];
+  await nega(s.denunciar(BIA, 'recado', id, 'x'), /Isso é seu/);
+  const d = await s.denunciar(ANA, 'recado', id, 'ofensa');
+  assert.deepEqual([d.acusado, d.conteudo], [BIA, 'feio']);
+  await s.resolverDenuncia(STAFF, d.id, 'removida');
+  assert.equal((await s.listarRecados(ANA)).total, 0);
+  await nega(s.resolverDenuncia(STAFF, d.id, 'ignorada'), /já foi resolvida/);
+  assert.match((await s.lerRegistro())[0].motivo, /ofensa/);
+  await s.editar(BIA, (p) => ({ ...p, sobre: 'ruim' }));
+  await s.publicar(BIA);
+  const p = await s.denunciar(ANA, 'perfil', BIA, 'perfil ruim');
+  await s.resolverDenuncia(STAFF, p.id, 'removida');
+  assert.equal((await s.perfil(BIA)).sobre, '');
+});
+
+test('top 8 mantém ordem, sobe posição e avisa só quem entra', async (t) => {
+  const { s } = await montar(t);
+  await s.definirTop8(ANA, [BIA]);
+  await s.definirTop8(ANA, [CAIO, BIA]);
+  assert.deepEqual((await s.listarTop8(ANA)).map((a) => a.id), [BIA, CAIO]);
+  await s.subirNoTop8(ANA, CAIO);
+  assert.deepEqual((await s.listarTop8(ANA)).map((a) => a.id), [CAIO, BIA]);
+  assert.equal((await s.listarAvisos(BIA)).length, 1);
+  await nega(s.definirTop8(ANA, [ANA]), /outras pessoas/);
+});
+
+test('visitas contam uma por dia, e a lista exige que os dois liguem', async (t) => {
+  const { s, relogio } = await montar(t);
+  await Promise.all([s.visitar(ANA, BIA), s.visitar(ANA, BIA), s.visitar(ANA, ANA)]);
+  assert.equal((await s.dadosDoDesenho(ANA)).visitas, 1);
+  await nega(s.visitantes(ANA), /Ligue/);
+  await s.alternar(ANA, 'visitantes');
+  assert.equal((await s.visitantes(ANA)).length, 0, 'Bia não ligou');
+  await s.alternar(BIA, 'visitantes');
+  assert.deepEqual((await s.visitantes(ANA)).map((v) => v.nome), ['Bia']);
+  relogio.passar(DIA);
+  await s.visitar(ANA, BIA);
+  assert.equal((await s.dadosDoDesenho(ANA)).visitas, 2);
+});
+
+test('quem sai some na hora, volta com tudo e é apagado após 30 dias', async (t) => {
+  const { s, bd, relogio } = await montar(t);
+  await s.enviarRecado(ANA, BIA, 'oi');
+  await s.definirTop8(ANA, [BIA]);
+  await s.saiu(BIA);
+  await nega(s.perfil(BIA), /não está disponível/);
+  assert.equal((await s.listarTop8(ANA)).length + (await s.listarRecados(ANA)).total, 0);
+  await s.garantirMembro({ id: BIA, nome: 'Bia', entrouEm: null });
+  assert.equal((await s.listarRecados(ANA)).total, 1);
+  await s.saiu(BIA);
+  relogio.passar(31 * DIA);
+  await s.faxina();
+  assert.equal((await bd.q('select 1 from membros where id = $1', [BIA])).length, 0);
+});
+
+test('apagar os dados leva os textos escritos em outros perfis', async (t) => {
+  const { s, bd } = await montar(t);
+  await s.enviarRecado(ANA, BIA, 'segredo');
+  const id = await s.guardarImagem(BIA, Buffer.from([9]));
+  const dados = await s.baixarDados(BIA);
+  assert.equal(dados.recadosEscritos[0].texto, 'segredo');
+  assert.equal(dados.imagens[0].id, id);
+  await s.apagarDados(BIA);
+  for (const tabela of ['recados', 'imagens', 'envios']) assert.equal((await bd.q(`select 1 from ${tabela}`)).length, 0, tabela);
+});
+
+test('faxina apaga imagem solta e guarda a que está em uso', async (t) => {
+  const { s, bd, relogio } = await montar(t);
+  const usada = await s.guardarImagem(ANA, Buffer.from([1]));
+  await s.guardarImagem(ANA, Buffer.from([2]));
+  await s.editar(ANA, (p) => ({ ...p, foto: usada }));
+  await s.publicar(ANA);
+  relogio.passar(2 * 3_600_000);
+  await s.faxina();
+  assert.deepEqual((await bd.q('select id from imagens')).map((i) => i.id), [usada]);
+});
+
+test('resumo por mensagem: só para quem ligou, uma vez por dia, sem avisos antigos', async (t) => {
+  const { s, relogio } = await montar(t);
+  await s.enviarRecado(ANA, BIA, 'antigo');
+  assert.equal((await s.resumosDoDia()).length, 0);
+  await s.alternar(ANA, 'dm');
+  assert.equal((await s.resumosDoDia()).length, 0);
+  await s.enviarRecado(ANA, CAIO, 'novo');
+  assert.deepEqual((await s.resumosDoDia()).map((r) => r.textos.length), [1]);
+  await s.enviarRecado(BIA, CAIO, 'x');
+  relogio.passar(61_000);
+  await s.enviarRecado(ANA, CAIO, 'outro');
+  assert.equal((await s.resumosDoDia()).length, 0);
+  relogio.passar(DIA);
+  assert.equal((await s.resumosDoDia()).length, 1);
+});
+
+test('backup volta inteiro em um banco vazio e recusa um banco com dados', async (t) => {
+  const { s, bd } = await montar(t);
+  const img = await s.guardarImagem(ANA, Buffer.from([0, 255, 7]));
+  await s.editar(ANA, (p) => ({ ...p, foto: img, sobre: 'olá "mundo" 🐧\nlinha' }));
+  await s.publicar(ANA);
+  await s.enviarRecado(ANA, BIA, 'oi');
+  const copia = await exportar(bd);
+  await nega(restaurar(bd, copia), /não está vazio/);
+  const novo = await abrirBanco({ memoria: true });
+  t.after(() => novo.fechar());
+  await restaurar(novo, copia);
+  const { criarServicos } = await import('../src/servicos/index.js');
+  const s2 = criarServicos(novo);
+  assert.equal((await s2.perfil(ANA)).sobre, 'olá "mundo" 🐧\nlinha');
+  assert.deepEqual([...(await s2.dadosDoDesenho(ANA)).foto], [0, 255, 7]);
+  await s2.enviarRecado(ANA, CAIO, 'depois do backup');
+  assert.equal((await s2.listarRecados(ANA)).total, 2);
+});

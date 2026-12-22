@@ -1,0 +1,242 @@
+# Bot do Project Club™: projeto da primeira versão
+
+Data: 22/12/2026
+Status: aprovado em 22/12/2026
+Marcação: itens com **(proposta)** foram decididos por quem escreveu este documento e podem ser trocados.
+
+## 1. Intenção
+
+Um bot só do servidor Project Club™ que traz o clima das redes sociais antigas para dentro do Discord. Cada membro tem um perfil com a própria cara, e as pessoas voltam para visitar, deixar recado e escrever depoimentos.
+
+Motivo entendido na conversa: dar vida ao servidor sem pedir que ninguém migre para outra plataforma.
+
+### Objetivos
+
+- Montar um perfil bonito em menos de 3 minutos, sem sair do Discord.
+- Dois perfis lado a lado devem parecer de pessoas diferentes, não o mesmo cartão com outra cor.
+- Dar motivos para visitar o perfil dos outros: recados, depoimentos e Top 8.
+
+### Fora da primeira versão
+
+- Comunidades, cutucadas, sorte do dia, quizzes, desafios e moedas.
+- Site para ver ou editar perfis.
+- Uso em mais de um servidor.
+- Chat com IA e música em canal de voz.
+
+### O que seria um fracasso
+
+- Perfil difícil de editar, que só a staff personaliza.
+- Bot que marca pessoas sem parar.
+- Ferramenta fácil de usar para humilhar alguém.
+- Perder o perfil de alguém em uma atualização.
+
+## 2. Abordagens consideradas
+
+| Abordagem | A favor | Contra |
+|---|---|---|
+| Mensagens comuns do Discord (embeds) | Simples e leve | Não muda fonte, fundo nem layout. Não entrega o "hipercustomizável". |
+| **Perfil desenhado como imagem, com botões (escolhida)** | Liberdade visual e tudo dentro do Discord | O bot gasta mais memória, e o texto da imagem não pode ser copiado |
+| Página web com perfis livres | Liberdade total | Tira as pessoas do Discord e dobra o trabalho |
+
+Para compensar o texto dentro da imagem, todo perfil tem o botão **Ver em texto**.
+
+## 3. O perfil
+
+```
+/perfil @alguem
+┌────────────────────────────────────────┐
+│ [fundo: imagem, cor ou padrão]         │
+│ ┌──────┐  Nome de exibição             │
+│ │ foto │  "frase de status"            │
+│ └──────┘  Humor: ...                   │
+│ ┌─ Sobre mim ─────┐ ┌─ Top 8 ────────┐ │
+│ │ ...             │ │ [][][][]       │ │
+│ └─────────────────┘ │ [][][][]       │ │
+│ ┌─ Ouvindo ───────┐ └────────────────┘ │
+│ │ ...             │ ┌─ Depoimento ───┐ │
+│ └─────────────────┘ │ ...            │ │
+│ [adesivos]          └────────────────┘ │
+│ Visitas: 128                           │
+└────────────────────────────────────────┘
+[Recados] [Depoimentos] [Ver em texto] [Mais]
+```
+
+A mensagem do perfil é a mesma para todo mundo, então o Discord não permite um botão só para o dono. Ao clicar em **Mais**, o dono recebe Editar, Top 8, Avisos e Privacidade. Para os outros, em **Mais** ficam Escrever recado, Escrever depoimento, Bloquear e Denunciar.
+
+### O que dá para personalizar (proposta)
+
+| Item | Opções |
+|---|---|
+| Tema inicial | 6 temas prontos, que servem de ponto de partida |
+| Fundo | Cor, degradê, padrão repetido ou imagem enviada |
+| Cores | Texto, título, caixas e bordas, em código hexadecimal ou paleta pronta |
+| Caixas | Transparência, canto reto ou arredondado, estilo da borda |
+| Fontes | 10 fontes com licença livre, para título e para texto |
+| Foto | A do Discord ou uma enviada, com 8 molduras |
+| Blocos | Sobre mim, Ouvindo, Jogando, Top 8, Depoimento em destaque, Links |
+| Layout | Cada bloco pode ser escondido, mudar de ordem e trocar de coluna |
+| Adesivos | Até 6, de um pacote do bot, em 9 posições fixas |
+
+Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas copiadas de redes reais.
+
+- Se o texto ficar ilegível sobre o fundo, o editor avisa e sugere aumentar a opacidade da caixa. Ele não impede a escolha.
+- Quem nunca editou recebe um perfil pronto com o tema padrão, a foto e o nome do Discord.
+
+### Editor
+
+`/editar` abre um painel que só o dono vê, com a prévia e um menu: **Tema, Fundo, Cores, Fontes, Foto, Textos, Blocos, Adesivos**.
+
+- Cada mudança atualiza a prévia como rascunho.
+- O perfil público só muda em **Salvar**. **Descartar** volta ao que estava.
+- **Desfazer publicação** restaura a última versão salva.
+- O rascunho dura 24 horas.
+
+### Limites (proposta)
+
+| Campo | Limite |
+|---|---|
+| Nome de exibição | 32 caracteres |
+| Status e humor | 80 caracteres cada |
+| Sobre mim | 500 caracteres |
+| Ouvindo e Jogando | 80 caracteres cada, digitados pelo membro |
+| Links | 3, mostrados como botões em **Ver em texto** |
+| Imagem enviada | 8 MB; PNG, JPG ou WebP, sem animação |
+
+## 4. Social
+
+### Recados
+
+- Até 300 caracteres, públicos, 5 por página, do mais novo para o mais antigo.
+- O dono e o autor podem apagar.
+- Limite de 5 recados a cada 10 minutos por pessoa e 1 por minuto para o mesmo perfil.
+
+### Depoimentos
+
+- Até 500 caracteres. Só aparecem depois que o dono aceita.
+- Cada pessoa pode ter um depoimento por perfil. Um novo substitui o anterior e volta para aprovação.
+- O dono pode destacar um no perfil. O autor pode retirar o seu quando quiser.
+
+### Top 8
+
+- O dono escolhe até 8 membros. Quem chega entra no fim, e um menu sobe cada pessoa uma posição.
+- Quem entra no Top 8 é avisado. Quem sai não é.
+
+### Visitas
+
+- O contador soma no máximo uma visita por pessoa por dia e ignora o próprio dono.
+- **Visitantes recentes** mostra os últimos 10, e só o dono vê. Só aparece ali quem ativou essa opção, e só quem ativou pode ver a lista. Vem desligado. (proposta)
+
+### Avisos
+
+- Os avisos ficam em `/avisos`, visível só para a pessoa.
+- Mensagem direta é opcional e vem desligada, com no máximo um resumo por dia.
+- O bot nunca marca `@everyone`, cargos ou pessoas a partir de um texto escrito por membros.
+
+## 5. Comandos
+
+| Comando | Faz |
+|---|---|
+| `/perfil [membro]` | Mostra o perfil |
+| `/editar` | Abre o editor |
+| `/recado membro` | Escreve um recado |
+| `/depoimento membro` | Escreve um depoimento |
+| `/top8` | Edita o Top 8 |
+| `/avisos` | Mostra avisos e depoimentos pendentes |
+| `/privacidade` | Visitantes, mensagens diretas, bloqueios, baixar ou apagar os dados |
+| `/mod` | Painel da staff |
+
+Clicar com o botão direito em alguém também oferece **Ver perfil** em Apps.
+
+## 6. Segurança e moderação
+
+- **Bloqueio:** a pessoa bloqueada não deixa recado nem depoimento e não coloca quem a bloqueou no Top 8. Ela não recebe aviso do bloqueio.
+- **Denúncia:** vai para um canal privado da staff com o conteúdo, o autor e os botões Remover, Ignorar e Suspender.
+- **Imagens:** toda imagem enviada aparece no canal da staff com o botão Remover. Para quem está no servidor há menos de 7 dias, ela só é publicada depois de aprovada. (proposta)
+- **Suspensão:** impede de editar e escrever por 1, 7 ou 30 dias, ou até a staff liberar. Quem está suspenso ainda pode denunciar.
+- **Apagar os dados não limpa a ficha:** bloqueios recebidos, suspensões e denúncias continuam valendo.
+- **Registro:** toda ação da staff guarda quem fez, quando e por quê.
+- **Palavras proibidas:** lista editável em `/mod`, aplicada a todos os textos.
+- **Permissões:** o bot não pede Administrador. Precisa ver canais, enviar mensagens, anexar arquivos e usar comandos. O cargo da staff é definido na configuração.
+
+### Dados das pessoas
+
+- O bot guarda ID do Discord, conteúdo do perfil, recados, depoimentos, preferências e visitas. Ele não lê as conversas do servidor.
+- Visitas detalhadas são apagadas após 30 dias; o total continua.
+- `/privacidade` permite baixar e apagar tudo. Apagar remove também os textos que a pessoa escreveu em outros perfis.
+- Quem sai do servidor tem o perfil escondido na hora e apagado após 30 dias. Se voltar antes, recupera tudo.
+- O registro da staff fica por 180 dias, mesmo depois de um pedido de exclusão, para que ninguém apague os dados só para fugir de uma suspensão. (proposta)
+
+## 7. Como funciona por dentro
+
+| Parte | Escolha | Motivo |
+|---|---|---|
+| Linguagem | JavaScript, Node.js 22 | Escolha do Yuri; versão usada na checagem |
+| Discord | discord.js 14 | Já tem envio de arquivo e listas de opções em formulários |
+| Imagem | `@napi-rs/canvas` | Desenha sem abrir um navegador, o que poupa memória |
+| Banco | PostgreSQL | A Shard Cloud oferece como serviço, e um site futuro pode usar o mesmo |
+| Banco no PC | PGlite | É PostgreSQL embutido: não precisa instalar nada para testar |
+
+### Módulos
+
+- `comandos/` e `interacoes/`: recebem cliques e comandos e chamam os serviços. Não têm regras próprias.
+- `servicos/`: regras de perfil, recados, depoimentos, Top 8, avisos e moderação. Não dependem do Discord.
+- `render/`: recebe os dados de um perfil e devolve um PNG. Não acessa o banco.
+- `banco/`: consultas e migrações numeradas.
+- `imagens/`: valida, reduz e regrava o que as pessoas enviam.
+
+### Dados principais
+
+`membros`, `perfis` (versão publicada, anterior e rascunho), `imagens`, `recados`, `depoimentos`, `top8`, `visitas`, `bloqueios`, `avisos`, `denuncias`, `suspensoes`, `envios` (limite de recados), `registro_staff`, `configuracao`.
+
+### Regras técnicas
+
+- O Discord exige resposta em 3 segundos. O bot confirma na hora e envia a imagem quando ela ficar pronta.
+- No máximo 2 imagens são desenhadas ao mesmo tempo. As demais esperam na fila.
+- Perfis prontos ficam em cache até algo mudar, com limite de 50.
+- Imagem final com 1000 px de largura e altura de até 1600 px.
+- Imagens enviadas são verificadas pelo conteúdo, não pela extensão. São recusadas acima de 25 megapixels, reduzidas para no máximo 1200 px e regravadas em WebP, o que remove localização e outros metadados.
+- As imagens ficam no banco, junto com o resto, e entram no mesmo backup.
+- O bot só baixa arquivos enviados pelo próprio Discord. Não aceita endereço de imagem.
+- Todo botão confere no servidor quem clicou, porque o identificador do botão não é prova de permissão.
+
+### Quando algo falha
+
+- **O desenho falha:** o perfil aparece na versão em texto, com aviso, e o erro vai para o log.
+- **Uma imagem está corrompida:** o perfil usa a cor do tema no lugar.
+- **O banco cai:** o bot responde que está em manutenção e tenta reconectar.
+- **Mensagem direta fechada:** o aviso continua em `/avisos`.
+
+## 8. Hospedagem
+
+- **Desenvolvimento:** no PC, em um servidor de teste e com um bot de teste separado.
+- **Produção:** Shard Cloud, com 512 MB para o bot. O consumo real será medido antes de ir ao ar.
+- **Segredos:** `DISCORD_TOKEN` e `DATABASE_URL` ficam em variáveis de ambiente. O `.env` fica fora do Git, e o repositório traz só um `.env.example`.
+- **Backup:** a documentação da Shard Cloud cita backup com um clique, até 8 por banco, e automático diário só no Pro ou superior. No Core, o comando `npm run backup` salva uma cópia no PC. O arquivo tem dados pessoais e não vai para o GitHub.
+- **Atualização:** toda migração do banco é testada em uma cópia. Antes de atualizar a produção, faz-se um backup.
+
+A confirmar com a Shard Cloud: se o Core inclui PostgreSQL e quanta memória o banco usa.
+
+## 9. Pronto quando
+
+1. Uma pessoa nova personaliza e publica o perfil em menos de 3 minutos.
+2. Os 6 temas ficam legíveis com textos no tamanho máximo, acentos e emojis.
+3. Reiniciar ou atualizar o bot não perde nenhum dado publicado.
+4. Bloqueio, suspensão, aprovação de depoimento e exclusão de dados têm testes automáticos.
+5. Tentar usar o botão de outra pessoa não altera nada.
+6. Com 10 pedidos de perfil ao mesmo tempo, o bot continua respondendo e fica abaixo de 512 MB.
+7. Um backup foi restaurado com sucesso pelo menos uma vez.
+
+## 10. Ordem de construção
+
+1. Base: projeto, banco, migrações e conexão com o Discord.
+2. Desenho do perfil e os 6 temas.
+3. Editor com rascunho e envio de imagens.
+4. Moderação e bloqueio, antes de abrir recados.
+5. Recados, depoimentos, Top 8, visitas e avisos.
+6. Privacidade, backup e ida ao ar.
+
+Depois da primeira versão, em projetos separados: comunidades, atividades, e moedas com molduras e adesivos para desbloquear.
+
+## 11. Decisões de quem constrói
+
+Nomes de arquivos e tabelas, desenho exato dos temas, das molduras e dos adesivos, quais fontes livres usar e os textos de botões e mensagens, sempre em português do Brasil.
