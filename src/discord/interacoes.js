@@ -112,12 +112,14 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
   const texto = (i, id) => i.fields.getTextInputValue(id);
 
   /** Imagem anexada em um formulário, já conferida e regravada. Devolve null se não veio nenhuma. */
-  async function lerEnvio(i, opcoes) {
-    const arquivo = i.fields.getUploadedFiles('arquivo', false)?.first();
+  async function lerEnvio(i, opcoes, campo = 'arquivo') {
+    const arquivo = i.fields.getUploadedFiles(campo, false)?.first();
     if (!arquivo) return null;
     if (arquivo.size > MAX_BYTES) throw new ErroUsuario('A imagem passa de 8 MB. Envie uma menor.');
     return prepararImagem(await baixarDoDiscord(arquivo.url, { buscar }), opcoes);
   }
+
+  const lerEtiqueta = (i) => lerEnvio(i, { caber: [480, 120] }, 'etiqueta');
 
   async function receberImagem(i, aba, aplicar) {
     await i.deferUpdate();
@@ -259,13 +261,13 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
         await i.deferUpdate();
         const foto = await lerEnvio(i, { quadrado: 256 });
         if (!foto) throw new ErroUsuario('Envie uma foto para o clube.');
-        await clube(i, await s.criarClube(eu(i), texto(i, 'nome'), foto), 'Clube criado! O pessoal entra por /clubes.');
+        await clube(i, await s.criarClube(eu(i), texto(i, 'nome'), foto, await lerEtiqueta(i)), 'Clube criado! O pessoal entra por /clubes.');
       },
       editar: async (i, id) => { exigirClubes(i); await i.showModal(t.formClube(await s.lerClube(id))); },
       async salvar(i, id) {
         exigirClubes(i);
         await i.deferUpdate();
-        await s.editarClube(eu(i), id, texto(i, 'nome'), await lerEnvio(i, { quadrado: 256 }));
+        await s.editarClube(eu(i), id, texto(i, 'nome'), await lerEnvio(i, { quadrado: 256 }), await lerEtiqueta(i));
         await clube(i, id, 'Clube atualizado.');
       },
       apagar: async (i, id) => { exigirClubes(i); await i.deferUpdate(); await i.editReply({ ...t.telaApagarClube(await s.lerClube(id)), files: [], attachments: [] }); },

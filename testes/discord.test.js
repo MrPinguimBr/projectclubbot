@@ -19,7 +19,7 @@ async function palco(t, extra = {}) {
     config: { guildId: GUILD, staffRoleId: CARGO }, avisarStaff: async (m) => paraStaff.push(conferir(m)), ...extra,
   });
   /** Simula um clique, formulário ou comando e devolve tudo o que o bot respondeu. */
-  async function agir(quem, { id, valores, campos, comando, membro, arquivo, publica = false, sub, opcoes = {}, membros }) {
+  async function agir(quem, { id, valores, campos, comando, membro, arquivo, etiqueta, publica = false, sub, opcoes = {}, membros }) {
     const saidas = [];
     const pessoa = (uid) => ({ id: uid, displayName: { [ANA]: 'Ana', [BIA]: 'Bia' }[uid] ?? 'Staff', user: { bot: false }, joinedAt: new Date('2025-01-01'), displayAvatarURL: () => 'https://cdn.discordapp.com/a.png' });
     const i = {
@@ -28,7 +28,7 @@ async function palco(t, extra = {}) {
       members: new Map((membros ?? []).map((m) => [m, pessoa(m)])), users: new Map(),
       message: id ? { flags: new MessageFlagsBitField(publica ? 0 : MessageFlags.Ephemeral), content: 'original' } : undefined,
       options: { getMember: () => (membro ? pessoa(membro) : null), getUser: () => (membro ? { id: membro } : null), getSubcommand: () => sub, getString: (k) => opcoes[k], getInteger: (k) => opcoes[k] },
-      fields: { getTextInputValue: (k) => campos[k] ?? '', getUploadedFiles: () => ({ first: () => arquivo }) },
+      fields: { getTextInputValue: (k) => campos[k] ?? '', getUploadedFiles: (k) => ({ first: () => (k === 'etiqueta' ? etiqueta : arquivo) }) },
       inCachedGuild: () => true, isRepliable: () => true, isChatInputCommand: () => Boolean(comando), isUserContextMenuCommand: () => false,
       isMessageComponent: () => Boolean(id) && !campos && !arquivo, isModalSubmit: () => Boolean(campos || arquivo),
       deferReply: async (o) => { assert.ok(!i.deferred); i.deferred = true; saidas.push({ tipo: 'espera', so_eu: Boolean(o?.flags) }); },
@@ -205,20 +205,21 @@ test('clubes: só o dono cria, edita e apaga; todo mundo entra', async (t) => {
   assert.ok(rotulos(ultimo(await agir(STAFF, { comando: 'clubes' }))).includes('Criar clube'));
   assert.equal(ultimo(await agir(STAFF, { id: 'clu:novo' })).tipo, 'form');
   assert.match(ultimo(await agir(ANA, { id: 'clu:criar', campos: { nome: 'Pirata' }, arquivo })).content, /só o dono/);
-  const criado = ultimo(await agir(STAFF, { id: 'clu:criar', campos: { nome: 'Vinil' }, arquivo }));
+  const criado = ultimo(await agir(STAFF, { id: 'clu:criar', campos: { nome: 'Vinil' }, arquivo, etiqueta: arquivo }));
   assert.match(criado.content, /Clube criado/);
   const { id } = (await s.listarClubes(ANA)).itens[0];
   for (const acao of [{ id: `clu:editar:${id}` }, { id: `clu:salvar:${id}`, campos: { nome: 'x' } }, { id: `clu:apagar:${id}` }, { id: `clu:confirmar:${id}` }]) {
     assert.match(ultimo(await agir(ANA, acao)).content, /só o dono/, acao.id);
   }
   const aberto = ultimo(await agir(ANA, { id: 'clu:abrir', valores: [String(id)] }));
-  assert.deepEqual([aberto.files.length, rotulos(aberto)], [1, ['Entrar no clube', 'Ver todos']]);
+  assert.deepEqual([aberto.files.length, rotulos(aberto)], [2, ['Entrar no clube', 'Ver todos']]);
   assert.ok(rotulos(ultimo(await agir(ANA, { id: `clu:entrar:${id}` }))).includes('Sair do clube'));
   assert.match(ultimo(await agir(BIA, { id: `clu:de:${ANA}`, publica: true })).content, /Vinil\*\* · 1 participando[\s\S]*Ana/);
   assert.match(ultimo(await agir(ANA, { id: `clu:de:${BIA}`, publica: true })).content, /Bia\*\* ainda não/);
   assert.match(ultimo(await agir(BIA, { id: `per:texto:${ANA}`, publica: true })).content, /Clube:\*\* Vinil/);
   assert.equal(ultimo(await agir(STAFF, { id: `clu:editar:${id}` })).tipo, 'form');
   assert.match(ultimo(await agir(STAFF, { id: `clu:salvar:${id}`, campos: { nome: 'Vinil 2' } })).content, /atualizado/);
+  assert.ok((await s.lerClube(id)).etiqueta, 'editar sem enviar etiqueta mantém a antiga');
   assert.match(ultimo(await agir(STAFF, { id: `clu:apagar:${id}` })).content, /perfil de 1 pessoa\b/);
   assert.equal(ultimo(await agir(STAFF, { id: `clu:confirmar:${id}` })).files.length, 0);
   assert.equal((await s.listarClubes(ANA)).total, 0);

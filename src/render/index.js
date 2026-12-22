@@ -20,7 +20,7 @@ const abrir = async (bytes) => {
 
 /**
  * Desenha um perfil e devolve um PNG.
- * dados: { perfil, foto, fundo, avatar: Buffer|null, top8: [{ nome, avatar }], depoimento, clube: { nome, foto }|null, visitas }
+ * dados: { perfil, foto, fundo, avatar: Buffer|null, top8: [{ nome, avatar }], depoimento, clube: { nome, foto, etiqueta }|null, visitas }
  */
 export async function desenharPerfil(dados) {
   carregarFontes();
@@ -29,6 +29,7 @@ export async function desenharPerfil(dados) {
     abrir(dados.foto ?? dados.avatar), abrir(dados.fundo), ...dados.top8.map((a) => abrir(a.avatar)),
   ]);
   const emblema = await abrir(dados.clube?.foto);
+  const etiqueta = await abrir(dados.clube?.etiqueta);
   const regua = createCanvas(10, 10).getContext('2d');
 
   let plano;
@@ -41,7 +42,7 @@ export async function desenharPerfil(dados) {
   const tela = createCanvas(L, A);
   const c = tela.getContext('2d');
   desenharFundo(c, L, A, p.fundo, fundo);
-  cabecalho(c, p, foto);
+  cabecalho(c, p, foto, dados.clube && { nome: dados.clube.nome, etiqueta, emblema });
   for (const b of plano.blocos) {
     desenharCaixa(c, b.x, b.y, b.w, b.h, p);
     desenharTitulo(c, b.x, b.y, b.w, b.titulo, plano.t, p);
@@ -56,7 +57,7 @@ export async function desenharPerfil(dados) {
   return tela.encode('png');
 }
 
-function cabecalho(c, p, foto) {
+function cabecalho(c, p, foto, clube) {
   const w = L - MARGEM * 2;
   desenharCaixa(c, MARGEM, MARGEM, w, 236, p);
   desenharFoto(c, foto, MARGEM + 20, MARGEM + 20, FOTO, p.nome, p);
@@ -67,7 +68,16 @@ function cabecalho(c, p, foto) {
   c.textBaseline = 'middle';
   c.fillStyle = p.cores.titulo;
   let t = 54;
-  do c.font = fonte(p.fonteTitulo, t, true); while (c.measureText(p.nome).width > larg && (t -= 3) > 26);
+  // A etiqueta do clube acompanha o nome. Sem etiqueta própria, vale a foto do clube.
+  const marca = () => {
+    if (!clube) return { w: 0, h: 0, vao: 0 };
+    const { etiqueta: e } = clube;
+    const h = Math.max(34, t * 0.9);
+    const escala = e ? Math.min(h / e.height, 190 / e.width) : 0;
+    return e ? { w: e.width * escala, h: e.height * escala, vao: 14 } : { w: h, h, vao: 14 };
+  };
+  const largNome = () => larg - marca().w - marca().vao;
+  do c.font = fonte(p.fonteTitulo, t, true); while (c.measureText(p.nome).width > largNome() && (t -= 3) > 26);
   const linhas = [];
   if (p.status) linhas.push(`“${p.status}”`);
   if (p.humor) linhas.push(`Humor: ${p.humor}`);
@@ -76,7 +86,16 @@ function cabecalho(c, p, foto) {
   const altura = t * 1.25 + (textos.length ? 10 + textos.length * 33 : 0);
   let y = MARGEM + 118 - altura / 2 + t * 0.62;
   c.font = fonte(p.fonteTitulo, t, true);
-  c.fillText(encurtar(c, p.nome, larg), x, y);
+  const nome = encurtar(c, p.nome, largNome());
+  c.fillText(nome, x, y);
+  if (clube) {
+    const m = marca();
+    const mx = x + c.measureText(nome).width + m.vao;
+    if (clube.etiqueta) c.drawImage(clube.etiqueta, mx, y - m.h / 2, m.w, m.h);
+    else fotoOuLetra(c, clube.emblema, mx, y - m.h / 2, m.h, clube.nome, p.cores, m.h / 2);
+    c.fillStyle = p.cores.titulo;
+    c.font = fonte(p.fonteTitulo, t, true);
+  }
   y += t * 0.62 + 27;
   c.fillStyle = p.cores.texto;
   c.font = fonte(p.fonteTexto, 25);

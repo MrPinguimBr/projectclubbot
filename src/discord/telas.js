@@ -39,7 +39,7 @@ export function telaPerfil(dono, perfil, png) {
 }
 
 export function telaTexto(perfil, { top8, depoimento, clube, visitas }) {
-  const partes = [`**${seguro(perfil.nome)}**`];
+  const partes = [`**${seguro(perfil.nome)}**${clube ? ` · ${seguro(clube.nome)}` : ''}`];
   if (perfil.status) partes.push(`“${seguro(perfil.status)}”`);
   for (const [k, r] of [['humor', 'Humor'], ['ouvindo', 'Ouvindo'], ['jogando', 'Jogando'], ['sobre', 'Sobre mim']]) {
     const visivel = perfil.blocos.find((b) => b.id === k)?.visivel ?? true;
@@ -136,7 +136,9 @@ const formImagem = (qual, titulo) => new ModalBuilder().setCustomId(`ed:enviar${
 export const formClube = (clube) => new ModalBuilder().setCustomId(clube ? `clu:salvar:${clube.id}` : 'clu:criar').setTitle(clube ? 'Editar clube' : 'Criar clube').addLabelComponents(
   campo('nome', 'Nome do clube', { max: LIMITES.clube, valor: clube?.nome, obrigatorio: true }),
   new LabelBuilder().setLabel(clube ? 'Foto nova (opcional)' : 'Foto do clube').setDescription('PNG, JPG ou WebP, até 8 MB. Ela é cortada em um círculo.')
-    .setFileUploadComponent(new FileUploadBuilder().setCustomId('arquivo').setMinValues(clube ? 0 : 1).setMaxValues(1).setRequired(!clube)));
+    .setFileUploadComponent(new FileUploadBuilder().setCustomId('arquivo').setMinValues(clube ? 0 : 1).setMaxValues(1).setRequired(!clube)),
+  new LabelBuilder().setLabel(clube ? 'Etiqueta nova (opcional)' : 'Etiqueta (opcional)').setDescription('Aparece ao lado do nome de quem participa. PNG sem fundo, mais larga que alta.')
+    .setFileUploadComponent(new FileUploadBuilder().setCustomId('etiqueta').setMinValues(0).setMaxValues(1).setRequired(false)));
 
 export function telaClubes({ itens, pagina, paginas, total }, { podeCriar = false } = {}) {
   const textos = itens.map((c) => `**${seguro(c.nome)}** · ${c.total} ${c.total === 1 ? 'pessoa' : 'pessoas'}${c.dentro ? ' · seu clube' : ''}`);
@@ -165,7 +167,10 @@ export function telaClube(c, { podeEditar = false, nota } = {}) {
   const resto = c.pessoas.length - 20;
   return {
     content: cortar([nota, c.outro && `Você está em **${seguro(c.outro)}**. Cada pessoa tem um clube só, então entrar aqui faz você sair de lá.`, `**${seguro(c.nome)}** · ${c.pessoas.length} participando`, nomes ? `${nomes}${resto > 0 ? ` e mais ${resto}` : ''}` : 'Ninguém entrou ainda. Que tal ser a primeira pessoa?'].filter(Boolean).join('\n'), 2000),
-    files: [new AttachmentBuilder(c.foto, { name: 'clube.webp', description: `Foto do clube ${c.nome}`.slice(0, 200) })],
+    files: [
+      new AttachmentBuilder(c.foto, { name: 'clube.webp', description: `Foto do clube ${c.nome}`.slice(0, 200) }),
+      ...(c.etiqueta ? [new AttachmentBuilder(c.etiqueta, { name: 'etiqueta.webp', description: `Etiqueta do clube ${c.nome}`.slice(0, 200) })] : []),
+    ],
     attachments: [],
     components: [linha(
       c.dentro ? botao(`clu:sair:${c.id}`, 'Sair do clube') : botao(`clu:entrar:${c.id}`, c.outro ? 'Trocar para este clube' : 'Entrar no clube', Success),

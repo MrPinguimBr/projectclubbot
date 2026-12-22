@@ -328,7 +328,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
   // ---------- clubes ----------
   const CLUBES_POR_PAGINA = 10;
   const clubeDe = (id) => um(bd.q,
-    'select c.id, c.nome, c.foto, c.versao from clubes c join clube_membros m on m.clube = c.id where m.membro = $1', [id]);
+    'select c.id, c.nome, c.foto, c.etiqueta, c.versao from clubes c join clube_membros m on m.clube = c.id where m.membro = $1', [id]);
 
   async function listarClubes(quem, pag = 0) {
     const { n } = await um(bd.q, 'select count(*)::int as n from clubes');
@@ -348,7 +348,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
     const pessoas = await bd.q(`select m.id, m.nome from clube_membros x join membros m on m.id = x.membro
       where x.clube = $1 and m.saiu_em is null order by x.entrou_em, m.id`, [c.id]);
     const dentro = pessoas.some((p) => p.id === quem);
-    return { ...c, foto: Buffer.from(c.foto), pessoas, dentro, outro: quem && !dentro ? ((await clubeDe(quem))?.nome ?? null) : null };
+    return { ...c, foto: Buffer.from(c.foto), etiqueta: c.etiqueta && Buffer.from(c.etiqueta), pessoas, dentro, outro: quem && !dentro ? ((await clubeDe(quem))?.nome ?? null) : null };
   }
 
   /** Cada pessoa tem um clube só: entrar em outro troca. */
@@ -371,15 +371,15 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
   };
 
   // Quem pode criar, editar e apagar é decidido na entrada (src/discord/interacoes.js).
-  async function criarClube(quem, nome, foto) {
+  async function criarClube(quem, nome, foto, etiqueta = null) {
     const n = nomeDeClube(nome);
-    const c = await um(bd.q, 'insert into clubes (nome, foto, criado_em) values ($1, $2, $3) returning id', [n, foto, agora()]).catch(nomeRepetido);
+    const c = await um(bd.q, 'insert into clubes (nome, foto, etiqueta, criado_em) values ($1, $2, $3, $4) returning id', [n, foto, etiqueta, agora()]).catch(nomeRepetido);
     await registrar(quem, 'criou clube', 'servidor', n);
     return c.id;
   }
-  async function editarClube(quem, id, nome, foto = null) {
+  async function editarClube(quem, id, nome, foto = null, etiqueta = null) {
     const n = nomeDeClube(nome);
-    const c = await um(bd.q, 'update clubes set nome = $2, foto = coalesce($3::bytea, foto), versao = versao + 1 where id = $1 returning id', [Number(id) || 0, n, foto]).catch(nomeRepetido);
+    const c = await um(bd.q, 'update clubes set nome = $2, foto = coalesce($3::bytea, foto), etiqueta = coalesce($4::bytea, etiqueta), versao = versao + 1 where id = $1 returning id', [Number(id) || 0, n, foto, etiqueta]).catch(nomeRepetido);
     if (!c) throw new ErroUsuario('Esse clube não existe mais.');
     await registrar(quem, 'editou clube', 'servidor', n);
   }

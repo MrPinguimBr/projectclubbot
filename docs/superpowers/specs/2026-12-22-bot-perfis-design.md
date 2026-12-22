@@ -124,6 +124,7 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 ### Clubes (pedido em 22/12/2026)
 
 - Um clube tem nome (até 32 caracteres) e uma foto pequena, cortada em círculo.
+- O clube pode ter uma **etiqueta**: uma imagem que aparece sempre ao lado do nome de quem participa, mesmo com o bloco Clube escondido. Sem etiqueta, aparece a foto do clube.
 - A participação é leve: sem ranking, cargos nem obrigações. Cada pessoa participa de um clube só. Entrar em outro troca, com aviso antes.
 - O perfil mostra o clube com a foto e o nome. O botão **Clube** abre a página dele.
 - Por enquanto, só o dono do servidor cria, edita e apaga. A regra fica em um lugar só (`cuidaDosClubes`), para abrir aos membros depois.

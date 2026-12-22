@@ -11,6 +11,15 @@ import { desenharPerfil } from '../src/render/index.js';
 const pasta = process.argv[2] ?? 'catalogo';
 mkdirSync(`${pasta}/img`, { recursive: true });
 carregarFontes();
+const exemplo = createCanvas(220, 72);
+{
+  const x = exemplo.getContext('2d');
+  carregarFontes();
+  x.fillStyle = '#ffd23f'; x.beginPath(); x.roundRect(2, 2, 216, 68, 16); x.fill();
+  x.strokeStyle = '#111111'; x.lineWidth = 4; x.stroke();
+  x.fillStyle = '#111111'; x.font = fonte('cartaz', 44); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('VINIL', 110, 38);
+}
+const etiqueta = exemplo.toBuffer('image/png');
 const base = perfilPadrao('Robbie');
 
 async function peca(nome, w, h, desenhar) {
@@ -26,7 +35,7 @@ for (const id of Object.keys(TEMAS)) {
   const png = await desenharPerfil({
     perfil: normalizar(aplicarTema({ ...base, status: 'online até o modem cair', humor: 'nostálgico 📼', sobre: 'Coleciono consoles esquecidos e aceito indicação de banda que ninguém conhece.', ouvindo: 'uma demo gravada em garagem', jogando: 'um RPG de 1998' }, id)),
     foto: null, fundo: null, avatar: null, visitas: 128, top8: ['Bia', 'Caio', 'Duda', 'Enzo', 'Fê', 'Gui', 'Hel', 'Ivo'].map((nome) => ({ nome, avatar: null })),
-    clube: { nome: 'Clube do Vinil', foto: null },
+    clube: { nome: 'Clube do Vinil', foto: null, etiqueta },
     depoimento: { autor: 'Duda', texto: 'Gente boa demais.' },
   });
   const img = await loadImage(png);
@@ -65,7 +74,7 @@ const DETALHE = {
   recado: `Até ${LIMITES.recado} caracteres, público. Um por minuto no mesmo perfil e 5 a cada 10 minutos.`,
   depoimento: `Até ${LIMITES.depoimento} caracteres. Só aparece se a pessoa aceitar.`,
   top8: 'Escolha até 8 pessoas e suba cada uma de posição.',
-  clubes: 'Cada pessoa participa de um clube só, e entrar em outro troca. Só o dono do servidor cria, edita e apaga clubes.',
+  clubes: 'Cada pessoa participa de um clube só, e entrar em outro troca. A etiqueta do clube aparece ao lado do nome no perfil. Só o dono do servidor cria, edita e apaga clubes.',
   avisos: 'Recados novos, entradas no Top 8 e depoimentos para aceitar ou recusar.',
   privacidade: 'Liga visitantes recentes e resumo por mensagem, desbloqueia pessoas, baixa ou apaga os seus dados.',
   'Ver perfil': 'Clique com o botão direito em alguém e abra Apps.',
@@ -94,6 +103,7 @@ const BOTOES = [
 const LIM = [
   ['Nome no perfil', `${LIMITES.nome} caracteres`], ['Status, humor, ouvindo e jogando', `${LIMITES.status} caracteres cada`], ['Sobre mim', `${LIMITES.sobre} caracteres`],
   ['Nome do clube', `${LIMITES.clube} caracteres, sem repetir`],
+  ['Etiqueta do clube', 'PNG, JPG ou WebP até 8 MB, reduzida para caber em 480 x 120 px'],
   ['Links', `${LIMITES.links}, sempre com https`], ['Adesivos', `${MAX_ADESIVOS} por perfil, em ${conta(POSICOES)} posições`], ['Imagem enviada', '8 MB; PNG, JPG ou WebP parado'],
   ['Blocos do perfil', Object.values(BLOCOS).join(', ')],
 ];

@@ -74,6 +74,35 @@ test('imagem quebrada não derruba o desenho', async () => {
   assert.ok((await desenharPerfil({ ...vazio, perfil: p, foto: lixo, fundo: lixo, avatar: lixo })).length > 1000);
 });
 
+test('etiqueta reduz sem cortar e mantém a transparência', async () => {
+  const c = createCanvas(1200, 200);
+  c.getContext('2d').fillRect(600, 0, 600, 200);
+  const img = await loadImage(await prepararImagem(c.toBuffer('image/png'), { caber: [480, 120] }));
+  assert.deepEqual([img.width, img.height], [480, 80]);
+  const v = createCanvas(480, 80).getContext('2d');
+  v.drawImage(img, 0, 0);
+  assert.equal(v.getImageData(10, 10, 1, 1).data[3], 0);
+});
+
+test('etiqueta aparece ao lado do nome, em qualquer formato e com nome longo', async () => {
+  const cor = async (w, h) => { const c = createCanvas(w, h); const x = c.getContext('2d'); x.fillStyle = '#00ff00'; x.fillRect(0, 0, w, h); return c.toBuffer('image/png'); };
+  for (const nome of ['Ana', 'W'.repeat(32)]) {
+    for (const [w, h] of [[480, 120], [40, 120], [480, 4], [null]]) {
+      const perfil = perfilPadrao(nome);
+      perfil.adesivos = [];
+      perfil.blocos.forEach((b) => { b.visivel = false; });
+      const foto = await cor(50, 50);
+      const img = await loadImage(await desenharPerfil({ ...vazio, perfil, clube: { nome: 'X', foto, etiqueta: w && (await cor(w, h)) } }));
+      const x = createCanvas(img.width, img.height).getContext('2d');
+      x.drawImage(img, 0, 0);
+      const { data } = x.getImageData(0, 0, img.width, 280);
+      let menor = 9999, maior = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i] < 60 && data[i + 1] > 200 && data[i + 2] < 60) { const px = (i / 4) % img.width; menor = Math.min(menor, px); maior = Math.max(maior, px); }
+      assert.ok(menor > 288 && maior > menor && maior < 940, `${nome.length} letras, ${w}x${h}: ${menor} a ${maior}`);
+    }
+  }
+});
+
 test('imagens enviadas: confere pelo conteúdo, reduz e regrava', async () => {
   const c = createCanvas(2400, 600);
   c.getContext('2d').fillRect(0, 0, 100, 100);
