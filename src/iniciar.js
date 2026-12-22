@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { Client, Events, GatewayIntentBits } from 'discord.js';
 import { abrirBanco } from './banco/index.js';
 import { lerConfig } from './config.js';
@@ -7,6 +8,8 @@ import { criarInteracoes } from './discord/interacoes.js';
 import { seguro } from './discord/telas.js';
 import { carregarFontes } from './render/fontes.js';
 import { criarServicos } from './servicos/index.js';
+
+const { version: versao } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
 export async function iniciar() {
   let config;
@@ -62,7 +65,7 @@ export async function iniciar() {
     try {
       const servidor = await cliente.guilds.fetch(config.guildId);
       await servidor.commands.set(COMANDOS);
-      console.log(`Pronto! ${cliente.user.tag} está em ${servidor.name}.`);
+      console.log(`Pronto! ${cliente.user.tag} está em ${servidor.name}. Versão ${versao}, comandos: ${COMANDOS.map((c) => c.name).join(', ')}.`);
       await rotina();
       relogio = setInterval(rotina, 60 * 60 * 1000);
     } catch (erro) {
