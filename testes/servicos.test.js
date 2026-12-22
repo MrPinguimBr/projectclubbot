@@ -247,3 +247,38 @@ test('backup volta inteiro em um banco vazio e recusa um banco com dados', async
   await s2.enviarRecado(ANA, CAIO, 'depois do backup');
   assert.equal((await s2.listarRecados(ANA)).total, 2);
 });
+
+test('clubes: entrar, sair, aparecer no perfil e apagar', async (t) => {
+  const { s, bd } = await montar(t);
+  const id = await s.criarClube(STAFF, ' Clube do Vinil ', Buffer.from([1]));
+  await nega(s.criarClube(STAFF, 'clube do VINIL', Buffer.from([1])), /Já existe/);
+  await nega(s.criarClube(STAFF, '  ', Buffer.from([1])), /precisa de um nome/);
+  await Promise.all([s.entrarNoClube(id, ANA), s.entrarNoClube(id, ANA), s.entrarNoClube(id, BIA)]);
+  const c = await s.lerClube(id, ANA);
+  assert.deepEqual([c.nome, c.pessoas.length, c.dentro], ['Clube do Vinil', 2, true]);
+  assert.deepEqual((await s.dadosDoDesenho(ANA)).clubes.map((x) => x.nome), ['Clube do Vinil']);
+  await s.saiu(BIA);
+  assert.equal((await s.listarClubes(CAIO)).itens[0].total, 1);
+  await s.editarClube(STAFF, id, 'Vinil');
+  assert.deepEqual([...(await s.lerClube(id)).foto], [1], 'sem foto nova, mantém a antiga');
+  await s.suspender(STAFF, CAIO, 1, 'x');
+  await nega(s.entrarNoClube(id, CAIO), /sem poder/);
+  await s.sairDoClube(id, ANA);
+  assert.equal((await s.listarClubes(ANA, { de: ANA })).total, 0);
+  await s.entrarNoClube(id, ANA);
+  const copia = await exportar(bd);
+  const novo = await abrirBanco({ memoria: true });
+  t.after(() => novo.fechar());
+  await restaurar(novo, copia);
+  assert.equal((await novo.q('select 1 from clube_membros')).length, 2);
+  await s.apagarClube(STAFF, id);
+  assert.equal((await s.dadosDoDesenho(ANA)).clubes.length, 0);
+  await nega(s.entrarNoClube(id, ANA), /não existe mais/);
+});
+
+test('lista de clubes tem páginas', async (t) => {
+  const { s } = await montar(t);
+  for (let i = 10; i < 22; i++) await s.criarClube(STAFF, `Clube ${i}`, Buffer.from([1]));
+  const p2 = await s.listarClubes(ANA, { pagina: '1' });
+  assert.deepEqual([p2.itens.map((c) => c.nome), p2.paginas, p2.total], [['Clube 20', 'Clube 21'], 2, 12]);
+});

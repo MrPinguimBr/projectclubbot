@@ -20,6 +20,7 @@ for (const tema of Object.keys(TEMAS)) {
   }, tema);
   const nomes = ['Bia', 'Caio', 'Duda', 'Enzo 🎮', 'Fernanda Lima', 'Gui', 'Hel', 'Ivo'];
   const png = await desenharPerfil({
+    clubes: ['Clube do Vinil', 'Speedrun de Domingo', 'Caçadores de Fliperama', 'Zine Clube', 'Mais um', 'Outro'].slice(0, cheio ? 6 : 3).map((nome) => ({ nome, foto: null })),
     perfil, foto: null, fundo: null, avatar: null, visitas: 128,
     top8: nomes.map((nome) => ({ nome: cheio ? nome.repeat(4) : nome, avatar: null })),
     depoimento: { autor: 'Duda', texto: cheio ? longo(500) : 'Conheço faz anos e ainda não sei como essa pessoa dorme. Gente boa demais.' },

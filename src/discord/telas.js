@@ -32,12 +32,13 @@ export function telaPerfil(dono, perfil, png) {
     files: [imagem(png, perfil.nome)],
     components: [linha(
       botao(`rec:ver:${dono}:0`, 'Recados', Primary), botao(`dep:ver:${dono}:0`, 'Depoimentos'),
+      botao(`clu:de:${dono}:0`, 'Clubes'),
       botao(`per:texto:${dono}`, 'Ver em texto'), botao(`per:mais:${dono}`, 'Mais'),
     )],
   };
 }
 
-export function telaTexto(perfil, { top8, depoimento, visitas }) {
+export function telaTexto(perfil, { top8, depoimento, clubes, visitas }) {
   const partes = [`**${seguro(perfil.nome)}**`];
   if (perfil.status) partes.push(`“${seguro(perfil.status)}”`);
   for (const [k, r] of [['humor', 'Humor'], ['ouvindo', 'Ouvindo'], ['jogando', 'Jogando'], ['sobre', 'Sobre mim']]) {
@@ -47,6 +48,7 @@ export function telaTexto(perfil, { top8, depoimento, visitas }) {
   const ver = (id) => perfil.blocos.find((b) => b.id === id).visivel;
   if (top8.length && ver('top8')) partes.push(`**Top 8:** ${top8.map((a) => seguro(a.nome)).join(', ')}`);
   if (depoimento && ver('depoimento')) partes.push(`**Depoimento de ${seguro(depoimento.autor)}:** ${seguro(depoimento.texto)}`);
+  if (clubes.length && ver('clubes')) partes.push(`**Clubes:** ${clubes.map((c) => seguro(c.nome)).join(', ')}`);
   partes.push(`**Visitas:** ${visitas}`);
   const links = ver('links') ? perfil.links : [];
   return {
@@ -130,6 +132,52 @@ const formImagem = (qual, titulo) => new ModalBuilder().setCustomId(`ed:enviar${
   new LabelBuilder().setLabel(titulo).setDescription('PNG, JPG ou WebP, até 8 MB. A staff também vê as imagens enviadas.')
     .setFileUploadComponent(new FileUploadBuilder().setCustomId('arquivo').setMinValues(1).setMaxValues(1).setRequired(true)));
 
+// ---------- clubes ----------
+export const formClube = (clube) => new ModalBuilder().setCustomId(clube ? `clu:salvar:${clube.id}` : 'clu:criar').setTitle(clube ? 'Editar clube' : 'Criar clube').addLabelComponents(
+  campo('nome', 'Nome do clube', { max: LIMITES.clube, valor: clube?.nome, obrigatorio: true }),
+  new LabelBuilder().setLabel(clube ? 'Foto nova (opcional)' : 'Foto do clube').setDescription('PNG, JPG ou WebP, até 8 MB. Ela é cortada em um círculo.')
+    .setFileUploadComponent(new FileUploadBuilder().setCustomId('arquivo').setMinValues(clube ? 0 : 1).setMaxValues(1).setRequired(!clube)));
+
+/** de: null mostra todos os clubes; com um ID, só os daquela pessoa. */
+export function telaClubes({ itens, pagina, paginas, total }, { de = null, nome, podeCriar = false } = {}) {
+  const ir = (n) => (de ? `clu:de:${de}:${n}` : `clu:todos:${n}`);
+  const textos = itens.map((c) => `**${seguro(c.nome)}** · ${c.total} ${c.total === 1 ? 'pessoa' : 'pessoas'}${c.dentro ? ' · você participa' : ''}`);
+  const vazio = de ? 'Ainda não entrou em nenhum clube.' : podeCriar ? 'Nenhum clube ainda. Crie o primeiro!' : 'Nenhum clube ainda. Volte em breve!';
+  return {
+    content: cortar([`**${de ? `Clubes de ${seguro(nome)}` : 'Clubes'}** (${total})`, textos.join('\n') || vazio].join('\n\n'), 2000),
+    files: [], attachments: [],
+    components: [
+      ...(itens.length ? [linha(menu('clu:abrir', 'Abrir um clube', itens.map((c) => [c.id, c.nome, `${c.total} participando`])))] : []),
+      linha(
+        ...(paginas > 1 ? [botao(ir(pagina - 1), 'Anteriores', undefined, pagina === 0), botao(ir(pagina + 1), 'Próximos', undefined, pagina >= paginas - 1)] : []),
+        ...(de ? [botao('clu:todos:0', 'Ver todos os clubes', Primary)] : []),
+        ...(podeCriar && !de ? [botao('clu:novo', 'Criar clube', Success)] : []),
+        ...(!de && paginas <= 1 && !podeCriar ? [botao('clu:todos:0', 'Atualizar')] : []),
+      ),
+    ],
+  };
+}
+
+export function telaClube(c, { podeEditar = false, nota } = {}) {
+  const nomes = c.pessoas.slice(0, 20).map((p) => seguro(p.nome)).join(', ');
+  const resto = c.pessoas.length - 20;
+  return {
+    content: cortar([nota, `**${seguro(c.nome)}** · ${c.pessoas.length} participando`, nomes ? `${nomes}${resto > 0 ? ` e mais ${resto}` : ''}` : 'Ninguém entrou ainda. Que tal ser a primeira pessoa?'].filter(Boolean).join('\n'), 2000),
+    files: [new AttachmentBuilder(c.foto, { name: 'clube.webp', description: `Foto do clube ${c.nome}`.slice(0, 200) })],
+    attachments: [],
+    components: [linha(
+      c.dentro ? botao(`clu:sair:${c.id}`, 'Sair do clube') : botao(`clu:entrar:${c.id}`, 'Entrar no clube', Success),
+      botao('clu:todos:0', 'Ver todos'),
+      ...(podeEditar ? [botao(`clu:editar:${c.id}`, 'Editar'), botao(`clu:apagar:${c.id}`, 'Apagar', Danger)] : []),
+    )],
+  };
+}
+
+export const telaApagarClube = (c) => ({
+  content: `**Apagar o clube ${seguro(c.nome)}?** Ele some do perfil de ${c.pessoas.length} ${c.pessoas.length === 1 ? 'pessoa' : 'pessoas'}. Não dá para desfazer.`,
+  components: [linha(botao(`clu:confirmar:${c.id}`, 'Apagar clube', Danger), botao(`clu:ver:${c.id}`, 'Voltar'))],
+});
+
 // ---------- editor ----------
 export const ABAS = { tema: 'Tema', fundo: 'Fundo', cores: 'Cores', caixas: 'Caixas', fontes: 'Fontes', foto: 'Foto', textos: 'Textos', blocos: 'Blocos', adesivos: 'Adesivos' };
 
@@ -212,7 +260,7 @@ export function telaPrivacidade(m, bloqueados) {
       `**Visitantes recentes:** ${m.visitantes_ligado ? 'ligado. Você vê quem passou e aparece para quem também ligou.' : 'desligado. Ninguém sabe que você visitou.'}`,
       `**Resumo por mensagem direta:** ${m.dm_ligada ? 'ligado, no máximo um por dia.' : 'desligado.'}`,
       '',
-      'Eu guardo seu ID, nome, perfil, imagens, recados, depoimentos, Top 8, bloqueios, visitas (30 dias) e avisos (60 dias). Não leio as conversas do servidor. Se você sair, seu perfil some na hora e é apagado em 30 dias.',
+      'Eu guardo seu ID, nome, perfil, imagens, recados, depoimentos, Top 8, clubes, bloqueios, visitas (30 dias) e avisos (60 dias). Não leio as conversas do servidor. Se você sair, seu perfil some na hora e é apagado em 30 dias.',
       'Denúncias e ações da staff ficam por 180 dias, mesmo que você apague os seus dados.',
     ].join('\n'),
     components: [

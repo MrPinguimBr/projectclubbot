@@ -3,9 +3,9 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 // Ordem importa: quem é apontado vem antes de quem aponta.
 const TABELAS = [
   'membros', 'perfis', 'imagens', 'recados', 'envios', 'depoimentos', 'top8', 'visitas',
-  'bloqueios', 'avisos', 'denuncias', 'suspensoes', 'registro_staff', 'configuracao',
+  'bloqueios', 'clubes', 'clube_membros', 'avisos', 'denuncias', 'suspensoes', 'registro_staff', 'configuracao',
 ];
-const COM_NUMERO = ['recados', 'depoimentos', 'avisos', 'denuncias', 'registro_staff'];
+const COM_NUMERO = ['clubes', 'recados', 'depoimentos', 'avisos', 'denuncias', 'registro_staff'];
 
 export async function exportar(bd) {
   const copia = { versao: 1, criadoEm: new Date().toISOString(), migracoes: [], tabelas: {} };

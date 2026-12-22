@@ -7,6 +7,7 @@ export function lerConfig(env = process.env) {
   for (const nome of ['GUILD_ID', 'STAFF_ROLE_ID', 'STAFF_CHANNEL_ID']) {
     if (!ID.test(env[nome] ?? '')) problemas.push(`${nome} precisa ser um ID do Discord (só números)`);
   }
+  if (env.DONO_ID && !ID.test(env.DONO_ID)) problemas.push('DONO_ID precisa ser um ID do Discord (ou fique vazio)');
   if (!env.DATABASE_URL && !env.BANCO_LOCAL) problemas.push('preencha DATABASE_URL (nuvem) ou BANCO_LOCAL (no PC)');
   if (problemas.length) throw new Error(`Configuração incompleta:\n- ${problemas.join('\n- ')}`);
   return {
@@ -14,6 +15,7 @@ export function lerConfig(env = process.env) {
     guildId: env.GUILD_ID,
     staffRoleId: env.STAFF_ROLE_ID,
     staffChannelId: env.STAFF_CHANNEL_ID,
+    donoId: env.DONO_ID || null, // vazio: vale o dono do servidor
     banco: lerConfigBanco(env),
   };
 }

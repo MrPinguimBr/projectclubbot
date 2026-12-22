@@ -45,7 +45,7 @@ export function inspecionar(b) {
 }
 
 /** Confere, reduz e regrava. Regravar descarta localização e outros dados escondidos na foto. */
-export async function prepararImagem(bytes) {
+export async function prepararImagem(bytes, { quadrado } = {}) {
   if (bytes.length > MAX_BYTES) throw new ErroUsuario('A imagem passa de 8 MB. Envie uma menor.');
   const info = inspecionar(bytes);
   if (!info) throw new ErroUsuario('Envie uma imagem PNG, JPG ou WebP.');
@@ -55,6 +55,12 @@ export async function prepararImagem(bytes) {
   }
   try {
     const img = await loadImage(bytes);
+    if (quadrado) {
+      const lado = Math.min(img.width, img.height);
+      const q = createCanvas(quadrado, quadrado);
+      q.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, quadrado, quadrado);
+      return await q.encode('webp', 88);
+    }
     const escala = Math.min(1, MAX_LADO / Math.max(img.width, img.height));
     const c = createCanvas(Math.max(1, Math.round(img.width * escala)), Math.max(1, Math.round(img.height * escala)));
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);

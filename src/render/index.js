@@ -12,6 +12,7 @@ const FOTO = 196;
 const TOPO = MARGEM + 236 + VAO;
 const RODAPE = 92;
 const PAD = 22;
+const CLUBES_VISIVEIS = 4;
 
 const abrir = async (bytes) => {
   if (!bytes) return null;
@@ -20,7 +21,7 @@ const abrir = async (bytes) => {
 
 /**
  * Desenha um perfil e devolve um PNG.
- * dados: { perfil, foto, fundo, avatar: Buffer|null, top8: [{ nome, avatar }], depoimento, visitas }
+ * dados: { perfil, foto, fundo, avatar: Buffer|null, top8: [{ nome, avatar }], depoimento, clubes: [{ nome, foto }], visitas }
  */
 export async function desenharPerfil(dados) {
   carregarFontes();
@@ -28,12 +29,13 @@ export async function desenharPerfil(dados) {
   const [foto, fundo, ...amigos] = await Promise.all([
     abrir(dados.foto ?? dados.avatar), abrir(dados.fundo), ...dados.top8.map((a) => abrir(a.avatar)),
   ]);
+  const emblemas = await Promise.all((dados.clubes ?? []).slice(0, CLUBES_VISIVEIS).map((c) => abrir(c.foto)));
   const regua = createCanvas(10, 10).getContext('2d');
 
   let plano;
   // Primeiro diminui a letra; só depois corta linhas. "Ver em texto" mostra tudo.
-  for (const [t, corte] of [[25, 1], [23, 1], [21, 1], [19, 1], [17, 1], [15, 1], [15, 0.6], [15, 0.4]]) {
-    plano = planejar(regua, dados, amigos, t, corte);
+  for (const [t, corte] of [[25, 1], [23, 1], [21, 1], [19, 1], [17, 1], [15, 1], [15, 0.6], [15, 0.4], [15, 0.25]]) {
+    plano = planejar(regua, dados, { amigos, emblemas }, t, corte);
     if (plano.altura <= ALTURA_MAX) break;
   }
   const A = Math.min(ALTURA_MAX, plano.altura);
@@ -83,7 +85,7 @@ function cabecalho(c, p, foto) {
   c.restore();
 }
 
-function planejar(regua, dados, amigos, t, corte) {
+function planejar(regua, dados, fotos, t, corte) {
   const p = dados.perfil;
   const prontos = p.blocos.filter((b) => b.visivel && temConteudo(b.id, dados));
   if (!prontos.length) prontos.push({ id: 'vazio', coluna: 1 });
@@ -95,7 +97,7 @@ function planejar(regua, dados, amigos, t, corte) {
   if (p.caixa.titulo === 'etiqueta') y[1] = y[2] = TOPO + 8;
   const blocos = prontos.map((b) => {
     const col = duas ? b.coluna : 1;
-    const corpo = montar(regua, b.id, dados, amigos, t, larg - PAD * 2, corte);
+    const corpo = montar(regua, b.id, dados, fotos, t, larg - PAD * 2, corte);
     const h = Math.round(topo + corpo.altura + PAD);
     const feito = { ...corpo, titulo: BLOCOS[b.id] ?? 'Sobre mim', topo, x: MARGEM + (col === 2 ? larg + VAO : 0), y: y[col], w: larg, h };
     y[col] += h + vao;
@@ -105,10 +107,10 @@ function planejar(regua, dados, amigos, t, corte) {
 }
 
 function temConteudo(id, d) {
-  return { sobre: d.perfil.sobre, ouvindo: d.perfil.ouvindo, jogando: d.perfil.jogando, links: d.perfil.links.length, top8: d.top8.length, depoimento: d.depoimento }[id];
+  return { sobre: d.perfil.sobre, ouvindo: d.perfil.ouvindo, jogando: d.perfil.jogando, links: d.perfil.links.length, top8: d.top8.length, depoimento: d.depoimento, clubes: d.clubes?.length }[id];
 }
 
-function montar(regua, id, d, amigos, t, w, corte) {
+function montar(regua, id, d, { amigos, emblemas }, t, w, corte) {
   const p = d.perfil;
   const passo = Math.round(t * 1.42);
   const f = fonte(p.fonteTexto, t);
@@ -150,6 +152,33 @@ function montar(regua, id, d, amigos, t, w, corte) {
         c.font = fonte(p.fonteTexto, t, true);
         c.textAlign = 'right';
         c.fillText(encurtar(c, d.depoimento.autor, w), x + w, y + corpo.altura + passo * 0.8);
+      },
+    };
+  }
+  if (id === 'clubes') {
+    // Sem espaço, os clubes ficam menores e em duas colunas.
+    const cols = corte < 1 ? 2 : 1;
+    const lado = cols === 2 ? 38 : 54;
+    const wc = (w - 14 * (cols - 1)) / cols;
+    const altura = lado + 12;
+    const mostrados = d.clubes.slice(0, CLUBES_VISIVEIS);
+    const resto = d.clubes.length - mostrados.length;
+    return {
+      altura: Math.ceil(mostrados.length / cols) * altura - 12 + (resto ? passo + 4 : 0),
+      desenhar(c, x, y) {
+        c.font = f;
+        c.textBaseline = 'middle';
+        mostrados.forEach((clube, i) => {
+          const px = x + (i % cols) * (wc + 14);
+          const py = y + Math.floor(i / cols) * altura;
+          c.fillStyle = p.cores.texto;
+          c.fillText(encurtar(c, clube.nome, wc - lado - 16), px + lado + 16, py + lado / 2);
+          fotoOuLetra(c, emblemas[i], px, py, lado, clube.nome, p.cores, lado / 2);
+          c.strokeStyle = p.cores.borda;
+          c.lineWidth = 3;
+          c.beginPath(); c.arc(px + lado / 2, py + lado / 2, lado / 2 - 1.5, 0, Math.PI * 2); c.stroke();
+        });
+        if (resto) c.fillText(`e mais ${resto}`, x, y + Math.ceil(mostrados.length / cols) * altura - 8 + passo / 2);
       },
     };
   }

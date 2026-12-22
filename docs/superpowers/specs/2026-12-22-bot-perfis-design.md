@@ -121,6 +121,13 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 - O dono escolhe até 8 membros. Quem chega entra no fim, e um menu sobe cada pessoa uma posição.
 - Quem entra no Top 8 é avisado. Quem sai não é.
 
+### Clubes (pedido em 22/12/2026)
+
+- Um clube tem nome (até 32 caracteres) e uma foto pequena, cortada em círculo.
+- A participação é leve: sem ranking, cargos nem obrigações. Cada pessoa entra em quantos quiser e sai quando quiser.
+- O perfil mostra até 4 clubes, na ordem em que a pessoa entrou, e quantos faltam. O botão **Clubes** abre a lista completa.
+- Por enquanto, só o dono do servidor cria, edita e apaga. A regra fica em um lugar só (`cuidaDosClubes`), para abrir aos membros depois.
+
 ### Visitas
 
 - O contador soma no máximo uma visita por pessoa por dia e ignora o próprio dono.

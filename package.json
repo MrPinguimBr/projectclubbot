@@ -12,6 +12,7 @@
     "start": "node index.js",
     "test": "node --test testes/*.test.js",
     "previa": "node scripts/previa.js",
+    "catalogo": "node scripts/catalogo.js",
     "backup": "node scripts/backup.js",
     "restaurar": "node scripts/restaurar.js"
   },

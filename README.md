@@ -47,6 +47,7 @@ O banco fica na pasta `dados/`. Não precisa instalar PostgreSQL.
 | `/editar` | Abre o editor, com prévia |
 | `/recado`, `/depoimento` | Escreve para alguém |
 | `/top8` | Escolhe os amigos em destaque |
+| `/clubes` | Mostra os clubes, entra e sai. O dono do servidor também cria, edita e apaga |
 | `/avisos` | Recados novos e depoimentos para aceitar |
 | `/privacidade` | Visitantes, bloqueios, baixar ou apagar os dados |
 | `/mod` | Suspender, liberar, palavras proibidas e registro da staff |
@@ -57,7 +58,7 @@ O banco fica na pasta `dados/`. Não precisa instalar PostgreSQL.
 
 1. Crie um PostgreSQL no painel e copie o endereço de conexão.
 2. Envie o projeto. O arquivo `.shardcloud` já reserva 512 MB.
-3. Nas variáveis de ambiente do painel, preencha `DISCORD_TOKEN`, `GUILD_ID`, `STAFF_ROLE_ID`, `STAFF_CHANNEL_ID` e `DATABASE_URL`. **Não use `BANCO_LOCAL` na nuvem.**
+3. Nas variáveis de ambiente do painel, preencha `DISCORD_TOKEN`, `GUILD_ID`, `STAFF_ROLE_ID`, `STAFF_CHANNEL_ID` e `DATABASE_URL`. **Não use `BANCO_LOCAL` na nuvem.** `DONO_ID` é opcional: preencha só se quem cria os clubes não for o dono do servidor.
 4. Não deixe o mesmo bot ligado no PC e na nuvem ao mesmo tempo.
 
 ## Backup

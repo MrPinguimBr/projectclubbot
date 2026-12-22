@@ -12,6 +12,7 @@ export const COMANDOS = [
   cmd('recado', 'Deixa um recado no perfil de alguém').addUserOption((o) => pessoa(o)),
   cmd('depoimento', 'Escreve um depoimento para alguém').addUserOption((o) => pessoa(o)),
   cmd('top8', 'Escolhe os seus 8 amigos em destaque'),
+  cmd('clubes', 'Mostra os clubes para entrar'),
   cmd('avisos', 'Mostra o que chegou para você'),
   cmd('privacidade', 'Visitantes, bloqueios e os seus dados'),
   cmd('mod', 'Ferramentas da staff')

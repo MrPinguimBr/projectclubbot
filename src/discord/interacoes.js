@@ -1,6 +1,6 @@
 import { AttachmentBuilder, MessageFlags, PermissionFlagsBits } from 'discord.js';
 import { ErroUsuario } from '../erros.js';
-import { baixarDoDiscord, prepararImagem } from '../imagens/index.js';
+import { MAX_BYTES, baixarDoDiscord, prepararImagem } from '../imagens/index.js';
 import { aplicarTema, lerCor, lerLinks, moverBloco } from '../perfil.js';
 import { PADROES, PALETAS } from '../render/catalogo.js';
 import * as t from './telas.js';
@@ -17,6 +17,10 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
   });
   const ehStaff = (i) => i.member.roles.cache.has(config.staffRoleId) || i.memberPermissions.has(PermissionFlagsBits.ManageGuild);
   const exigirStaff = (i) => { if (!ehStaff(i)) throw new ErroUsuario('Só a staff pode fazer isso.'); };
+
+  /** Por enquanto, só o dono do servidor (ou DONO_ID) cuida dos clubes. */
+  const cuidaDosClubes = (i) => i.user.id === (config.donoId ?? i.guild.ownerId);
+  const exigirClubes = (i) => { if (!cuidaDosClubes(i)) throw new ErroUsuario('Por enquanto, só o dono do servidor cria e edita clubes.'); };
 
   async function alvo(i, { obrigatorio = true } = {}) {
     const m = i.options.getMember('membro');
@@ -56,6 +60,8 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
     await i.editReply(t.telaLista(tipo, dono, (await s.perfil(dono)).nome, dados));
   }
 
+  const clubes = async (i, pagina = 0) => i.editReply(t.telaClubes(await s.listarClubes(i.user.id, { pagina }), { podeCriar: cuidaDosClubes(i) }));
+  const clube = async (i, id, nota) => i.editReply(t.telaClube(await s.lerClube(id, i.user.id), { podeEditar: cuidaDosClubes(i), nota }));
   const avisos = async (i) => i.editReply(t.telaAvisos(await s.listarAvisos(i.user.id), await s.proximoPendente(i.user.id)));
   const top8 = async (i) => i.editReply(t.telaTop8(await s.listarTop8(i.user.id)));
   const privacidade = async (i) => i.editReply(t.telaPrivacidade(await s.preferencias(i.user.id), await s.listarBloqueados(i.user.id)));
@@ -77,6 +83,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
     recado: async (i) => i.showModal(t.formRecado(await alvo(i))),
     depoimento: async (i) => i.showModal(t.formDepoimento(await alvo(i))),
     top8: async (i) => { await i.deferReply({ flags: SO_EU }); await top8(i); },
+    clubes: async (i) => { await i.deferReply({ flags: SO_EU }); await clubes(i); },
     avisos: async (i) => { await i.deferReply({ flags: SO_EU }); await avisos(i); },
     privacidade: async (i) => { await i.deferReply({ flags: SO_EU }); await privacidade(i); },
     async mod(i) {
@@ -104,12 +111,18 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
   };
   const texto = (i, id) => i.fields.getTextInputValue(id);
 
+  /** Imagem anexada em um formulário, já conferida e regravada. Devolve null se não veio nenhuma. */
+  async function lerEnvio(i, opcoes) {
+    const arquivo = i.fields.getUploadedFiles('arquivo', false)?.first();
+    if (!arquivo) return null;
+    if (arquivo.size > MAX_BYTES) throw new ErroUsuario('A imagem passa de 8 MB. Envie uma menor.');
+    return prepararImagem(await baixarDoDiscord(arquivo.url, { buscar }), opcoes);
+  }
+
   async function receberImagem(i, aba, aplicar) {
     await i.deferUpdate();
     await s.exigirAtivo(eu(i));
-    const arquivo = i.fields.getUploadedFiles('arquivo', true).first();
-    if (arquivo.size > 8 * 1024 * 1024) throw new ErroUsuario('A imagem passa de 8 MB. Envie uma menor.');
-    const id = await s.guardarImagem(eu(i), await prepararImagem(await baixarDoDiscord(arquivo.url, { buscar })));
+    const id = await s.guardarImagem(eu(i), await lerEnvio(i));
     await s.editar(eu(i), (p) => aplicar(p, id));
     await editor(i, { aba });
   }
@@ -226,6 +239,35 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
         await top8(i);
       },
       subir: async (i) => { await i.deferUpdate(); await s.subirNoTop8(eu(i), i.values[0]); await top8(i); },
+    },
+    clu: {
+      todos: async (i, pagina) => { await preparar(i); await clubes(i, pagina); },
+      async de(i, dono, pagina) {
+        await preparar(i);
+        const lista = await s.listarClubes(eu(i), { de: dono, pagina });
+        await i.editReply(t.telaClubes(lista, { de: dono, nome: (await s.perfil(dono)).nome }));
+      },
+      abrir: async (i) => { await i.deferUpdate(); await clube(i, i.values[0]); },
+      ver: async (i, id) => { await i.deferUpdate(); await clube(i, id); },
+      entrar: async (i, id) => { await i.deferUpdate(); await s.entrarNoClube(id, eu(i)); await clube(i, id, 'Você entrou! O clube já aparece no seu perfil.'); },
+      sair: async (i, id) => { await i.deferUpdate(); await s.sairDoClube(id, eu(i)); await clube(i, id, 'Você saiu do clube.'); },
+      novo: async (i) => { exigirClubes(i); await i.showModal(t.formClube()); },
+      async criar(i) {
+        exigirClubes(i);
+        await i.deferUpdate();
+        const foto = await lerEnvio(i, { quadrado: 256 });
+        if (!foto) throw new ErroUsuario('Envie uma foto para o clube.');
+        await clube(i, await s.criarClube(eu(i), texto(i, 'nome'), foto), 'Clube criado! O pessoal entra por /clubes.');
+      },
+      editar: async (i, id) => { exigirClubes(i); await i.showModal(t.formClube(await s.lerClube(id))); },
+      async salvar(i, id) {
+        exigirClubes(i);
+        await i.deferUpdate();
+        await s.editarClube(eu(i), id, texto(i, 'nome'), await lerEnvio(i, { quadrado: 256 }));
+        await clube(i, id, 'Clube atualizado.');
+      },
+      apagar: async (i, id) => { exigirClubes(i); await i.deferUpdate(); await i.editReply({ ...t.telaApagarClube(await s.lerClube(id)), files: [], attachments: [] }); },
+      confirmar: async (i, id) => { exigirClubes(i); await i.deferUpdate(); await s.apagarClube(eu(i), id); await clubes(i); },
     },
     av: { abrir: async (i) => { await preparar(i); await avisos(i); } },
     pri: {

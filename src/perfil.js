@@ -5,7 +5,7 @@ import {
 
 export const LIMITES = {
   nome: 32, status: 80, humor: 80, sobre: 500, ouvindo: 80, jogando: 80,
-  links: 3, rotulo: 30, url: 200, recado: 300, depoimento: 500, motivo: 300,
+  links: 3, rotulo: 30, url: 200, clube: 32, recado: 300, depoimento: 500, motivo: 300,
 };
 const HEX = /^#[0-9a-f]{6}$/;
 
@@ -80,7 +80,7 @@ export function normalizar(p = {}) {
   }
   for (const id of Object.keys(BLOCOS)) {
     if (!blocos.some((b) => b.id === id)) {
-      blocos.push({ id, coluna: id === 'top8' || id === 'depoimento' ? 2 : 1, visivel: true });
+      blocos.push({ id, coluna: ['top8', 'depoimento', 'clubes'].includes(id) ? 2 : 1, visivel: true });
     }
   }
 

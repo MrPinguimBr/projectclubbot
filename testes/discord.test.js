@@ -23,7 +23,7 @@ async function palco(t, extra = {}) {
     const saidas = [];
     const pessoa = (uid) => ({ id: uid, displayName: { [ANA]: 'Ana', [BIA]: 'Bia' }[uid] ?? 'Staff', user: { bot: false }, joinedAt: new Date('2025-01-01'), displayAvatarURL: () => 'https://cdn.discordapp.com/a.png' });
     const i = {
-      customId: id, commandName: comando, values: valores, guildId: GUILD, user: { id: quem }, deferred: false, replied: false,
+      customId: id, commandName: comando, values: valores, guildId: GUILD, guild: { ownerId: STAFF }, user: { id: quem }, deferred: false, replied: false,
       member: { ...pessoa(quem), roles: { cache: new Map(quem === STAFF ? [[CARGO, 1]] : []) } }, memberPermissions: new PermissionsBitField(),
       members: new Map((membros ?? []).map((m) => [m, pessoa(m)])), users: new Map(),
       message: id ? { flags: new MessageFlagsBitField(publica ? 0 : MessageFlags.Ephemeral), content: 'original' } : undefined,
@@ -57,7 +57,7 @@ function conferir(m) {
 const ultimo = (s) => s.at(-1);
 
 test('os comandos são válidos e sem nomes repetidos', () => {
-  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 9);
+  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 10);
 });
 
 test('texto de membro não vira link disfarçado nem marcação', () => {
@@ -194,4 +194,31 @@ test('falha no desenho cai para texto', async (t) => {
   const r = ultimo(await agir(BIA, { comando: 'perfil', membro: ANA }));
   assert.match(r.content, /vai em texto[\s\S]*Ana/);
   assert.equal(calar.mock.callCount(), 1);
+});
+
+test('clubes: só o dono cria, edita e apaga; todo mundo entra', async (t) => {
+  const png = createCanvas(300, 200).toBuffer('image/png');
+  const { agir, s } = await palco(t, { buscar: async () => new Response(png) });
+  const arquivo = { size: png.length, url: 'https://cdn.discordapp.com/x.png' };
+  const rotulos = (r) => r.components.flatMap((l) => l.components.map((b) => b.label));
+  assert.ok(!rotulos(ultimo(await agir(ANA, { comando: 'clubes' }))).includes('Criar clube'));
+  assert.ok(rotulos(ultimo(await agir(STAFF, { comando: 'clubes' }))).includes('Criar clube'));
+  assert.equal(ultimo(await agir(STAFF, { id: 'clu:novo' })).tipo, 'form');
+  assert.match(ultimo(await agir(ANA, { id: 'clu:criar', campos: { nome: 'Pirata' }, arquivo })).content, /só o dono/);
+  const criado = ultimo(await agir(STAFF, { id: 'clu:criar', campos: { nome: 'Vinil' }, arquivo }));
+  assert.match(criado.content, /Clube criado/);
+  const { id } = (await s.listarClubes(ANA)).itens[0];
+  for (const acao of [{ id: `clu:editar:${id}` }, { id: `clu:salvar:${id}`, campos: { nome: 'x' } }, { id: `clu:apagar:${id}` }, { id: `clu:confirmar:${id}` }]) {
+    assert.match(ultimo(await agir(ANA, acao)).content, /só o dono/, acao.id);
+  }
+  const aberto = ultimo(await agir(ANA, { id: 'clu:abrir', valores: [String(id)] }));
+  assert.deepEqual([aberto.files.length, rotulos(aberto)], [1, ['Entrar no clube', 'Ver todos']]);
+  assert.ok(rotulos(ultimo(await agir(ANA, { id: `clu:entrar:${id}` }))).includes('Sair do clube'));
+  assert.match(ultimo(await agir(BIA, { id: `clu:de:${ANA}:0`, publica: true })).content, /Clubes de Ana[\s\S]*Vinil[\s\S]*1 pessoa/);
+  assert.match(ultimo(await agir(BIA, { id: `per:texto:${ANA}`, publica: true })).content, /Clubes:\*\* Vinil/);
+  assert.equal(ultimo(await agir(STAFF, { id: `clu:editar:${id}` })).tipo, 'form');
+  assert.match(ultimo(await agir(STAFF, { id: `clu:salvar:${id}`, campos: { nome: 'Vinil 2' } })).content, /atualizado/);
+  assert.match(ultimo(await agir(STAFF, { id: `clu:apagar:${id}` })).content, /perfil de 1 pessoa\b/);
+  assert.equal(ultimo(await agir(STAFF, { id: `clu:confirmar:${id}` })).files.length, 0);
+  assert.equal((await s.listarClubes(ANA)).total, 0);
 });

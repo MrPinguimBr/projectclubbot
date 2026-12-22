@@ -44,7 +44,7 @@ export const MAX_ADESIVOS = 6;
 
 export const BLOCOS = {
   sobre: 'Sobre mim', top8: 'Top 8', ouvindo: 'Ouvindo', jogando: 'Jogando',
-  depoimento: 'Depoimento', links: 'Links',
+  depoimento: 'Depoimento', clubes: 'Clubes', links: 'Links',
 };
 
 /** Só aparência: trocar de tema nunca mexe nos textos, nos blocos nem na foto enviada. */
