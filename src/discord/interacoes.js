@@ -2,7 +2,7 @@ import { AttachmentBuilder, MessageFlags, PermissionFlagsBits } from 'discord.js
 import { ErroUsuario } from '../erros.js';
 import { MAX_BYTES, baixarDoDiscord, prepararImagem } from '../imagens/index.js';
 import { aplicarTema, lerCor, lerLinks, moverBloco } from '../perfil.js';
-import { PADROES, PALETAS } from '../render/catalogo.js';
+import { ADESIVOS, FIGURINHAS, PADROES, PALETAS, SERIES } from '../render/catalogo.js';
 import * as t from './telas.js';
 
 const SO_EU = MessageFlags.Ephemeral;
@@ -37,7 +37,9 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
   async function mostrarPerfil(i, dono) {
     await i.deferReply();
     await s.visitar(dono, i.user.id);
+    if (dono !== i.user.id) await s.conferirConquistas(dono); // o próprio dono é avisado no fim
     const perfil = await s.perfil(dono);
+    if (perfil.banner.tipo === 'discord') await atualizarBanner(i, dono);
     try {
       await i.editReply(t.telaPerfil(dono, perfil, await galeria.desenhar(dono)));
     } catch (erro) {
@@ -49,7 +51,25 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
     }
   }
 
+  const bannersVistos = new Map();
+  /** O Discord só conta o banner quando perguntam. Pergunta no máximo a cada 10 minutos por pessoa. */
+  async function atualizarBanner(i, id) {
+    if (Date.now() - (bannersVistos.get(id) ?? 0) < 600_000) return;
+    try {
+      const u = await i.client.users.fetch(id, { force: true });
+      await s.guardarBanner(id, u.bannerURL({ extension: 'webp', size: 1024, forceStatic: true }) ?? null);
+      if (bannersVistos.size > 2000) bannersVistos.clear();
+      bannersVistos.set(id, Date.now());
+    } catch (erro) {
+      console.error('[banner] não consegui ler do Discord:', erro.message); // fica o último conhecido
+    }
+  }
+
   async function editor(i, opcoes) {
+    if (opcoes?.aba === 'adesivos') {
+      const { quantidades } = await s.lerAlbum(i.user.id);
+      opcoes = { ...opcoes, figurinhas: Object.keys(FIGURINHAS).filter((f) => quantidades[f] && !ADESIVOS[f]) };
+    }
     const estado = await s.rascunho(i.user.id);
     const png = await galeria.desenhar(i.user.id, { editando: true });
     await i.editReply(t.telaEditor(estado, png, opcoes));
@@ -62,6 +82,19 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
 
   const clubes = async (i, pagina = 0) => i.editReply(t.telaClubes(await s.listarClubes(i.user.id, pagina), { podeCriar: cuidaDosClubes(i) }));
   const clube = async (i, id, nota) => i.editReply(t.telaClube(await s.lerClube(id, i.user.id), { podeEditar: cuidaDosClubes(i), nota }));
+  async function conquistas(i, dono) {
+    const minhas = dono === i.user.id;
+    const novas = minhas ? await s.conferirConquistas(dono) : [];
+    const lista = await s.listarConquistas(dono);
+    await i.editReply(t.telaConquistas(lista, await galeria.conquistas(dono, lista.ganhas), { nome: (await s.perfil(dono)).nome, ehDono: minhas }));
+    // Só depois da tela: o Discord usaria um aviso anterior no lugar dela.
+    if (novas.length) await i.followUp({ content: t.textoConquistaNova(novas), flags: SO_EU });
+  }
+  async function album(i, dono, serie = 'quarto') {
+    if (!Object.hasOwn(SERIES, serie)) throw new ErroUsuario('Essa série não existe.');
+    const a = await s.lerAlbum(dono);
+    await i.editReply(t.telaAlbum(dono, serie, a, await galeria.album(dono, serie, a.quantidades), { nome: (await s.perfil(dono)).nome, ehDono: dono === i.user.id }));
+  }
   const avisos = async (i) => i.editReply(t.telaAvisos(await s.listarAvisos(i.user.id), await s.proximoPendente(i.user.id)));
   const top8 = async (i) => i.editReply(t.telaTop8(await s.listarTop8(i.user.id)));
   const privacidade = async (i) => i.editReply(t.telaPrivacidade(await s.preferencias(i.user.id), await s.listarBloqueados(i.user.id)));
@@ -79,10 +112,12 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
       if (m.id !== i.user.id) await s.garantirMembro(ficha(m));
       await mostrarPerfil(i, m.id);
     },
-    editar: async (i) => { await i.deferReply({ flags: SO_EU }); await s.exigirAtivo(i.user.id); await editor(i); },
+    editar: async (i) => { await i.deferReply({ flags: SO_EU }); await s.exigirAtivo(i.user.id); await atualizarBanner(i, i.user.id); await editor(i); },
     recado: async (i) => i.showModal(t.formRecado(await alvo(i))),
     depoimento: async (i) => i.showModal(t.formDepoimento(await alvo(i))),
-    top8: async (i) => { await i.deferReply({ flags: SO_EU }); await top8(i); },
+    amigos: async (i) => { await i.deferReply({ flags: SO_EU }); await top8(i); },
+    conquistas: async (i) => { const dono = await alvo(i, { obrigatorio: false }); await i.deferReply({ flags: SO_EU }); await conquistas(i, dono); },
+    album: async (i) => { const dono = await alvo(i, { obrigatorio: false }); await i.deferReply({ flags: SO_EU }); await album(i, dono); },
     clubes: async (i) => { await i.deferReply({ flags: SO_EU }); await clubes(i); },
     avisos: async (i) => { await i.deferReply({ flags: SO_EU }); await avisos(i); },
     privacidade: async (i) => { await i.deferReply({ flags: SO_EU }); await privacidade(i); },
@@ -130,7 +165,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
   }
 
   const ed = {
-    abrir: async (i) => { await preparar(i); await s.exigirAtivo(eu(i)); await editor(i); },
+    abrir: async (i) => { await preparar(i); await s.exigirAtivo(eu(i)); await atualizarBanner(i, eu(i)); await editor(i); },
     aba: async (i) => { await i.deferUpdate(); await editor(i, { aba: i.values[0] }); },
     form: async (i, qual) => i.showModal(t.FORMS_EDITOR[qual]((await s.rascunho(eu(i))).perfil)),
     tema: mudar('tema', (p, v) => aplicarTema(p, v)),
@@ -143,18 +178,26 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
     fontetitulo: mudar('fontes', (p, v) => ({ ...p, fonteTitulo: v })),
     fontetexto: mudar('fontes', (p, v) => ({ ...p, fonteTexto: v })),
     moldura: mudar('foto', (p, v) => ({ ...p, moldura: v })),
+    banner: mudar('banner', (p, _v, _x, tipo) => ({ ...p, banner: { tipo } })),
+    enviarbanner: (i) => receberImagem(i, 'banner', (p, id) => ({ ...p, banner: { tipo: 'imagem', imagem: id } })),
     fotodiscord: mudar('foto', (p) => ({ ...p, foto: null })),
     bloco: async (i) => { await i.deferUpdate(); await editor(i, { aba: 'blocos', sel: i.values[0] }); },
     mover: mudar('blocos', (p, _v, x, id, d) => { x.sel = id; return moverBloco(p, id, d === '-1' ? -1 : 1); }),
     coluna: mudar('blocos', (p, _v, x, id) => { x.sel = id; return { ...p, blocos: p.blocos.map((b) => (b.id === id ? { ...b, coluna: 3 - b.coluna } : b)) }; }),
     mostrar: mudar('blocos', (p, _v, x, id) => { x.sel = id; return { ...p, blocos: p.blocos.map((b) => (b.id === id ? { ...b, visivel: !b.visivel } : b)) }; }),
     posicao: async (i) => { await i.deferUpdate(); await editor(i, { aba: 'adesivos', sel: i.values[0] }); },
-    adesivo: mudar('adesivos', (p, v, x, pos) => {
-      x.sel = pos;
-      const outros = p.adesivos.filter((a) => a.pos !== pos);
-      if (v !== 'nenhum' && outros.length >= 6) throw new ErroUsuario('Cabem 6 adesivos. Tire um antes de colocar outro.');
-      return { ...p, adesivos: v === 'nenhum' ? outros : [...outros, { id: v, pos }] };
-    }),
+    async adesivo(i, pos) {
+      const v = i.values[0];
+      // Os dez básicos são de todo mundo; os outros precisam estar no álbum.
+      if (v !== 'nenhum' && !Object.hasOwn(ADESIVOS, v) && !(await s.lerAlbum(eu(i))).quantidades[v]) throw new ErroUsuario('Você ainda não tem essa figurinha.');
+      await i.deferUpdate();
+      await s.editar(eu(i), (p) => {
+        const outros = p.adesivos.filter((a) => a.pos !== pos);
+        if (v !== 'nenhum' && outros.length >= 6) throw new ErroUsuario('Cabem 6 adesivos. Tire um antes de colocar outro.');
+        return { ...p, adesivos: v === 'nenhum' ? outros : [...outros, { id: v, pos }] };
+      });
+      await editor(i, { aba: 'adesivos', sel: pos });
+    },
     salvarfrases: mudarForm('textos', (p, i) => ({ ...p, ...Object.fromEntries(['nome', 'status', 'humor', 'ouvindo', 'jogando'].map((k) => [k, texto(i, k)])) })),
     salvarsobre: mudarForm('textos', (p, i) => ({ ...p, sobre: texto(i, 'sobre'), links: lerLinks(texto(i, 'links')) })),
     salvarcores: mudarForm('cores', (p, i) => ({ ...p, cores: Object.fromEntries(Object.keys(p.cores).map((k) => [k, lerCor(texto(i, k))])) })),
@@ -287,6 +330,19 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
       apagar: async (i, id) => { exigirClubes(i); await i.deferUpdate(); await i.editReply({ ...t.telaApagarClube(await s.lerClube(id)), files: [], attachments: [] }); },
       confirmar: async (i, id) => { exigirClubes(i); await i.deferUpdate(); await s.apagarClube(eu(i), id); await clubes(i); },
     },
+    con: {
+      ver: async (i, dono) => { await preparar(i); await conquistas(i, dono); },
+      destacar: async (i) => { await i.deferUpdate(); await s.destacarConquistas(eu(i), i.values); await conquistas(i, eu(i)); },
+    },
+    alb: {
+      ver: async (i, dono, serie) => { await preparar(i); await album(i, dono, serie); },
+      async abrir(i) {
+        await i.deferUpdate();
+        const saiu = await s.abrirPacote(eu(i));
+        await i.editReply(t.telaPacote(eu(i), saiu, await s.lerAlbum(eu(i)), await galeria.pacote(eu(i), saiu)));
+      },
+      trocar: async (i) => { await i.deferUpdate(); await s.trocarRepetidas(eu(i)); await album(i, eu(i)); },
+    },
     av: { abrir: async (i) => { await preparar(i); await avisos(i); } },
     pri: {
       abrir: async (i) => { await preparar(i); await privacidade(i); },
@@ -319,6 +375,17 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
   };
   const fechar = (i, frase, extra = {}) => i.editReply({ content: `${i.message.content}\n\n**${frase}**`.slice(0, 2000), components: [], ...extra });
 
+  /** Depois de cada ação, conta na hora se a pessoa ganhou alguma conquista. */
+  async function premiar(i) {
+    try {
+      const novas = await s.conferirConquistas(i.user.id);
+      // Quem abriu um formulário ainda não respondeu: o aviso fica em /avisos.
+      if (novas.length && i.deferred) await i.followUp({ content: t.textoConquistaNova(novas), flags: SO_EU });
+    } catch (erro) {
+      console.error('[conquistas]', erro.message); // a ação da pessoa já deu certo
+    }
+  }
+
   // ---------- entrada única ----------
   return async function tratar(i) {
     try {
@@ -336,6 +403,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
         if (!fn) throw new ErroUsuario('Esse botão é de uma versão antiga. Abra a tela de novo.');
         await fn(i, ...args);
       }
+      await premiar(i);
     } catch (erro) {
       const conhecido = erro instanceof ErroUsuario;
       if (!conhecido) console.error('[interação]', i.customId ?? i.commandName, erro);

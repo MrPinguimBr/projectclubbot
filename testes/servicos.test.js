@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { exportar, restaurar } from '../src/banco/copia.js';
 import { abrirBanco } from '../src/banco/index.js';
+import { sortearFigurinha } from '../src/servicos/colecao.js';
+import { CONQUISTAS, FIGURINHAS, RARIDADES } from '../src/render/catalogo.js';
 import { ANA, BIA, CAIO, DIA, STAFF, montar } from './apoio.js';
 
 const nega = (promessa, padrao) => assert.rejects(promessa, { message: padrao });
@@ -304,4 +306,63 @@ test('a atualização para um clube por pessoa mantém o primeiro', async (t) =>
     await q.exec(readFileSync(new URL('../src/banco/migracoes/003_um_clube_por_pessoa.sql', import.meta.url), 'utf8'));
   });
   assert.deepEqual((await bd.q('select clube from clube_membros order by membro')).map((l) => l.clube), [2, 1]);
+});
+
+test('sorteio respeita as chances e alcança todas as figurinhas', () => {
+  assert.equal(Object.keys(FIGURINHAS).length, 24);
+  assert.equal(Object.values(RARIDADES).reduce((n, r) => n + r.peso, 0), 100);
+  const conta = { comum: 0, rara: 0, lendaria: 0 };
+  const vistas = new Set();
+  for (let i = 0; i < 20000; i++) { const id = sortearFigurinha(); vistas.add(id); conta[FIGURINHAS[id].raridade]++; }
+  assert.equal(vistas.size, 24);
+  for (const r of Object.keys(conta)) assert.ok(Math.abs(conta[r] / 200 - RARIDADES[r].peso) < 2.5, `${r}: ${conta[r] / 200}%`);
+});
+
+test('pacotes: um grátis por dia, sem acumular nem abrir em dobro', async (t) => {
+  const { s, bd, relogio } = await montar(t);
+  assert.equal((await s.lerAlbum(ANA)).pacotes, 2, 'o do dia e o de boas-vindas');
+  const r = await Promise.allSettled([1, 2, 3, 4].map(() => s.abrirPacote(ANA)));
+  assert.equal(r.filter((x) => x.status === 'fulfilled').length, 2);
+  assert.equal((await bd.q('select sum(quantidade)::int as n from figurinhas'))[0].n, 6);
+  await nega(s.abrirPacote(ANA), /Amanhã tem outro/);
+  relogio.passar(5 * DIA);
+  assert.equal((await s.lerAlbum(ANA)).pacotes, 1);
+});
+
+test('trocar repetidas nunca gasta a última e cobra cinco', async (t) => {
+  const { s, bd } = await montar(t);
+  await bd.q("insert into figurinhas values ($1, 'cd', 4, now()), ($1, 'tv', 2, now()), ($1, 'raio', 1, now())", [ANA]);
+  await nega(s.trocarRepetidas(ANA), /precisa de 5/);
+  await bd.q("update figurinhas set quantidade = 3 where id = 'tv'");
+  const antes = (await s.lerAlbum(ANA)).pacotes;
+  await s.trocarRepetidas(ANA);
+  const a = await s.lerAlbum(ANA);
+  assert.deepEqual([a.quantidades, a.pacotes], [{ cd: 1, tv: 1, raio: 1 }, antes + 1]);
+});
+
+test('conquistas: cada uma vale um pacote, uma vez só, e não se perde', async (t) => {
+  const { s } = await montar(t);
+  assert.deepEqual(await s.conferirConquistas(ANA), ['veterano']);
+  const id = await s.criarClube(STAFF, 'X', Buffer.from([1]));
+  await s.entrarNoClube(id, ANA);
+  const antes = (await s.lerAlbum(ANA)).pacotes;
+  const r = await Promise.all([s.conferirConquistas(ANA), s.conferirConquistas(ANA)]);
+  assert.equal(r.flat().length, 1);
+  assert.equal((await s.lerAlbum(ANA)).pacotes, antes + 1);
+  await s.sairDoClube(id, ANA);
+  await s.entrarNoClube(id, ANA);
+  assert.deepEqual(await s.conferirConquistas(ANA), []);
+  assert.deepEqual((await s.listarConquistas(ANA)).ganhas.sort(), ['clubista', 'veterano']);
+  await nega(s.destacarConquistas(ANA, ['famoso']), /já ganhou/);
+  await nega(s.destacarConquistas(ANA, Object.keys(CONQUISTAS).slice(0, 5)), /até 4/);
+  await s.destacarConquistas(ANA, ['clubista', 'veterano']);
+  await s.destacarConquistas(ANA, ['veterano']);
+  assert.deepEqual((await s.listarConquistas(ANA)).destaques, ['veterano']);
+  assert.deepEqual(await s.conferirConquistas('999'), [], 'quem não existe não quebra nada');
+});
+
+test('toda conquista é possível', () => {
+  const muito = { publicou: true, piclog: true, clube: true, recadosFeitos: 1e4, recadosRecebidos: 1e4, amigos: 8, amigoDe: 99, depoimentosFeitos: 99, depoimentosRecebidos: 99, visitas: 1e5, diasNoServidor: 999, figurinhas: 24, lendarias: 3 };
+  const nada = { publicou: false, piclog: false, clube: false, recadosFeitos: 0, recadosRecebidos: 0, amigos: 0, amigoDe: 0, depoimentosFeitos: 0, depoimentosRecebidos: 0, visitas: 0, diasNoServidor: 0, figurinhas: 0, lendarias: 0 };
+  for (const [id, q] of Object.entries(CONQUISTAS)) assert.deepEqual([Boolean(q.ganhou(muito)), Boolean(q.ganhou(nada))], [true, false], id);
 });

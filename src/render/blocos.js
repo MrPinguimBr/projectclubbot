@@ -1,10 +1,12 @@
 // O conteúdo de cada bloco do perfil. Serve para todos os formatos de página.
+import { CONQUISTAS } from './catalogo.js';
+import { desenharMedalha } from './colecao.js';
 import { fotoOuLetra } from './enfeites.js';
 import { fonte } from './fontes.js';
 import { encurtar, quebrar } from './texto.js';
 
 export function temConteudo(id, d) {
-  return { sobre: d.perfil.sobre, ouvindo: d.perfil.ouvindo, jogando: d.perfil.jogando, links: d.perfil.links.length, top8: d.top8.length, depoimento: d.depoimento, clubes: d.clube, piclog: d.piclog }[id];
+  return { sobre: d.perfil.sobre, ouvindo: d.perfil.ouvindo, jogando: d.perfil.jogando, links: d.perfil.links.length, top8: d.top8.length, depoimento: d.depoimento, clubes: d.clube, piclog: d.piclog, conquistas: d.conquistas?.length }[id];
 }
 
 export function montar(regua, id, d, { amigos, emblema, piclog }, t, w, corte) {
@@ -65,6 +67,27 @@ export function montar(regua, id, d, { amigos, emblema, piclog }, t, w, corte) {
         c.strokeStyle = p.cores.borda;
         c.lineWidth = 3;
         c.beginPath(); c.arc(x + lado / 2, y + lado / 2, lado / 2 - 1.5, 0, Math.PI * 2); c.stroke();
+      },
+    };
+  }
+  if (id === 'conquistas') {
+    const cols = w < 300 ? 2 : 4;
+    const lado = w / cols;
+    const m = Math.min(96, lado - 8);
+    const letra = Math.max(15, Math.min(18, t - 4));
+    const linhaH = m + letra * 1.3 * 2 + 14;
+    return {
+      altura: Math.ceil(d.conquistas.length / cols) * linhaH - 8,
+      desenhar(c, x, y) {
+        d.conquistas.forEach((q, i) => {
+          const px = x + lado * ((i % cols) + 0.5);
+          const py = y + Math.floor(i / cols) * linhaH;
+          desenharMedalha(c, q, px, py + m / 2, m);
+          c.font = fonte(p.fonteTexto, letra);
+          c.fillStyle = p.cores.texto;
+          c.textAlign = 'center';
+          quebrar(c, CONQUISTAS[q].nome, lado - 6, 2).forEach((l, k) => c.fillText(l, px, py + m + letra * (1.25 + k * 1.2)));
+        });
       },
     };
   }

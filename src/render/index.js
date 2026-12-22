@@ -10,7 +10,8 @@ import { nomeComEtiqueta } from './nome.js';
 const L = 1000;
 const MARGEM = 44;
 const VAO = 26;
-const ALTURA_MAX = 1900;
+const ALTURA_MAX = 2000;
+const BANNER = 210; // quanto o banner empurra o resto para baixo
 const FOTO = 196;
 const TOPO = MARGEM + 236 + VAO;
 const RODAPE = 92;
@@ -23,7 +24,7 @@ const abrir = async (bytes) => {
 
 /**
  * Desenha um perfil e devolve um PNG.
- * dados: { perfil, foto, fundo, avatar: Buffer|null, top8: [{ nome, avatar }], depoimento, clube: { nome, foto, etiqueta }|null, piclog: Buffer|null, visitas, contagem: { recados, depoimentos } }
+ * dados: { perfil, foto, fundo, avatar: Buffer|null, top8: [{ nome, avatar }], depoimento, clube: { nome, foto, etiqueta }|null, piclog: Buffer|null, banner: Buffer|null, conquistas: [id], visitas, contagem: { recados, depoimentos } }
  */
 export async function desenharPerfil(dados) {
   carregarFontes();
@@ -34,20 +35,25 @@ export async function desenharPerfil(dados) {
   const emblema = await abrir(dados.clube?.foto);
   const etiqueta = await abrir(dados.clube?.etiqueta);
   const piclog = await abrir(dados.piclog);
+  const banner = await abrir(dados.banner);
+  const desce = banner ? BANNER : 0;
   const clube = dados.clube && { nome: dados.clube.nome, etiqueta, emblema };
   const ehFicha = p.formato === 'ficha';
   const regua = createCanvas(10, 10).getContext('2d');
 
   let plano;
   // Primeiro diminui a letra; só depois corta linhas. "Ver em texto" mostra tudo.
-  for (const [t, corte] of [[25, 1], [23, 1], [21, 1], [19, 1], [17, 1], [15, 1], [15, 0.6], [15, 0.4], [15, 0.25]]) {
+  for (const [t, corte] of [[25, 1], [23, 1], [21, 1], [19, 1], [17, 1], [15, 1], [17, 0.99], [15, 0.99], [15, 0.6], [15, 0.4], [15, 0.25]]) {
     plano = (ehFicha ? planejarFicha : planejar)(regua, dados, { amigos, emblema, piclog, clube }, t, corte);
     if (plano.altura <= ALTURA_MAX) break;
   }
-  const A = Math.min(ALTURA_MAX, plano.altura);
+  const A = Math.min(ALTURA_MAX, plano.altura) + desce;
   const tela = createCanvas(L, A);
   const c = tela.getContext('2d');
   desenharFundo(c, L, A, p.fundo, fundo);
+  if (banner) desenharBanner(c, banner, desce + (ehFicha ? 76 : 100), p);
+  c.save();
+  c.translate(0, desce);
   if (ehFicha) desenharFicha(c, plano, dados, foto);
   else cabecalho(c, p, foto, clube);
   for (const b of plano.blocos) {
@@ -59,9 +65,21 @@ export async function desenharPerfil(dados) {
     b.desenhar(c, b.x + (b.pad ?? PAD), b.y + b.topo);
     c.restore();
   }
+  c.restore();
   if (!ehFicha) rodape(c, A, dados.visitas, p);
   for (const a of p.adesivos) desenharAdesivo(c, a, L, A, createCanvas, ehFicha ? 0.7 : 1);
   return tela.encode('png');
+}
+
+/** Faixa no topo, de ponta a ponta. O cartão do nome fica por cima da parte de baixo. */
+function desenharBanner(c, img, h, p) {
+  const e = Math.max(L / img.width, h / img.height);
+  c.save();
+  c.beginPath(); c.rect(0, 0, L, h); c.clip();
+  c.drawImage(img, (L - img.width * e) / 2, (h - img.height * e) / 2, img.width * e, img.height * e);
+  c.restore();
+  c.fillStyle = p.cores.borda;
+  c.fillRect(0, h, L, 4);
 }
 
 function cabecalho(c, p, foto, clube) {
@@ -94,14 +112,16 @@ function planejar(regua, dados, fotos, t, corte) {
   const p = dados.perfil;
   const prontos = p.blocos.filter((b) => b.visivel && temConteudo(b.id, dados));
   if (!prontos.length) prontos.push({ id: 'vazio', coluna: 1 });
-  const duas = new Set(prontos.map((b) => b.coluna)).size === 2;
+  // Se uma coluna ficou comprida demais, reparte os blocos antes de cortar texto.
+  const repartir = corte < 1 && prontos.length > 1;
+  const duas = repartir || new Set(prontos.map((b) => b.coluna)).size === 2;
   const larg = duas ? (L - MARGEM * 2 - VAO) / 2 : L - MARGEM * 2;
   const vao = VAO + (p.caixa.titulo === 'etiqueta' ? 12 : 0);
   const topo = alturaTitulo(p.caixa, t) + 6;
   const y = { 1: TOPO, 2: TOPO };
   if (p.caixa.titulo === 'etiqueta') y[1] = y[2] = TOPO + 8;
   const blocos = prontos.map((b) => {
-    const col = duas ? b.coluna : 1;
+    const col = repartir ? (y[1] <= y[2] ? 1 : 2) : duas ? b.coluna : 1;
     const corpo = montar(regua, b.id, dados, fotos, t, larg - PAD * 2, corte);
     const h = Math.round(topo + corpo.altura + PAD);
     const feito = { ...corpo, titulo: BLOCOS[b.id] ?? 'Sobre mim', topo, x: MARGEM + (col === 2 ? larg + VAO : 0), y: y[col], w: larg, h };

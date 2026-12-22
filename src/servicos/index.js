@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { ErroUsuario } from '../erros.js';
+import { criarColecao } from './colecao.js';
 import { LIMITES, limparTexto, normalizar, perfilPadrao, textosDoPerfil } from '../perfil.js';
 
 const MIN = 60_000;
@@ -7,7 +8,7 @@ const DIA = 24 * 60 * MIN;
 export const POR_PAGINA = 5;
 
 /** Todas as regras do bot. Não conhece o Discord. `agora` pode ser trocado nos testes. */
-export function criarServicos(bd, { agora = () => new Date() } = {}) {
+export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
   const antes = (ms) => new Date(agora().getTime() - ms);
   const um = async (q, sql, params) => (await q(sql, params))[0] ?? null;
 
@@ -75,6 +76,10 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
   const avisar = (q, id, texto) =>
     q('insert into avisos (membro, texto, criado_em) values ($1, $2, $3)', [id, texto, agora()]);
 
+  const hoje = () => agora().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+  const colecao = criarColecao(bd, { agora, um, membro, exigirAtivo, avisar, hoje, sortear });
+  const guardarBanner = (id, url) => bd.q('update membros set banner_url = $2 where id = $1', [id, url ?? null]);
+
   // ---------- perfil ----------
   const linhaPerfil = (q, id) =>
     um(q, `select p.*, m.nome as nome_discord from membros m left join perfis p on p.membro = m.id where m.id = $1`, [id]);
@@ -122,7 +127,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
         [id, JSON.stringify(p), JSON.stringify(perfilPadrao((await linhaPerfil(q, id)).nome_discord))],
       );
       if (!feito.length) throw new ErroUsuario('Não há mudanças para salvar.');
-      const usadas = [p.foto, p.piclog, p.fundo.tipo === 'imagem' ? p.fundo.imagem : null].filter(Boolean);
+      const usadas = [p.foto, p.piclog, p.banner.imagem, p.fundo.tipo === 'imagem' ? p.fundo.imagem : null].filter(Boolean);
       return q('update imagens set avisada = true where dono = $1 and id = any($2::text[]) and not avisada returning id, status, dados', [id, usadas]);
     });
   }
@@ -193,6 +198,9 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
       avatarUrl: m.avatar_url,
       foto: await lerImagem(id, p.foto, { comPendentes: editando }),
       fundo: p.fundo.tipo === 'imagem' ? await lerImagem(id, p.fundo.imagem, { comPendentes: editando }) : null,
+      bannerUrl: p.banner.tipo === 'discord' ? m.banner_url : null,
+      banner: await lerImagem(id, p.banner.imagem, { comPendentes: editando }),
+      conquistas: (await colecao.listarConquistas(id)).destaques,
       piclog: await lerImagem(id, p.piclog, { comPendentes: editando }),
       contagem: await um(bd.q,
         `select (select count(*)::int from recados r join membros a on a.id = r.autor where r.dono = $1 and a.saiu_em is null) as recados,
@@ -298,7 +306,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
   async function definirTop8(dono, ids) {
     await exigirAtivo(dono);
     const novos = [...new Set(ids)];
-    if (novos.length > 8) throw new ErroUsuario('O Top 8 tem só 8 lugares.');
+    if (novos.length > 8) throw new ErroUsuario('Cabem 8 amigos no perfil.');
     if (novos.includes(dono)) throw new ErroUsuario('Você já é o dono do perfil. Escolha outras pessoas.');
     for (const id of novos) {
       await membro(id);
@@ -312,7 +320,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
       await q('delete from top8 where dono = $1', [dono]);
       for (const [i, id] of ordem.entries()) {
         await q('insert into top8 (dono, amigo, posicao) values ($1, $2, $3)', [dono, id, i]);
-        if (!antigos.includes(id)) await avisar(q, id, `${eu.nome} colocou você no Top 8.`);
+        if (!antigos.includes(id)) await avisar(q, id, `${eu.nome} colocou você nos amigos.`);
       }
     });
   }
@@ -397,9 +405,8 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
   async function visitar(dono, visitante) {
     if (dono === visitante) return;
     await bd.tx(async (q) => {
-      const dia = agora().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
       const nova = await q('insert into visitas (dono, visitante, dia, criado_em) values ($1, $2, $3, $4) on conflict do nothing returning 1',
-        [dono, visitante, dia, agora()]);
+        [dono, visitante, hoje(), agora()]);
       if (nova.length) await q('update membros set visitas_total = visitas_total + 1 where id = $1', [dono]);
     });
   }
@@ -450,7 +457,9 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
       recadosEscritos: await t('select dono, texto, criado_em from recados where autor = $1'),
       depoimentosRecebidos: await t('select d.autor, m.nome as autor_nome, d.texto, d.aceito, d.criado_em from depoimentos d join membros m on m.id = d.autor where d.dono = $1'),
       depoimentosEscritos: await t('select dono, texto, aceito, criado_em from depoimentos where autor = $1'),
-      top8: await t('select amigo, posicao from top8 where dono = $1 order by posicao'),
+      conquistas: await t('select id, destaque, ganha_em from conquistas where membro = $1 order by ganha_em'),
+      figurinhas: await t('select id, quantidade, primeira_em from figurinhas where membro = $1 order by id'),
+      amigos: await t('select amigo, posicao from top8 where dono = $1 order by posicao'),
       clube: await t('select c.nome, m.entrou_em from clube_membros m join clubes c on c.id = m.clube where m.membro = $1'),
       visitasFeitas: await t('select dono, dia from visitas where visitante = $1'),
       bloqueados: await t('select bloqueado from bloqueios where dono = $1'),
@@ -558,6 +567,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
   }
 
   return {
+    ...colecao, guardarBanner,
     garantirMembro, atualizarMembro, saiu, exigirAtivo, perfil, rascunho, editar, publicar, descartar, desfazer, dadosDoDesenho,
     guardarImagem, aprovarImagem, removerImagem, enviarRecado, listarRecados, lerItem, apagarRecado,
     enviarDepoimento, listarDepoimentos, proximoPendente, aceitarDepoimento, apagarDepoimento, destacarDepoimento,

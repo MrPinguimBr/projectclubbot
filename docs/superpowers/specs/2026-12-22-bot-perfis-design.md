@@ -135,6 +135,14 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 - O perfil mostra o clube com a foto e o nome. O botão **Clube** abre a página dele.
 - Por enquanto, só o dono do servidor cria, edita e apaga. A regra fica em um lugar só (`cuidaDosClubes`), para abrir aos membros depois.
 
+### Amigos, conquistas, álbum e banner (pedido em 22/12/2026)
+
+- O Top 8 passou a se chamar **Amigos**. As regras são as mesmas.
+- **Conquistas:** 16, dadas sozinhas quando a pessoa cumpre a condição. Nunca são perdidas, e cada uma dá um pacote de figurinhas. A pessoa destaca até 4 no perfil.
+- **Álbum:** 24 figurinhas em 3 séries, com chance de 70% comum, 25% rara e 5% lendária. Um pacote tem 3. Há um grátis por dia, que não acumula, e um de boas-vindas. Cinco repetidas viram um pacote. Nada é vendido por dinheiro.
+- Quem tem uma figurinha pode usá-la como adesivo no perfil.
+- **Banner:** por padrão, o do Discord, lido no máximo a cada 10 minutos. A pessoa pode enviar outro, com as mesmas regras das outras imagens, ou ficar sem.
+
 ### Visitas
 
 - O contador soma no máximo uma visita por pessoa por dia e ignora o próprio dono.
@@ -207,7 +215,7 @@ Clicar com o botão direito em alguém também oferece **Ver perfil** em Apps.
 - O Discord exige resposta em 3 segundos. O bot confirma na hora e envia a imagem quando ela ficar pronta.
 - No máximo 2 imagens são desenhadas ao mesmo tempo. As demais esperam na fila.
 - Perfis prontos ficam em cache até algo mudar, com limite de 50.
-- Imagem final com 1000 px de largura e altura de até 1900 px.
+- Imagem final com 1000 px de largura e altura de até 2210 px, contando o banner.
 - Imagens enviadas são verificadas pelo conteúdo, não pela extensão. São recusadas acima de 25 megapixels, reduzidas para no máximo 1200 px e regravadas em WebP, o que remove localização e outros metadados.
 - As imagens ficam no banco, junto com o resto, e entram no mesmo backup.
 - O bot só baixa arquivos enviados pelo próprio Discord. Não aceita endereço de imagem.

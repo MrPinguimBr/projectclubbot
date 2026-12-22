@@ -4,7 +4,7 @@ import {
   StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, UserSelectMenuBuilder, escapeMarkdown,
 } from 'discord.js';
 import { LIMITES, avisoDeLeitura } from '../perfil.js';
-import { ADESIVOS, BLOCOS, BORDAS, FONTES, FORMATOS, MOLDURAS, PADROES, PALETAS, POSICOES, TEMAS, TITULOS } from '../render/catalogo.js';
+import { ADESIVOS, BLOCOS, CONQUISTAS, FIGURINHAS, BORDAS, FONTES, FORMATOS, MOLDURAS, PADROES, PALETAS, POSICOES, RARIDADES, SERIES, TEMAS, TITULOS } from '../render/catalogo.js';
 
 /** Texto de membro mostrado como foi escrito, sem virar link disfarçado nem formatação. */
 export const seguro = (t) => escapeMarkdown(String(t), { maskedLink: true, heading: true, bulletedList: true, numberedList: true })
@@ -34,11 +34,11 @@ export function telaPerfil(dono, perfil, png) {
       botao(`rec:ver:${dono}:0`, 'Recados', Primary), botao(`dep:ver:${dono}:0`, 'Depoimentos'),
       botao(`clu:de:${dono}`, 'Clube'),
       botao(`per:texto:${dono}`, 'Ver em texto'), botao(`per:mais:${dono}`, 'Mais'),
-    )],
+    ), linha(botao(`con:ver:${dono}`, 'Conquistas'), botao(`alb:ver:${dono}`, 'Álbum'))],
   };
 }
 
-export function telaTexto(perfil, { top8, depoimento, clube, visitas }) {
+export function telaTexto(perfil, { top8, depoimento, clube, conquistas, visitas }) {
   const partes = [`**${seguro(perfil.nome)}**${clube ? ` · ${seguro(clube.nome)}` : ''}`];
   if (perfil.status) partes.push(`“${seguro(perfil.status)}”`);
   for (const [k, r] of [['humor', 'Humor'], ['ouvindo', 'Ouvindo'], ['jogando', 'Jogando'], ['sobre', 'Sobre mim']]) {
@@ -46,7 +46,8 @@ export function telaTexto(perfil, { top8, depoimento, clube, visitas }) {
     if (perfil[k] && visivel) partes.push(`**${r}:** ${seguro(perfil[k])}`);
   }
   const ver = (id) => perfil.blocos.find((b) => b.id === id).visivel;
-  if (top8.length && ver('top8')) partes.push(`**Top 8:** ${top8.map((a) => seguro(a.nome)).join(', ')}`);
+  if (conquistas.length && ver('conquistas')) partes.push(`**Conquistas:** ${conquistas.map((q) => CONQUISTAS[q].nome).join(', ')}`);
+  if (top8.length && ver('top8')) partes.push(`**Amigos:** ${top8.map((a) => seguro(a.nome)).join(', ')}`);
   if (depoimento && ver('depoimento')) partes.push(`**Depoimento de ${seguro(depoimento.autor)}:** ${seguro(depoimento.texto)}`);
   if (perfil.piclog && perfil.legenda && ver('piclog')) partes.push(`**Piclog:** ${seguro(perfil.legenda)}`);
   if (clube && ver('clubes')) partes.push(`**Clube:** ${seguro(clube.nome)}`);
@@ -59,7 +60,7 @@ export function telaTexto(perfil, { top8, depoimento, clube, visitas }) {
 }
 
 export function telaMais(dono, { ehDono, bloqueado }) {
-  if (ehDono) return { content: 'Este é o seu perfil.', components: [linha(botao('ed:abrir', 'Editar perfil', Primary), botao('top:abrir', 'Top 8'), botao('av:abrir', 'Avisos'), botao('pri:abrir', 'Privacidade'))] };
+  if (ehDono) return { content: 'Este é o seu perfil.', components: [linha(botao('ed:abrir', 'Editar perfil', Primary), botao('top:abrir', 'Amigos'), botao('av:abrir', 'Avisos'), botao('pri:abrir', 'Privacidade'))] };
   return {
     content: 'O que você quer fazer?',
     components: [linha(
@@ -128,6 +129,7 @@ export const FORMS_EDITOR = {
     campo('cor', 'Cor principal', { max: 7, valor: p.fundo.cor, obrigatorio: true }), campo('cor2', 'Segunda cor (degradê ou desenho)', { max: 7, valor: p.fundo.cor2, obrigatorio: true })),
   fundo: () => formImagem('fundo', 'Imagem de fundo'),
   foto: () => formImagem('foto', 'Foto do perfil'),
+  banner: () => formImagem('banner', 'Banner do perfil'),
   piclog: (p) => new ModalBuilder().setCustomId('ed:enviarpiclog').setTitle('Piclog').addLabelComponents(
     new LabelBuilder().setLabel(p.piclog ? 'Imagem nova (opcional)' : 'Imagem').setDescription('PNG, JPG ou WebP, até 8 MB. A staff também vê as imagens enviadas.')
       .setFileUploadComponent(new FileUploadBuilder().setCustomId('arquivo').setMinValues(p.piclog ? 0 : 1).setMaxValues(1).setRequired(!p.piclog)),
@@ -190,10 +192,57 @@ export const telaApagarClube = (c) => ({
   components: [linha(botao(`clu:confirmar:${c.id}`, 'Apagar clube', Danger), botao(`clu:ver:${c.id}`, 'Voltar'))],
 });
 
-// ---------- editor ----------
-export const ABAS = { tema: 'Tema', fundo: 'Fundo', cores: 'Cores', caixas: 'Caixas', fontes: 'Fontes', foto: 'Foto', piclog: 'Piclog', textos: 'Textos', blocos: 'Blocos', adesivos: 'Adesivos' };
+// ---------- conquistas e álbum ----------
+export function telaConquistas({ ganhas, destaques }, png, { nome, ehDono }) {
+  const faltam = Object.entries(CONQUISTAS).filter(([id]) => !ganhas.includes(id));
+  const escolha = ganhas.length && new StringSelectMenuBuilder().setCustomId('con:destacar').setPlaceholder('Destacar até 4 no perfil')
+    .setMinValues(0).setMaxValues(Math.min(4, ganhas.length))
+    .addOptions(ganhas.map((id) => ({ value: id, label: CONQUISTAS[id].nome, description: CONQUISTAS[id].como, default: destaques.includes(id) })));
+  return {
+    content: cortar([
+      `**Conquistas de ${seguro(nome)}** · ${ganhas.length} de ${Object.keys(CONQUISTAS).length}`,
+      ehDono && 'Cada conquista dá um pacote de figurinhas.',
+      ehDono && faltam.length && `**Faltam:**\n${faltam.map(([, q]) => `- ${q.nome}: ${q.como.toLowerCase()}`).join('\n')}`,
+    ].filter(Boolean).join('\n'), 2000),
+    files: [new AttachmentBuilder(png, { name: 'conquistas.png', description: cortar(`Conquistas: ${ganhas.map((id) => CONQUISTAS[id].nome).join(', ') || 'nenhuma ainda'}`, 1000) })],
+    attachments: [],
+    components: ehDono && escolha ? [linha(escolha)] : [],
+  };
+}
 
-export function telaEditor({ perfil: p, mudou, podeDesfazer }, png, { aba = 'tema', sel, nota } = {}) {
+export function telaAlbum(dono, serie, a, png, { nome, ehDono }) {
+  const tem = SERIES[serie].itens.filter((f) => a.quantidades[f.id]);
+  return {
+    content: [
+      `**Álbum de ${seguro(nome)}** · ${a.diferentes} de ${Object.keys(FIGURINHAS).length} figurinhas`,
+      ehDono && `Pacotes para abrir: **${a.pacotes}**${a.diario ? ' (um é o grátis de hoje)' : ''} · Repetidas: **${a.repetidas}**`,
+      ehDono && 'As figurinhas que você tem também servem de adesivo em /editar.',
+    ].filter(Boolean).join('\n'),
+    files: [new AttachmentBuilder(png, { name: 'album.png', description: cortar(`${SERIES[serie].nome}: ${tem.map((f) => f.nome).join(', ') || 'nenhuma ainda'}`, 1000) })],
+    attachments: [],
+    components: [
+      linha(...Object.entries(SERIES).map(([id, s]) => botao(`alb:ver:${dono}:${id}`, s.nome, id === serie ? Primary : undefined, id === serie))),
+      ...(ehDono ? [linha(botao('alb:abrir', 'Abrir pacote', Success, !a.pacotes), botao('alb:trocar', 'Trocar 5 repetidas por um pacote', undefined, a.repetidas < 5))] : []),
+    ],
+  };
+}
+
+export function telaPacote(dono, saiu, a, png) {
+  const { serie } = FIGURINHAS[(saiu.find((f) => f.nova) ?? saiu[0]).id];
+  return {
+    content: `**Você tirou:**\n${saiu.map((f) => `- ${FIGURINHAS[f.id].nome} (${RARIDADES[FIGURINHAS[f.id].raridade].nome.toLowerCase()})${f.nova ? ', **nova!**' : ', repetida'}`).join('\n')}\nPacotes que sobraram: **${a.pacotes}**`,
+    files: [new AttachmentBuilder(png, { name: 'pacote.png', description: `Figurinhas: ${saiu.map((f) => FIGURINHAS[f.id].nome).join(', ')}` })],
+    attachments: [],
+    components: [linha(botao('alb:abrir', 'Abrir outro', Success, !a.pacotes), botao(`alb:ver:${dono}:${serie}`, 'Ver no álbum'))],
+  };
+}
+
+export const textoConquistaNova = (ids) => `🏅 **Conquista nova: ${ids.map((id) => CONQUISTAS[id].nome).join(', ')}!** Você ganhou ${ids.length === 1 ? 'um pacote' : `${ids.length} pacotes`} de figurinhas. Abra em /album e destaque em /conquistas.`;
+
+// ---------- editor ----------
+export const ABAS = { tema: 'Tema', fundo: 'Fundo', cores: 'Cores', caixas: 'Caixas', fontes: 'Fontes', foto: 'Foto', banner: 'Banner', piclog: 'Piclog', textos: 'Textos', blocos: 'Blocos', adesivos: 'Adesivos' };
+
+export function telaEditor({ perfil: p, mudou, podeDesfazer }, png, { aba = 'tema', sel, nota, figurinhas = [] } = {}) {
   const meio = {
     tema: () => [linha(menu('ed:tema', 'Escolha um tema', nomes(TEMAS), p.tema)), linha(menu('ed:formato', 'Formato da página', nomes(FORMATOS).map(([id, n]) => [id, `Formato: ${n}`, id === 'ficha' ? 'Três colunas, com os dados em tabela' : 'Cabeçalho e blocos em até duas colunas']), p.formato))],
     fundo: () => [
@@ -215,6 +264,11 @@ export function telaEditor({ perfil: p, mudou, podeDesfazer }, png, { aba = 'tem
       linha(menu('ed:moldura', 'Moldura', nomes(MOLDURAS).map(([id, n]) => [id, `Moldura: ${n}`]), p.moldura)),
       linha(botao('ed:form:foto', 'Enviar foto'), botao('ed:fotodiscord', 'Usar a do Discord', undefined, !p.foto)),
     ],
+    banner: () => [linha(
+      botao('ed:form:banner', 'Enviar imagem', Primary),
+      botao('ed:banner:discord', 'Usar o do Discord', undefined, p.banner.tipo === 'discord'),
+      botao('ed:banner:nenhum', 'Sem banner', undefined, p.banner.tipo === 'nenhum'),
+    )],
     piclog: () => [linha(botao('ed:form:piclog', p.piclog ? 'Trocar imagem ou legenda' : 'Enviar imagem', Primary), botao('ed:tirarpiclog', 'Tirar do perfil', undefined, !p.piclog))],
     textos: () => [linha(botao('ed:form:frases', 'Nome e frases', Primary), botao('ed:form:sobre', 'Sobre mim e links', Primary))],
     blocos: () => {
@@ -228,8 +282,8 @@ export function telaEditor({ perfil: p, mudou, podeDesfazer }, png, { aba = 'tem
       const pos = Object.hasOwn(POSICOES, sel ?? '') ? sel : 'topo-dir';
       const em = (x) => p.adesivos.find((a) => a.pos === x)?.id;
       return [
-        linha(menu('ed:posicao', 'Onde?', nomes(POSICOES).map(([id, n]) => [id, n, em(id) ? ADESIVOS[em(id)] : 'Vazio']), pos)),
-        linha(menu(`ed:adesivo:${pos}`, 'Qual adesivo?', [['nenhum', 'Nenhum'], ...nomes(ADESIVOS)], em(pos) ?? 'nenhum')),
+        linha(menu('ed:posicao', 'Onde?', nomes(POSICOES).map(([id, n]) => [id, n, em(id) ? FIGURINHAS[em(id)].nome : 'Vazio']), pos)),
+        linha(menu(`ed:adesivo:${pos}`, 'Qual adesivo?', [['nenhum', 'Nenhum'], ...nomes(ADESIVOS), ...figurinhas.map((f) => [f, FIGURINHAS[f].nome, 'Do seu álbum'])], em(pos) ?? 'nenhum')),
       ];
     },
   };
@@ -251,7 +305,7 @@ export function telaTop8(lista) {
   const escolha = new UserSelectMenuBuilder().setCustomId('top:definir').setPlaceholder('Escolha até 8 pessoas').setMinValues(0).setMaxValues(8);
   if (lista.length) escolha.setDefaultUsers(lista.map((a) => a.id));
   return {
-    content: lista.length ? `**Seu Top 8**\n${lista.map((a, i) => `${i + 1}. ${seguro(a.nome)}`).join('\n')}` : '**Seu Top 8** está vazio.',
+    content: lista.length ? `**Seus amigos no perfil**\n${lista.map((a, i) => `${i + 1}. ${seguro(a.nome)}`).join('\n')}` : 'Você ainda não escolheu os amigos do seu perfil.',
     components: [linha(escolha), ...(lista.length > 1 ? [linha(menu('top:subir', 'Subir uma posição', lista.slice(1).map((a, i) => [a.id, `Subir ${a.nome}`, `Hoje em ${i + 2}º`])))] : [])],
   };
 }
@@ -273,7 +327,7 @@ export function telaPrivacidade(m, bloqueados) {
       `**Visitantes recentes:** ${m.visitantes_ligado ? 'ligado. Você vê quem passou e aparece para quem também ligou.' : 'desligado. Ninguém sabe que você visitou.'}`,
       `**Resumo por mensagem direta:** ${m.dm_ligada ? 'ligado, no máximo um por dia.' : 'desligado.'}`,
       '',
-      'Eu guardo seu ID, nome, perfil, imagens, recados, depoimentos, Top 8, clube, bloqueios, visitas (30 dias) e avisos (60 dias). Não leio as conversas do servidor. Se você sair, seu perfil some na hora e é apagado em 30 dias.',
+      'Eu guardo seu ID, nome, perfil, imagens, recados, depoimentos, amigos, clube, conquistas, figurinhas, bloqueios, visitas (30 dias) e avisos (60 dias). Não leio as conversas do servidor. Se você sair, seu perfil some na hora e é apagado em 30 dias.',
       'Denúncias e ações da staff ficam por 180 dias, mesmo que você apague os seus dados.',
     ].join('\n'),
     components: [

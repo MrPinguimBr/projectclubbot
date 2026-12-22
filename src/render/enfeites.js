@@ -1,28 +1,7 @@
 import { corSobre } from '../perfil.js';
+import { ARTES, bola, coracao, cx, estrela, pinta } from './artes.js';
 import { fonte } from './fontes.js';
 
-const TAU = Math.PI * 2;
-
-// ---------- formas ----------
-function estrela(c, r, pontas = 5, dentro = 0.45) {
-  c.beginPath();
-  for (let i = 0; i < pontas * 2; i++) {
-    const a = (i * Math.PI) / pontas - Math.PI / 2;
-    const d = i % 2 ? r * dentro : r;
-    c.lineTo(Math.cos(a) * d, Math.sin(a) * d);
-  }
-  c.closePath();
-}
-function coracao(c, r) {
-  c.beginPath();
-  c.moveTo(0, r * 0.9);
-  c.bezierCurveTo(-r * 1.5, -r * 0.1, -r * 0.8, -r * 1.15, 0, -r * 0.4);
-  c.bezierCurveTo(r * 0.8, -r * 1.15, r * 1.5, -r * 0.1, 0, r * 0.9);
-  c.closePath();
-}
-const cx = (c, x, y, w, h, r = 0) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
-const bola = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, TAU); };
-const pinta = (c, cor) => { c.fillStyle = cor; c.fill(); };
 
 // ---------- fundo ----------
 export function desenharFundo(c, L, A, fundo, imagem) {
@@ -194,71 +173,27 @@ export function desenharFoto(c, img, x, y, t, nome, { moldura, cores }) {
   c.restore();
 }
 
-// ---------- adesivos: desenhados em um quadrado de -50 a 50 ----------
-const DESENHOS = {
-  estrela(c) { estrela(c, 48); pinta(c, '#ffd23f'); c.save(); c.scale(0.6, 0.6); estrela(c, 48); pinta(c, '#ffe98a'); c.restore(); },
-  coracao(c) { coracao(c, 44); pinta(c, '#f0386b'); c.beginPath(); c.ellipse(-20, -18, 6, 11, 0.7, 0, TAU); pinta(c, '#ffc2d3'); },
-  raio(c) {
-    c.beginPath();
-    for (const [x, y] of [[12, -48], [-30, 6], [-4, 6], [-14, 48], [32, -10], [4, -10]]) c.lineTo(x, y);
-    c.closePath(); pinta(c, '#ffd500');
-  },
-  disquete(c) {
-    c.beginPath(); for (const [x, y] of [[-42, -42], [32, -42], [42, -32], [42, 42], [-42, 42]]) c.lineTo(x, y); c.closePath(); pinta(c, '#2b59c3');
-    c.fillStyle = '#c9d1dc'; c.fillRect(-22, -42, 42, 27); c.fillStyle = '#2b59c3'; c.fillRect(4, -38, 10, 19);
-    c.fillStyle = '#ffffff'; c.fillRect(-30, -4, 60, 46); c.fillStyle = '#f0386b'; c.fillRect(-30, -4, 60, 9);
-    c.fillStyle = '#9aa6b8'; for (const y of [14, 23, 32]) c.fillRect(-23, y, 46, 3);
-  },
-  cd(c) {
-    bola(c, 0, 0, 46); pinta(c, '#dfe5ee');
-    for (const [cor, a] of [['#ff9be3', -0.5], ['#9be7ff', 0.15], ['#d9ff9b', 0.8], ['#ffd59b', 2.7], ['#b79bff', 3.4]]) {
-      c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 44, a, a + 0.5); c.closePath(); pinta(c, cor);
-    }
-    bola(c, 0, 0, 16); pinta(c, '#f7f9fc'); bola(c, 0, 0, 7); pinta(c, '#6d7788');
-  },
-  cassete(c) {
-    cx(c, -48, -32, 96, 64, 7); pinta(c, '#2d2a32'); cx(c, -39, -24, 78, 40, 4); pinta(c, '#ffb238');
-    c.fillStyle = '#e8483f'; c.fillRect(-39, -9, 78, 7);
-    cx(c, -25, -7, 50, 18, 9); pinta(c, '#2d2a32');
-    for (const x of [-15, 15]) { bola(c, x, 2, 7); pinta(c, '#ffffff'); bola(c, x, 2, 3); pinta(c, '#2d2a32'); }
-    c.beginPath(); for (const [x, y] of [[-24, 32], [-18, 20], [18, 20], [24, 32]]) c.lineTo(x, y); c.closePath(); pinta(c, '#57525f');
-  },
-  controle(c) {
-    cx(c, -48, -24, 96, 48, 22); pinta(c, '#7a5cff');
-    c.fillStyle = '#1f1836'; c.fillRect(-37, -5, 26, 10); c.fillRect(-29, -13, 10, 26);
-    bola(c, 18, 6, 7); pinta(c, '#ffd23f'); bola(c, 34, -6, 7); pinta(c, '#ff5c8a');
-  },
-  caveira(c) {
-    bola(c, 0, -8, 38); pinta(c, '#fbfaf5'); cx(c, -22, 14, 44, 28, 7); pinta(c, '#fbfaf5');
-    for (const x of [-15, 15]) { bola(c, x, -6, 11); pinta(c, '#1a1a1a'); }
-    c.beginPath(); c.moveTo(0, 6); c.lineTo(-6, 16); c.lineTo(6, 16); c.closePath(); pinta(c, '#1a1a1a');
-    c.fillStyle = '#1a1a1a'; for (const x of [-10, 0, 10]) c.fillRect(x - 1.5, 26, 3, 16);
-  },
-  flor(c) {
-    for (let i = 0; i < 6; i++) { const a = (i * TAU) / 6; bola(c, Math.cos(a) * 26, Math.sin(a) * 26, 19); pinta(c, '#ff8fc0'); }
-    bola(c, 0, 0, 17); pinta(c, '#ffd23f');
-  },
-  cursor(c) {
-    c.beginPath(); for (const [x, y] of [[-24, -46], [-24, 30], [-7, 14], [5, 42], [19, 36], [7, 9], [30, 9]]) c.lineTo(x, y);
-    c.closePath(); pinta(c, '#ffffff'); c.strokeStyle = '#14181f'; c.lineWidth = 6; c.lineJoin = 'round'; c.stroke();
-  },
-};
+// ---------- adesivos ----------
 const GIRO = { 'topo-esq': -0.2, topo: 0.08, 'topo-dir': 0.2, 'meio-esq': 0.15, meio: -0.1, 'meio-dir': -0.15, 'base-esq': 0.18, base: -0.06, 'base-dir': -0.2 };
 
-export function desenharAdesivo(c, { id, pos }, L, A, criarCanvas, escala = 1) {
+/** A arte e a silhueta branca que fica em volta, como em um adesivo recortado. */
+export function recortar(id, criarCanvas) {
   const T = 128;
   const arte = criarCanvas(T, T);
   const a = arte.getContext('2d');
   a.translate(T / 2, T / 2);
-  DESENHOS[id](a);
-  // Contorno branco de adesivo recortado: a silhueta carimbada em volta.
+  ARTES[id](a);
   const contorno = criarCanvas(T, T);
   const k = contorno.getContext('2d');
-  for (let i = 0; i < 16; i++) k.drawImage(arte, Math.cos((i * TAU) / 16) * 6, Math.sin((i * TAU) / 16) * 6);
+  for (let i = 0; i < 16; i++) k.drawImage(arte, Math.cos((i * Math.PI) / 8) * 6, Math.sin((i * Math.PI) / 8) * 6);
   k.globalCompositeOperation = 'source-in';
   k.fillStyle = '#ffffff';
   k.fillRect(0, 0, T, T);
+  return { arte, contorno, T };
+}
 
+export function desenharAdesivo(c, { id, pos }, L, A, criarCanvas, escala = 1) {
+  const { arte, contorno, T } = recortar(id, criarCanvas);
   const [v, h] = pos === 'topo' || pos === 'base' || pos === 'meio' ? [pos, 'centro'] : pos.split('-');
   c.save();
   const b = 60 * escala;

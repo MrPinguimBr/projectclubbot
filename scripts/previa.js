@@ -27,6 +27,16 @@ const cena = createCanvas(640, 400);
   x.fillStyle = '#25305c'; x.fillRect(0, 290, 640, 110);
 }
 const piclog = cena.toBuffer('image/png');
+/** Banner de exemplo. */
+const faixa = createCanvas(1000, 400);
+{
+  const x = faixa.getContext('2d');
+  x.fillStyle = '#17324d'; x.fillRect(0, 0, 1000, 400);
+  ['#e23d80', '#ff7a3d', '#ffd23f', '#19c2c9'].forEach((cor, i) => {
+    x.strokeStyle = cor; x.lineWidth = 34; x.beginPath(); x.arc(760, 430, 380 - i * 48, 0, 7); x.stroke();
+  });
+}
+const banner = faixa.toBuffer('image/png');
 const cheio = process.argv.includes('--cheio');
 const longo = (n) => 'Ação, coração e um pão de queijo às três da manhã 🐧🔥. '.repeat(20).slice(0, n);
 mkdirSync('previas', { recursive: true });
@@ -44,7 +54,7 @@ for (const tema of Object.keys(TEMAS)) {
   }, tema);
   const nomes = ['Bia', 'Caio', 'Duda', 'Enzo 🎮', 'Fernanda Lima', 'Gui', 'Hel', 'Ivo'];
   const png = await desenharPerfil({
-    piclog, contagem: { recados: 42, depoimentos: 7 }, clube: { nome: cheio ? 'W'.repeat(32) : 'Clube do Vinil', foto: null, etiqueta },
+banner, conquistas: ['caranova', 'turma', 'bemfalado', 'albumcheio'], piclog, contagem: { recados: 42, depoimentos: 7 }, clube: { nome: cheio ? 'W'.repeat(32) : 'Clube do Vinil', foto: null, etiqueta },
     perfil, foto: null, fundo: null, avatar: null, visitas: 128,
     top8: nomes.map((nome) => ({ nome: cheio ? nome.repeat(4) : nome, avatar: null })),
     depoimento: { autor: 'Duda', texto: cheio ? longo(500) : 'Conheço faz anos e ainda não sei como essa pessoa dorme. Gente boa demais.' },

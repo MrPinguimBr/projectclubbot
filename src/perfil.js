@@ -1,6 +1,6 @@
 import { ErroUsuario } from './erros.js';
 import {
-  ADESIVOS, BLOCOS, BORDAS, FONTES, FORMATOS, MAX_ADESIVOS, MOLDURAS, PADROES, POSICOES, TEMAS, TITULOS,
+  BLOCOS, FIGURINHAS, BORDAS, FONTES, FORMATOS, MAX_ADESIVOS, MOLDURAS, PADROES, POSICOES, TEMAS, TITULOS,
 } from './render/catalogo.js';
 
 export const LIMITES = {
@@ -80,13 +80,13 @@ export function normalizar(p = {}) {
   }
   for (const id of Object.keys(BLOCOS)) {
     if (!blocos.some((b) => b.id === id)) {
-      blocos.push({ id, coluna: ['top8', 'depoimento', 'clubes'].includes(id) ? 2 : 1, visivel: true });
+      blocos.push({ id, coluna: ['conquistas', 'top8', 'depoimento', 'clubes'].includes(id) ? 2 : 1, visivel: true });
     }
   }
 
   const adesivos = [];
   for (const a of Array.isArray(p.adesivos) ? p.adesivos : base.adesivos) {
-    const valido = Object.hasOwn(ADESIVOS, a?.id ?? '') && Object.hasOwn(POSICOES, a?.pos ?? '');
+    const valido = Object.hasOwn(FIGURINHAS, a?.id ?? '') && Object.hasOwn(POSICOES, a?.pos ?? '');
     if (valido && adesivos.length < MAX_ADESIVOS && !adesivos.some((x) => x.pos === a.pos)) {
       adesivos.push({ id: a.id, pos: a.pos });
     }
@@ -124,6 +124,7 @@ export function normalizar(p = {}) {
     fonteTexto: um(p.fonteTexto, FONTES, base.fonteTexto),
     moldura: um(p.moldura, MOLDURAS, base.moldura),
     foto: typeof p.foto === 'string' ? p.foto : null,
+    banner: ['discord', 'nenhum'].includes(p.banner?.tipo) ? { tipo: p.banner.tipo } : typeof p.banner?.imagem === 'string' ? { tipo: 'imagem', imagem: p.banner.imagem } : { tipo: 'discord' },
     piclog: typeof p.piclog === 'string' ? p.piclog : null,
     legenda: limparTexto(p.legenda, LIMITES.legenda),
     blocos,

@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
+import { loadImage } from '@napi-rs/canvas';
 import { baixarDoDiscord } from '../imagens/index.js';
+import { desenharAlbum, desenharConquistas, desenharPacote } from '../render/colecao.js';
 import { desenharPerfil } from '../render/index.js';
 
 /** Guarda os últimos N itens usados. */
@@ -37,12 +39,12 @@ export function criarGaleria(servicos, { buscar = fetch, desenhar = desenharPerf
     }
   }
 
-  async function avatar(url) {
+  async function avatar(url, limite = 2 * 1024 * 1024) {
     if (!url) return null;
     const guardado = avatares.get(url);
     if (guardado) return guardado;
     try {
-      const bytes = await baixarDoDiscord(url, { limite: 2 * 1024 * 1024, buscar });
+      const bytes = await baixarDoDiscord(url, { limite, buscar });
       avatares.set(url, bytes);
       return bytes;
     } catch {
@@ -50,20 +52,30 @@ export function criarGaleria(servicos, { buscar = fetch, desenhar = desenharPerf
     }
   }
 
+  async function visual(id) {
+    const d = await servicos.dadosDoDesenho(id);
+    return { perfil: d.perfil, fundo: d.fundo && (await loadImage(d.fundo).catch(() => null)) };
+  }
+
   return {
     async desenhar(id, opcoes) {
       return comVaga(async () => {
         const d = await servicos.dadosDoDesenho(id, opcoes);
+        const banner = d.banner ?? (await avatar(d.bannerUrl, 6 * 1024 * 1024));
         const [proprio, ...amigos] = await Promise.all([avatar(d.foto ? null : d.avatarUrl), ...d.top8.map((a) => avatar(a.avatarUrl))]);
         const chave = createHash('sha256').update(JSON.stringify([
-          d.perfil, d.avatarUrl, d.top8, d.depoimento, d.visitas, d.clube && [d.clube.id, d.clube.versao, d.clube.nome], d.contagem, Boolean(d.piclog), Boolean(d.foto), Boolean(d.fundo), Boolean(proprio), amigos.map(Boolean),
+          d.perfil, d.avatarUrl, d.top8, d.depoimento, d.visitas, d.clube && [d.clube.id, d.clube.versao, d.clube.nome], d.contagem, d.conquistas, d.bannerUrl, Boolean(banner), Boolean(d.piclog), Boolean(d.foto), Boolean(d.fundo), Boolean(proprio), amigos.map(Boolean),
         ])).digest('hex');
         const guardado = prontos.get(chave);
         if (guardado) return guardado;
-        const png = await desenhar({ ...d, avatar: proprio, top8: d.top8.map((a, i) => ({ nome: a.nome, avatar: amigos[i] })) });
+        const png = await desenhar({ ...d, banner, avatar: proprio, top8: d.top8.map((a, i) => ({ nome: a.nome, avatar: amigos[i] })) });
         prontos.set(chave, png);
         return png;
       });
     },
+    // Usam as cores e o fundo do perfil publicado da pessoa.
+    album: (id, serie, quantidades) => comVaga(async () => desenharAlbum({ ...(await visual(id)), serie, quantidades })),
+    pacote: (id, figurinhas) => comVaga(async () => desenharPacote({ ...(await visual(id)), figurinhas })),
+    conquistas: (id, ganhas) => comVaga(async () => desenharConquistas({ ...(await visual(id)), ganhas })),
   };
 }

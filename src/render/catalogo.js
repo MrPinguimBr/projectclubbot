@@ -35,6 +35,45 @@ export const ADESIVOS = {
   cassete: 'Fita cassete', controle: 'Controle', caveira: 'Caveira', flor: 'Flor', cursor: 'Cursor',
 };
 
+/** Raridades: `peso` é a chance em 100 de cada figurinha sorteada. */
+export const RARIDADES = {
+  comum: { nome: 'Comum', peso: 70, cor: '#8fa3b5' },
+  rara: { nome: 'Rara', peso: 25, cor: '#2f8fd8' },
+  lendaria: { nome: 'Lendária', peso: 5, cor: '#e0a100' },
+};
+
+const f = (id, nome, raridade = 'comum') => ({ id, nome, raridade });
+export const SERIES = {
+  quarto: { nome: 'Quarto dos anos 2000', itens: [f('disquete', 'Disquete'), f('cassete', 'Fita cassete'), f('cursor', 'Cursor'), f('celular', 'Celular tijolão'), f('tv', 'TV de tubo'), f('cd', 'CD', 'rara'), f('controle', 'Controle', 'rara'), f('modem', 'Modem', 'lendaria')] },
+  underground: { nome: 'Underground', itens: [f('raio', 'Raio'), f('boton', 'Bóton'), f('fone', 'Fone'), f('spray', 'Spray'), f('skate', 'Skate'), f('caveira', 'Caveira', 'rara'), f('vinil', 'Vinil', 'rara'), f('guitarra', 'Guitarra', 'lendaria')] },
+  achados: { nome: 'Achados da madrugada', itens: [f('estrela', 'Estrela'), f('coracao', 'Coração'), f('flor', 'Flor'), f('dado', 'Dado'), f('cogumelo', 'Cogumelo'), f('lua', 'Lua', 'rara'), f('gato', 'Gato', 'rara'), f('fantasma', 'Fantasma', 'lendaria')] },
+};
+export const FIGURINHAS = Object.fromEntries(Object.entries(SERIES).flatMap(([serie, s]) => s.itens.map((i) => [i.id, { ...i, serie }])));
+
+/**
+ * `ganhou` recebe os números da pessoa (ver numerosDe em src/servicos/colecao.js).
+ * Uma conquista ganha nunca é perdida. Não mude os códigos: eles ficam no banco.
+ */
+export const CONQUISTAS = {
+  caranova: { nome: 'Cara nova', como: 'Publique o seu perfil', metal: 'bronze', arte: 'estrela', ganhou: (n) => n.publicou },
+  retratista: { nome: 'Retratista', como: 'Coloque uma imagem no Piclog', metal: 'bronze', arte: 'camera', ganhou: (n) => n.piclog },
+  clubista: { nome: 'Clubista', como: 'Entre em um clube', metal: 'bronze', arte: 'boton', ganhou: (n) => n.clube },
+  falante: { nome: 'Falante', como: 'Deixe 10 recados', metal: 'bronze', arte: 'celular', ganhou: (n) => n.recadosFeitos >= 10 },
+  tagarela: { nome: 'Tagarela', como: 'Deixe 100 recados', metal: 'ouro', arte: 'modem', ganhou: (n) => n.recadosFeitos >= 100 },
+  popular: { nome: 'Popular', como: 'Receba 25 recados', metal: 'prata', arte: 'fone', ganhou: (n) => n.recadosRecebidos >= 25 },
+  turma: { nome: 'Turma completa', como: 'Tenha 8 amigos no perfil', metal: 'prata', arte: 'controle', ganhou: (n) => n.amigos >= 8 },
+  querido: { nome: 'Querido', como: 'Esteja nos amigos de 5 pessoas', metal: 'ouro', arte: 'coracao', ganhou: (n) => n.amigoDe >= 5 },
+  poeta: { nome: 'Poeta', como: 'Tenha 3 depoimentos seus aceitos', metal: 'prata', arte: 'cassete', ganhou: (n) => n.depoimentosFeitos >= 3 },
+  bemfalado: { nome: 'Bem falado', como: 'Aceite 5 depoimentos', metal: 'ouro', arte: 'flor', ganhou: (n) => n.depoimentosRecebidos >= 5 },
+  vitrine: { nome: 'Na vitrine', como: 'Chegue a 50 visitas', metal: 'prata', arte: 'tv', ganhou: (n) => n.visitas >= 50 },
+  famoso: { nome: 'Famoso', como: 'Chegue a 500 visitas', metal: 'ouro', arte: 'raio', ganhou: (n) => n.visitas >= 500 },
+  veterano: { nome: 'Veterano', como: 'Esteja há 1 ano no servidor', metal: 'ouro', arte: 'lua', ganhou: (n) => n.diasNoServidor >= 365 },
+  colecionador: { nome: 'Colecionador', como: 'Junte 8 figurinhas diferentes', metal: 'prata', arte: 'disquete', ganhou: (n) => n.figurinhas >= 8 },
+  sortudo: { nome: 'Sortudo', como: 'Tire uma figurinha lendária', metal: 'prata', arte: 'dado', ganhou: (n) => n.lendarias >= 1 },
+  albumcheio: { nome: 'Álbum cheio', como: 'Complete as 24 figurinhas', metal: 'ouro', arte: 'trofeu', ganhou: (n) => n.figurinhas >= 24 },
+};
+export const MAX_DESTAQUES = 4;
+
 export const POSICOES = {
   'topo-esq': 'Topo, esquerda', topo: 'Topo, centro', 'topo-dir': 'Topo, direita',
   'meio-esq': 'Meio, esquerda', meio: 'Meio, centro', 'meio-dir': 'Meio, direita',
@@ -43,7 +82,7 @@ export const POSICOES = {
 export const MAX_ADESIVOS = 6;
 
 export const BLOCOS = {
-  sobre: 'Sobre mim', piclog: 'Piclog', top8: 'Top 8', ouvindo: 'Ouvindo', jogando: 'Jogando',
+  sobre: 'Sobre mim', piclog: 'Piclog', conquistas: 'Conquistas', top8: 'Amigos', ouvindo: 'Ouvindo', jogando: 'Jogando',
   depoimento: 'Depoimento', clubes: 'Clube', links: 'Links',
 };
 

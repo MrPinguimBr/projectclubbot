@@ -19,7 +19,7 @@ async function palco(t, extra = {}) {
     config: { guildId: GUILD, staffRoleId: CARGO }, avisarStaff: async (m) => paraStaff.push(conferir(m)), ...extra,
   });
   /** Simula um clique, formulário ou comando e devolve tudo o que o bot respondeu. */
-  async function agir(quem, { id, valores, campos, comando, membro, arquivo, etiqueta, publica = false, sub, opcoes = {}, membros }) {
+  async function agir(quem, { id, valores, campos, comando, membro, arquivo, etiqueta, publica = false, sub, opcoes = {}, membros, banner = null }) {
     const saidas = [];
     const pessoa = (uid) => ({ id: uid, displayName: { [ANA]: 'Ana', [BIA]: 'Bia' }[uid] ?? 'Staff', user: { bot: false }, joinedAt: new Date('2025-01-01'), displayAvatarURL: () => 'https://cdn.discordapp.com/a.png' });
     const i = {
@@ -36,7 +36,8 @@ async function palco(t, extra = {}) {
       showModal: async (m) => { assert.ok(!i.deferred, 'formulário depois de responder falha no Discord'); i.replied = true; saidas.push({ tipo: 'form', ...m.toJSON() }); },
       reply: async (m) => { assert.ok(!i.deferred); i.replied = true; saidas.push({ tipo: 'reply', ...conferir(m) }); },
       editReply: async (m) => { assert.ok(i.deferred); saidas.push({ tipo: 'edit', ...conferir(m) }); },
-      followUp: async (m) => { saidas.push({ tipo: 'extra', ...conferir(m) }); },
+      client: { users: { fetch: async () => ({ bannerURL: () => banner }) } },
+      followUp: async (m) => { assert.ok(saidas.length || i.message, 'aviso antes da tela ocuparia o lugar dela'); saidas.push({ tipo: 'extra', ...conferir(m) }); },
     };
     await tratar(i);
     return saidas;
@@ -54,10 +55,12 @@ function conferir(m) {
   assert.ok(ids.every((x) => x.length <= 100));
   return { ...m, components };
 }
-const ultimo = (s) => s.at(-1);
+/** A última resposta, sem contar o aviso de conquista, que vem à parte. */
+const ehPremio = (r) => r.content?.startsWith('🏅');
+const ultimo = (s) => s.filter((r) => !ehPremio(r)).at(-1);
 
 test('os comandos são válidos e sem nomes repetidos', () => {
-  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 10);
+  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 12);
 });
 
 test('texto de membro não vira link disfarçado nem marcação', () => {
@@ -79,14 +82,14 @@ test('ver perfil conta a visita, e Mais muda para o dono', async (t) => {
 test('todas as abas e formulários do editor abrem', async (t) => {
   const { agir } = await palco(t);
   assert.match(ultimo(await agir(ANA, { comando: 'editar' })).content, /seu perfil agora/);
-  for (const aba of ['tema', 'fundo', 'cores', 'caixas', 'fontes', 'foto', 'piclog', 'textos', 'blocos', 'adesivos']) assert.equal(ultimo(await agir(ANA, { id: 'ed:aba', valores: [aba] })).tipo, 'edit', aba);
-  for (const f of ['frases', 'sobre', 'cores', 'corfundo', 'fundo', 'foto', 'piclog']) assert.equal(ultimo(await agir(ANA, { id: `ed:form:${f}` })).tipo, 'form', f);
+  for (const aba of ['tema', 'fundo', 'cores', 'caixas', 'fontes', 'foto', 'banner', 'piclog', 'textos', 'blocos', 'adesivos']) assert.equal(ultimo(await agir(ANA, { id: 'ed:aba', valores: [aba] })).tipo, 'edit', aba);
+  for (const f of ['frases', 'sobre', 'cores', 'corfundo', 'fundo', 'foto', 'banner', 'piclog']) assert.equal(ultimo(await agir(ANA, { id: `ed:form:${f}` })).tipo, 'form', f);
 });
 
 test('cada controle do editor muda o rascunho certo', async (t) => {
   const { agir, s } = await palco(t);
   const casos = [
-    [{ id: 'ed:tema', valores: ['zine'] }, (p) => p.tema, 'zine'], [{ id: 'ed:formato', valores: ['ficha'] }, (p) => p.formato, 'ficha'], [{ id: 'ed:fundo', valores: ['p-listras'] }, (p) => p.fundo.padrao, 'listras'],
+    [{ id: 'ed:tema', valores: ['zine'] }, (p) => p.tema, 'zine'], [{ id: 'ed:banner:nenhum' }, (p) => p.banner.tipo, 'nenhum'], [{ id: 'ed:formato', valores: ['ficha'] }, (p) => p.formato, 'ficha'], [{ id: 'ed:fundo', valores: ['p-listras'] }, (p) => p.fundo.padrao, 'listras'],
     [{ id: 'ed:fundo', valores: ['cor'] }, (p) => p.fundo.tipo, 'cor'], [{ id: 'ed:paleta', valores: ['uva'] }, (p) => p.cores.caixa, '#2a1546'],
     [{ id: 'ed:opacidade', valores: ['0.6'] }, (p) => p.caixa.opacidade, 0.6], [{ id: 'ed:borda', valores: ['dupla-14'] }, (p) => `${p.caixa.borda}${p.caixa.raio}`, 'dupla14'],
     [{ id: 'ed:titulo', valores: ['barra'] }, (p) => p.caixa.titulo, 'barra'], [{ id: 'ed:fontetitulo', valores: ['arcade'] }, (p) => p.fonteTitulo, 'arcade'],
@@ -242,4 +245,52 @@ test('piclog: enviar, mudar só a legenda e tirar', async (t) => {
   await agir(ANA, { id: 'ed:tirarpiclog' });
   await agir(ANA, { id: 'ed:salvar' });
   assert.equal((await s.dadosDoDesenho(ANA)).piclog, null);
+});
+
+test('banner: usa o do Discord, aceita outro e pode ficar sem', async (t) => {
+  const png = createCanvas(600, 240).toBuffer('image/png');
+  const pedidos = [];
+  const { agir, s } = await palco(t, { buscar: async (u) => { pedidos.push(String(u)); return new Response(png); }, desenhar: async (d) => Buffer.from(d.banner ? 'com' : 'sem') });
+  const ver = async () => ultimo(await agir(BIA, { comando: 'perfil', membro: ANA, banner: 'https://cdn.discordapp.com/banners/1/a.webp' })).files[0].attachment.toString();
+  assert.equal(await ver(), 'com');
+  assert.ok(pedidos.some((u) => u.includes('/banners/')));
+  await agir(ANA, { id: 'ed:banner:nenhum' });
+  await agir(ANA, { id: 'ed:salvar' });
+  assert.equal(await ver(), 'sem');
+  await agir(ANA, { id: 'ed:enviarbanner', arquivo: { size: png.length, url: 'https://cdn.discordapp.com/x.png' } });
+  await agir(ANA, { id: 'ed:salvar' });
+  const d = await s.dadosDoDesenho(ANA);
+  assert.deepEqual([d.perfil.banner.tipo, Boolean(d.banner), d.bannerUrl], ['imagem', true, null]);
+});
+
+test('conquista nova avisa uma vez, dá pacote e pode ser destacada', async (t) => {
+  const { agir, s } = await palco(t);
+  await agir(ANA, { id: 'ed:tema', valores: ['zine'] });
+  const r = await agir(ANA, { id: 'ed:salvar' });
+  assert.equal(r.filter(ehPremio).length, 1);
+  assert.match(r.find(ehPremio).content, /Cara nova/);
+  assert.equal((await agir(ANA, { comando: 'conquistas' })).filter(ehPremio).length, 0);
+  await agir(ANA, { id: 'con:destacar', valores: ['caranova'] });
+  assert.deepEqual((await s.dadosDoDesenho(ANA)).conquistas, ['caranova']);
+  assert.equal(ultimo(await agir(ANA, { id: 'con:destacar', valores: ['albumcheio'] })).tipo, 'extra');
+  const dela = ultimo(await agir(BIA, { id: `con:ver:${ANA}`, publica: true }));
+  assert.deepEqual([dela.components.length, /Faltam/.test(dela.content)], [0, false]);
+});
+
+test('álbum: abre pacote, mostra o dos outros e libera o adesivo', async (t) => {
+  const { agir, s, bd } = await palco(t);
+  const meu = ultimo(await agir(ANA, { comando: 'album' }));
+  assert.match(meu.content, /0 de 24/);
+  assert.equal(ultimo(await agir(ANA, { id: 'ed:adesivo:meio', valores: ['gato'] })).content, 'Você ainda não tem essa figurinha.');
+  assert.match(ultimo(await agir(ANA, { id: 'alb:abrir' })).content, /Você tirou/);
+  await bd.q("insert into figurinhas values ($1, 'gato', 1, now()) on conflict do nothing", [ANA]);
+  const aba = ultimo(await agir(ANA, { id: 'ed:aba', valores: ['adesivos'] }));
+  assert.ok(aba.components[2].components[0].options.some((o) => o.value === 'gato'));
+  await agir(ANA, { id: 'ed:adesivo:meio', valores: ['gato'] });
+  assert.equal((await s.rascunho(ANA)).perfil.adesivos.find((a) => a.pos === 'meio').id, 'gato');
+  const outro = ultimo(await agir(BIA, { id: `alb:ver:${ANA}:achados`, publica: true }));
+  assert.equal(outro.components.length, 1, 'quem visita não abre pacotes');
+  assert.equal(ultimo(await agir(BIA, { id: `alb:ver:${ANA}:constructor` })).tipo, 'extra');
+  await bd.q("insert into figurinhas select $1, x, 9, now() from unnest($2::text[]) x on conflict (membro, id) do update set quantidade = 9", [ANA, ['disquete', 'cassete', 'cursor', 'celular', 'tv', 'cd', 'controle', 'modem', 'raio', 'boton', 'fone', 'spray', 'skate', 'caveira', 'vinil', 'guitarra', 'estrela', 'coracao', 'flor', 'dado', 'cogumelo', 'lua', 'gato', 'fantasma']]);
+  assert.equal(ultimo(await agir(ANA, { id: 'ed:aba', valores: ['adesivos'] })).components[2].components[0].options.length, 25, 'cabe no limite do Discord com o álbum cheio');
 });
