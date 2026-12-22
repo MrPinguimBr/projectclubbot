@@ -6,7 +6,7 @@ import { aplicarTema, avisoDeLeitura, lerCor, lerLinks, limparTexto, moverBloco,
 import { ADESIVOS, FONTES, MOLDURAS, PADROES, POSICOES, TEMAS } from '../src/render/catalogo.js';
 import { desenharPerfil } from '../src/render/index.js';
 
-const vazio = { foto: null, fundo: null, avatar: null, top8: [], depoimento: null, clubes: [], visitas: 0 };
+const vazio = { foto: null, fundo: null, avatar: null, top8: [], depoimento: null, clube: null, visitas: 0 };
 
 test('normalizar aceita lixo e devolve um perfil válido', () => {
   for (const lixo of [undefined, {}, { tema: '__proto__', cores: 'x', blocos: 'y', adesivos: [null, { id: 'constructor', pos: 'topo' }], caixa: { opacidade: NaN }, links: [null] }]) {
@@ -60,7 +60,7 @@ test('desenha todas as opções, sempre dentro de 1600 px', async () => {
       // O pior caso: quase tudo em uma coluna estreita só.
       blocos: ['sobre', 'top8', 'depoimento', 'clubes', 'jogando', 'links', 'ouvindo'].map((id) => ({ id, coluna: id === 'ouvindo' ? 2 : 1 })),
     });
-    const png = await desenharPerfil({ ...vazio, perfil, visitas: 1234567, clubes: Array(7).fill({ nome: texto(32), foto: null }), top8: Array(8).fill({ nome: texto(32), avatar: null }), depoimento: { autor: texto(32), texto: texto(500) } });
+    const png = await desenharPerfil({ ...vazio, perfil, visitas: 1234567, clube: { nome: texto(32), foto: null }, top8: Array(8).fill({ nome: texto(32), avatar: null }), depoimento: { autor: texto(32), texto: texto(500) } });
     const img = await loadImage(png);
     assert.equal(img.width, 1000);
     assert.ok(img.height < 1600, `${fontes[i]}: ${img.height}, o conteúdo não pode ser cortado embaixo`);

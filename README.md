@@ -47,7 +47,7 @@ O banco fica na pasta `dados/`. Não precisa instalar PostgreSQL.
 | `/editar` | Abre o editor, com prévia |
 | `/recado`, `/depoimento` | Escreve para alguém |
 | `/top8` | Escolhe os amigos em destaque |
-| `/clubes` | Mostra os clubes, entra e sai. O dono do servidor também cria, edita e apaga |
+| `/clubes` | Mostra os clubes, entra, troca e sai. O dono do servidor também cria, edita e apaga |
 | `/avisos` | Recados novos e depoimentos para aceitar |
 | `/privacidade` | Visitantes, bloqueios, baixar ou apagar os dados |
 | `/mod` | Suspender, liberar, palavras proibidas e registro da staff |

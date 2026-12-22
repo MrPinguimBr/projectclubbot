@@ -26,7 +26,7 @@ for (const id of Object.keys(TEMAS)) {
   const png = await desenharPerfil({
     perfil: normalizar(aplicarTema({ ...base, status: 'online até o modem cair', humor: 'nostálgico 📼', sobre: 'Coleciono consoles esquecidos e aceito indicação de banda que ninguém conhece.', ouvindo: 'uma demo gravada em garagem', jogando: 'um RPG de 1998' }, id)),
     foto: null, fundo: null, avatar: null, visitas: 128, top8: ['Bia', 'Caio', 'Duda', 'Enzo', 'Fê', 'Gui', 'Hel', 'Ivo'].map((nome) => ({ nome, avatar: null })),
-    clubes: ['Clube do Vinil', 'Zine Clube'].map((nome) => ({ nome, foto: null })),
+    clube: { nome: 'Clube do Vinil', foto: null },
     depoimento: { autor: 'Duda', texto: 'Gente boa demais.' },
   });
   const img = await loadImage(png);
@@ -65,7 +65,7 @@ const DETALHE = {
   recado: `Até ${LIMITES.recado} caracteres, público. Um por minuto no mesmo perfil e 5 a cada 10 minutos.`,
   depoimento: `Até ${LIMITES.depoimento} caracteres. Só aparece se a pessoa aceitar.`,
   top8: 'Escolha até 8 pessoas e suba cada uma de posição.',
-  clubes: 'Entre e saia quando quiser. O perfil mostra até 4. Só o dono do servidor cria, edita e apaga clubes.',
+  clubes: 'Cada pessoa participa de um clube só, e entrar em outro troca. Só o dono do servidor cria, edita e apaga clubes.',
   avisos: 'Recados novos, entradas no Top 8 e depoimentos para aceitar ou recusar.',
   privacidade: 'Liga visitantes recentes e resumo por mensagem, desbloqueia pessoas, baixa ou apaga os seus dados.',
   'Ver perfil': 'Clique com o botão direito em alguém e abra Apps.',
@@ -85,10 +85,10 @@ const galeria = (tipo, itens, extra = '') => `<ul class="grade ${extra}">${Objec
 const conta = (o) => Object.keys(o).length;
 const secao = (id, titulo, texto, corpo) => `<section id=${id}><h2>${titulo}</h2>${texto ? `<p class=nota>${texto}</p>` : ''}${corpo}</section>`;
 const BOTOES = [
-  ['No perfil', 'Recados, Depoimentos, Clubes, Ver em texto, Mais'],
+  ['No perfil', 'Recados, Depoimentos, Clube, Ver em texto, Mais'],
   ['Em Mais, no perfil dos outros', 'Escrever recado, Escrever depoimento, Bloquear, Denunciar'],
   ['Em Mais, no seu perfil', 'Editar perfil, Top 8, Avisos, Privacidade'],
-  ['Dentro de um clube', 'Entrar ou Sair, Ver todos. Para o dono do servidor: Editar e Apagar'],
+  ['Dentro de um clube', 'Entrar, Trocar ou Sair, Ver todos. Para o dono do servidor: Editar e Apagar'],
   ['No canal da staff', 'Aprovar ou Remover imagem; Remover, Ignorar ou Suspender em uma denúncia'],
 ];
 const LIM = [

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { exportar, restaurar } from '../src/banco/copia.js';
 import { abrirBanco } from '../src/banco/index.js';
@@ -256,7 +257,7 @@ test('clubes: entrar, sair, aparecer no perfil e apagar', async (t) => {
   await Promise.all([s.entrarNoClube(id, ANA), s.entrarNoClube(id, ANA), s.entrarNoClube(id, BIA)]);
   const c = await s.lerClube(id, ANA);
   assert.deepEqual([c.nome, c.pessoas.length, c.dentro], ['Clube do Vinil', 2, true]);
-  assert.deepEqual((await s.dadosDoDesenho(ANA)).clubes.map((x) => x.nome), ['Clube do Vinil']);
+  assert.deepEqual((await s.dadosDoDesenho(ANA)).clube.nome, 'Clube do Vinil');
   await s.saiu(BIA);
   assert.equal((await s.listarClubes(CAIO)).itens[0].total, 1);
   await s.editarClube(STAFF, id, 'Vinil');
@@ -264,7 +265,7 @@ test('clubes: entrar, sair, aparecer no perfil e apagar', async (t) => {
   await s.suspender(STAFF, CAIO, 1, 'x');
   await nega(s.entrarNoClube(id, CAIO), /sem poder/);
   await s.sairDoClube(id, ANA);
-  assert.equal((await s.listarClubes(ANA, { de: ANA })).total, 0);
+  assert.equal(await s.clubeDe(ANA), null);
   await s.entrarNoClube(id, ANA);
   const copia = await exportar(bd);
   const novo = await abrirBanco({ memoria: true });
@@ -272,13 +273,35 @@ test('clubes: entrar, sair, aparecer no perfil e apagar', async (t) => {
   await restaurar(novo, copia);
   assert.equal((await novo.q('select 1 from clube_membros')).length, 2);
   await s.apagarClube(STAFF, id);
-  assert.equal((await s.dadosDoDesenho(ANA)).clubes.length, 0);
+  assert.equal((await s.dadosDoDesenho(ANA)).clube, null);
   await nega(s.entrarNoClube(id, ANA), /não existe mais/);
 });
 
 test('lista de clubes tem páginas', async (t) => {
   const { s } = await montar(t);
   for (let i = 10; i < 22; i++) await s.criarClube(STAFF, `Clube ${i}`, Buffer.from([1]));
-  const p2 = await s.listarClubes(ANA, { pagina: '1' });
+  const p2 = await s.listarClubes(ANA, '1');
   assert.deepEqual([p2.itens.map((c) => c.nome), p2.paginas, p2.total], [['Clube 20', 'Clube 21'], 2, 12]);
+});
+
+test('cada pessoa fica em um clube só: entrar em outro troca', async (t) => {
+  const { s, bd } = await montar(t);
+  const [a, b] = [await s.criarClube(STAFF, 'A', Buffer.from([1])), await s.criarClube(STAFF, 'B', Buffer.from([1]))];
+  await s.entrarNoClube(a, ANA);
+  assert.equal((await s.lerClube(b, ANA)).outro, 'A');
+  await s.entrarNoClube(b, ANA);
+  assert.equal((await s.clubeDe(ANA)).nome, 'B');
+  assert.equal((await s.lerClube(a, ANA)).pessoas.length, 0);
+  await Promise.all([s.entrarNoClube(a, BIA), s.entrarNoClube(b, BIA)]);
+  assert.equal((await bd.q('select 1 from clube_membros where membro = $1', [BIA])).length, 1);
+});
+
+test('a atualização para um clube por pessoa mantém o primeiro', async (t) => {
+  const { bd } = await montar(t);
+  await bd.tx(async (q) => {
+    await q.exec("drop index clube_membros_membro; create index clube_membros_membro on clube_membros (membro); insert into clubes (nome, foto, criado_em) values ('A', 'x', now()), ('B', 'x', now()), ('C', 'x', now())");
+    await q(`insert into clube_membros values (2, '${ANA}', '2026-01-02'), (1, '${ANA}', '2026-01-03'), (3, '${ANA}', '2026-01-02'), (1, '${BIA}', '2026-01-01')`);
+    await q.exec(readFileSync(new URL('../src/banco/migracoes/003_um_clube_por_pessoa.sql', import.meta.url), 'utf8'));
+  });
+  assert.deepEqual((await bd.q('select clube from clube_membros order by membro')).map((l) => l.clube), [2, 1]);
 });

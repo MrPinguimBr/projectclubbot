@@ -60,7 +60,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
     await i.editReply(t.telaLista(tipo, dono, (await s.perfil(dono)).nome, dados));
   }
 
-  const clubes = async (i, pagina = 0) => i.editReply(t.telaClubes(await s.listarClubes(i.user.id, { pagina }), { podeCriar: cuidaDosClubes(i) }));
+  const clubes = async (i, pagina = 0) => i.editReply(t.telaClubes(await s.listarClubes(i.user.id, pagina), { podeCriar: cuidaDosClubes(i) }));
   const clube = async (i, id, nota) => i.editReply(t.telaClube(await s.lerClube(id, i.user.id), { podeEditar: cuidaDosClubes(i), nota }));
   const avisos = async (i) => i.editReply(t.telaAvisos(await s.listarAvisos(i.user.id), await s.proximoPendente(i.user.id)));
   const top8 = async (i) => i.editReply(t.telaTop8(await s.listarTop8(i.user.id)));
@@ -242,14 +242,16 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
     },
     clu: {
       todos: async (i, pagina) => { await preparar(i); await clubes(i, pagina); },
-      async de(i, dono, pagina) {
+      async de(i, dono) {
         await preparar(i);
-        const lista = await s.listarClubes(eu(i), { de: dono, pagina });
-        await i.editReply(t.telaClubes(lista, { de: dono, nome: (await s.perfil(dono)).nome }));
+        const { nome } = await s.perfil(dono);
+        const c = await s.clubeDe(dono);
+        if (c) await clube(i, c.id);
+        else await i.editReply(t.telaSemClube(nome));
       },
       abrir: async (i) => { await i.deferUpdate(); await clube(i, i.values[0]); },
       ver: async (i, id) => { await i.deferUpdate(); await clube(i, id); },
-      entrar: async (i, id) => { await i.deferUpdate(); await s.entrarNoClube(id, eu(i)); await clube(i, id, 'Você entrou! O clube já aparece no seu perfil.'); },
+      entrar: async (i, id) => { await i.deferUpdate(); await s.entrarNoClube(id, eu(i)); await clube(i, id, 'Este é o seu clube agora. Ele já aparece no seu perfil.'); },
       sair: async (i, id) => { await i.deferUpdate(); await s.sairDoClube(id, eu(i)); await clube(i, id, 'Você saiu do clube.'); },
       novo: async (i) => { exigirClubes(i); await i.showModal(t.formClube()); },
       async criar(i) {

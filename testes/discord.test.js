@@ -214,8 +214,9 @@ test('clubes: só o dono cria, edita e apaga; todo mundo entra', async (t) => {
   const aberto = ultimo(await agir(ANA, { id: 'clu:abrir', valores: [String(id)] }));
   assert.deepEqual([aberto.files.length, rotulos(aberto)], [1, ['Entrar no clube', 'Ver todos']]);
   assert.ok(rotulos(ultimo(await agir(ANA, { id: `clu:entrar:${id}` }))).includes('Sair do clube'));
-  assert.match(ultimo(await agir(BIA, { id: `clu:de:${ANA}:0`, publica: true })).content, /Clubes de Ana[\s\S]*Vinil[\s\S]*1 pessoa/);
-  assert.match(ultimo(await agir(BIA, { id: `per:texto:${ANA}`, publica: true })).content, /Clubes:\*\* Vinil/);
+  assert.match(ultimo(await agir(BIA, { id: `clu:de:${ANA}`, publica: true })).content, /Vinil\*\* · 1 participando[\s\S]*Ana/);
+  assert.match(ultimo(await agir(ANA, { id: `clu:de:${BIA}`, publica: true })).content, /Bia\*\* ainda não/);
+  assert.match(ultimo(await agir(BIA, { id: `per:texto:${ANA}`, publica: true })).content, /Clube:\*\* Vinil/);
   assert.equal(ultimo(await agir(STAFF, { id: `clu:editar:${id}` })).tipo, 'form');
   assert.match(ultimo(await agir(STAFF, { id: `clu:salvar:${id}`, campos: { nome: 'Vinil 2' } })).content, /atualizado/);
   assert.match(ultimo(await agir(STAFF, { id: `clu:apagar:${id}` })).content, /perfil de 1 pessoa\b/);

@@ -56,7 +56,7 @@ export function criarGaleria(servicos, { buscar = fetch, desenhar = desenharPerf
         const d = await servicos.dadosDoDesenho(id, opcoes);
         const [proprio, ...amigos] = await Promise.all([avatar(d.foto ? null : d.avatarUrl), ...d.top8.map((a) => avatar(a.avatarUrl))]);
         const chave = createHash('sha256').update(JSON.stringify([
-          d.perfil, d.avatarUrl, d.top8, d.depoimento, d.visitas, d.clubes.map((c) => [c.id, c.versao, c.nome]), Boolean(d.foto), Boolean(d.fundo), Boolean(proprio), amigos.map(Boolean),
+          d.perfil, d.avatarUrl, d.top8, d.depoimento, d.visitas, d.clube && [d.clube.id, d.clube.versao, d.clube.nome], Boolean(d.foto), Boolean(d.fundo), Boolean(proprio), amigos.map(Boolean),
         ])).digest('hex');
         const guardado = prontos.get(chave);
         if (guardado) return guardado;

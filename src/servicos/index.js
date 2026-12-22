@@ -195,7 +195,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
       fundo: p.fundo.tipo === 'imagem' ? await lerImagem(id, p.fundo.imagem, { comPendentes: editando }) : null,
       top8: amigos.map((a) => ({ nome: a.nome, avatarUrl: a.avatar_url })),
       depoimento: dep,
-      clubes: await clubesDe(id),
+      clube: await clubeDe(id),
       visitas: m.visitas_total,
     };
   }
@@ -327,23 +327,18 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
 
   // ---------- clubes ----------
   const CLUBES_POR_PAGINA = 10;
-  const clubesDe = (id) => bd.q(
-    `select c.id, c.nome, c.foto, c.versao from clubes c join clube_membros m on m.clube = c.id
-     where m.membro = $1 order by m.entrou_em, c.id`, [id]);
+  const clubeDe = (id) => um(bd.q,
+    'select c.id, c.nome, c.foto, c.versao from clubes c join clube_membros m on m.clube = c.id where m.membro = $1', [id]);
 
-  /** Todos os clubes, ou só os de uma pessoa. Marca em quais `quem` está. */
-  async function listarClubes(quem, { de = null, pagina: pag = 0 } = {}) {
-    if (de) await membro(de);
-    const { n } = await um(bd.q, `select count(*)::int as n from clubes c
-      where $1::text is null or exists (select 1 from clube_membros x where x.clube = c.id and x.membro = $1)`, [de]);
+  async function listarClubes(quem, pag = 0) {
+    const { n } = await um(bd.q, 'select count(*)::int as n from clubes');
     const paginas = Math.max(1, Math.ceil(n / CLUBES_POR_PAGINA));
     const atual = Math.min(Math.max(0, Number(pag) || 0), paginas - 1);
     const itens = await bd.q(
       `select c.id, c.nome,
          (select count(*)::int from clube_membros x join membros m on m.id = x.membro where x.clube = c.id and m.saiu_em is null) as total,
-         exists (select 1 from clube_membros x where x.clube = c.id and x.membro = $2) as dentro
-       from clubes c where $1::text is null or exists (select 1 from clube_membros x where x.clube = c.id and x.membro = $1)
-       order by lower(c.nome) limit ${CLUBES_POR_PAGINA} offset $3`, [de, quem, atual * CLUBES_POR_PAGINA]);
+         exists (select 1 from clube_membros x where x.clube = c.id and x.membro = $1) as dentro
+       from clubes c order by lower(c.nome) limit ${CLUBES_POR_PAGINA} offset $2`, [quem, atual * CLUBES_POR_PAGINA]);
     return { itens, pagina: atual, paginas, total: n };
   }
 
@@ -352,13 +347,16 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
     if (!c) throw new ErroUsuario('Esse clube não existe mais.');
     const pessoas = await bd.q(`select m.id, m.nome from clube_membros x join membros m on m.id = x.membro
       where x.clube = $1 and m.saiu_em is null order by x.entrou_em, m.id`, [c.id]);
-    return { ...c, foto: Buffer.from(c.foto), pessoas, dentro: pessoas.some((p) => p.id === quem) };
+    const dentro = pessoas.some((p) => p.id === quem);
+    return { ...c, foto: Buffer.from(c.foto), pessoas, dentro, outro: quem && !dentro ? ((await clubeDe(quem))?.nome ?? null) : null };
   }
 
+  /** Cada pessoa tem um clube só: entrar em outro troca. */
   async function entrarNoClube(id, quem) {
     await exigirAtivo(quem);
     await lerClube(id);
-    await bd.q('insert into clube_membros (clube, membro, entrou_em) select id, $2, $3 from clubes where id = $1 on conflict do nothing', [Number(id), quem, agora()]);
+    await bd.q(`insert into clube_membros (clube, membro, entrou_em) select id, $2, $3 from clubes where id = $1
+      on conflict (membro) do update set clube = excluded.clube, entrou_em = excluded.entrou_em where clube_membros.clube <> excluded.clube`, [Number(id), quem, agora()]);
   }
   const sairDoClube = (id, quem) => bd.q('delete from clube_membros where clube = $1 and membro = $2', [Number(id) || 0, quem]);
 
@@ -449,7 +447,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
       depoimentosRecebidos: await t('select d.autor, m.nome as autor_nome, d.texto, d.aceito, d.criado_em from depoimentos d join membros m on m.id = d.autor where d.dono = $1'),
       depoimentosEscritos: await t('select dono, texto, aceito, criado_em from depoimentos where autor = $1'),
       top8: await t('select amigo, posicao from top8 where dono = $1 order by posicao'),
-      clubes: await t('select c.nome, m.entrou_em from clube_membros m join clubes c on c.id = m.clube where m.membro = $1'),
+      clube: await t('select c.nome, m.entrou_em from clube_membros m join clubes c on c.id = m.clube where m.membro = $1'),
       visitasFeitas: await t('select dono, dia from visitas where visitante = $1'),
       bloqueados: await t('select bloqueado from bloqueios where dono = $1'),
       avisos: await t('select texto, criado_em from avisos where membro = $1'),
@@ -559,7 +557,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
     garantirMembro, atualizarMembro, saiu, exigirAtivo, perfil, rascunho, editar, publicar, descartar, desfazer, dadosDoDesenho,
     guardarImagem, aprovarImagem, removerImagem, enviarRecado, listarRecados, lerItem, apagarRecado,
     enviarDepoimento, listarDepoimentos, proximoPendente, aceitarDepoimento, apagarDepoimento, destacarDepoimento,
-    listarClubes, lerClube, entrarNoClube, sairDoClube, criarClube, editarClube, apagarClube,
+    listarClubes, clubeDe, lerClube, entrarNoClube, sairDoClube, criarClube, editarClube, apagarClube,
     listarTop8, definirTop8, subirNoTop8, visitar, visitantes, listarAvisos, preferencias, alternar,
     bloquear, desbloquear, listarBloqueados, estaBloqueado, baixarDados, apagarDados,
     denunciar, resolverDenuncia, lerDenuncia, suspender, liberar, palavras, definirPalavras, lerRegistro, faxina, resumosDoDia,
