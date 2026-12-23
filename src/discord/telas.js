@@ -4,7 +4,7 @@ import {
   StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, UserSelectMenuBuilder, escapeMarkdown,
 } from 'discord.js';
 import { LIMITES } from '../perfil.js';
-import { ADESIVOS, BLOCOS, CONQUISTAS, FIGURINHAS, FONTES, MOLDURAS, POSICOES, RARIDADES, SERIES, TEMAS } from '../render/catalogo.js';
+import { ADESIVOS, BLOCOS, CONQUISTAS, FIGURINHAS, FONTES, MOLDURAS, POSICOES, RARIDADES, TEMAS, paginasDoAlbum } from '../render/catalogo.js';
 
 /** Texto de membro mostrado como foi escrito, sem virar link disfarçado nem formatação. */
 export const seguro = (t) => escapeMarkdown(String(t), { maskedLink: true, heading: true, bulletedList: true, numberedList: true })
@@ -204,18 +204,18 @@ export function telaConquistas({ ganhas, destaques }, png, { nome, ehDono }) {
   };
 }
 
-export function telaAlbum(dono, serie, a, png, { nome, ehDono }) {
-  const tem = SERIES[serie].itens.filter((f) => a.quantidades[f.id]);
+export function telaAlbum(dono, pagina, a, png, { nome, ehDono }) {
+  const paginas = paginasDoAlbum(a.quantidades);
   return {
     content: [
-      `**Álbum de ${seguro(nome)}** · ${a.diferentes} de ${Object.keys(FIGURINHAS).length} figurinhas`,
+      `**Álbum de ${seguro(nome)}** · ${a.diferentes} de ${a.total} figurinhas${a.aposentadas ? ` e ${a.aposentadas} fora de circulação` : ''}`,
       ehDono && `Pacotes para abrir: **${a.pacotes}**${a.diario ? ' (um é o grátis de hoje)' : ''} · Repetidas: **${a.repetidas}**`,
       ehDono && 'As figurinhas que você tem também servem de adesivo em /editar.',
     ].filter(Boolean).join('\n'),
-    files: [new AttachmentBuilder(png, { name: 'album.png', description: cortar(`${SERIES[serie].nome}: ${tem.map((f) => f.nome).join(', ') || 'nenhuma ainda'}`, 1000) })],
+    files: [new AttachmentBuilder(png, { name: 'album.png', description: cortar(`${pagina.nome}: ${pagina.itens.filter((f) => a.quantidades[f.id]).map((f) => f.nome).join(', ') || 'nenhuma ainda'}`, 1000) })],
     attachments: [],
     components: [
-      linha(...Object.entries(SERIES).map(([id, s]) => botao(`alb:ver:${dono}:${id}`, s.nome, id === serie ? Primary : undefined, id === serie))),
+      linha(menu(`alb:pagina:${dono}`, 'Ver outra página', paginas.map((x) => [x.chave, x.nome, `${x.tem} de ${x.total}`]), pagina.chave)),
       ...(ehDono ? [linha(botao('alb:abrir', 'Abrir pacote', Success, !a.pacotes), botao('alb:trocar', 'Trocar 5 repetidas por um pacote', undefined, a.repetidas < 5))] : []),
     ],
   };
@@ -236,7 +236,16 @@ export const textoConquistaNova = (ids) => `🏅 **Conquista nova: ${ids.map((id
 // ---------- editor ----------
 export const ABAS = { tema: 'Tema', foto: 'Foto', banner: 'Banner', piclog: 'Piclog', textos: 'Textos', blocos: 'Blocos', adesivos: 'Adesivos' };
 
-export function telaEditor({ perfil: p, mudou, podeDesfazer }, png, { aba = 'tema', sel, nota, figurinhas = [] } = {}) {
+/** O Discord aceita 25 opções por menu: acima disso, a última vira "Ver mais". */
+function listaDeFigurinhas(ids, pagina) {
+  const item = (f) => [f, FIGURINHAS[f].nome];
+  if (ids.length <= 25) return ids.map(item);
+  const paginas = Math.ceil(ids.length / 24);
+  const atual = pagina % paginas;
+  return [...ids.slice(atual * 24, atual * 24 + 24).map(item), [`+${(atual + 1) % paginas}`, 'Ver mais figurinhas', `Página ${atual + 1} de ${paginas}`]];
+}
+
+export function telaEditor({ perfil: p, mudou, podeDesfazer }, png, { aba = 'tema', sel, nota, figurinhas = [], pagina = 0 } = {}) {
   const meio = {
     tema: () => [linha(menu('ed:tema', 'Escolha um tema', Object.entries(TEMAS).map(([id, x]) => [id, x.nome, `Fonte ${FONTES[x.fonteTexto].nome.toLowerCase()}, moldura ${MOLDURAS[x.moldura].toLowerCase()}`]), p.tema))],
     foto: () => [
@@ -260,9 +269,9 @@ export function telaEditor({ perfil: p, mudou, podeDesfazer }, png, { aba = 'tem
       const pos = Object.hasOwn(POSICOES, sel ?? '') ? sel : 'topo-dir';
       const em = (x) => p.adesivos.find((a) => a.pos === x)?.id;
       return [
-        linha(menu('ed:posicao', 'Onde?', nomes(POSICOES).map(([id, n]) => [id, n, em(id) ? FIGURINHAS[em(id)].nome : 'Vazio']), pos)),
+        linha(menu('ed:posicao', 'Onde?', nomes(POSICOES).map(([id, n]) => [id, n, em(id) ? FIGURINHAS[em(id)]?.nome ?? ADESIVOS[em(id)] : 'Vazio']), pos)),
         linha(menu(`ed:adesivo:${pos}`, 'Qual adesivo?', [['nenhum', 'Nenhum'], ...nomes(ADESIVOS)], em(pos) ?? 'nenhum')),
-        ...(figurinhas.length ? [linha(menu(`ed:figurinha:${pos}`, 'Ou uma figurinha do seu álbum', figurinhas.map((f) => [f, FIGURINHAS[f].nome]), em(pos)))] : []),
+        ...(figurinhas.length ? [linha(menu(`ed:figurinha:${pos}`, 'Ou uma figurinha do seu álbum', listaDeFigurinhas(figurinhas, pagina), em(pos)))] : []),
       ];
     },
   };

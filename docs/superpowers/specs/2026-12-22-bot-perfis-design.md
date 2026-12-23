@@ -146,12 +146,20 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 
 - O Top 8 passou a se chamar **Amigos**. As regras são as mesmas.
 - **Conquistas:** 16, dadas sozinhas quando a pessoa cumpre a condição. Nunca são perdidas, e cada uma dá um pacote de figurinhas. A pessoa destaca até 4 no perfil.
-- **Álbum:** 32 figurinhas em 4 séries, com chance de 70% comum, 25% rara e 5% lendária. Um pacote tem 3. Há um grátis por dia, que não acumula, e um de boas-vindas. Cinco repetidas viram um pacote. Nada é vendido por dinheiro.
+- **Álbum:** começa com 32 figurinhas em 4 séries e chance de 70% comum, 25% rara e 5% lendária; o dono muda tudo no painel. Um pacote tem 3. Há um grátis por dia, que não acumula, e um de boas-vindas. Cinco repetidas viram um pacote. Nada é vendido por dinheiro.
 - **Acabamento:** todo adesivo tem recorte branco, reflexo de plástico e sombra no papel. As raras têm borda holográfica, e as lendárias são inteiras em foil.
 - As artes são originais. Personagens de outras empresas não entram.
 - Quem tem uma figurinha pode usá-la como adesivo no perfil.
 - **Visual do banner:** ele fica dentro do cartão do perfil, com a borda do tema, e cada tema trata a imagem do seu jeito: tom, textura e acabamento embaixo.
 - **Banner:** por padrão, o do Discord, lido no máximo a cada 10 minutos. A pessoa pode enviar outro, com as mesmas regras das outras imagens, ou ficar sem.
+
+### Painel web (pedido em 22/12/2026)
+
+- Site no mesmo processo do bot, com as mesmas regras de `src/servicos`. Só o dono entra, com a conta do Discord; a staff pode ganhar acesso depois.
+- O álbum passou do código para o banco. O que vem no código entra uma vez; o que o dono apaga não volta.
+- Remover é aposentar (quem tem mantém). Apagar de vez pede o nome da figurinha e diz quantas pessoas perdem.
+- Acabamentos: brilhante, borda holográfica, foil, dourado, glitter, brilha no escuro e imagem já pronta.
+- Proteções: dono conferido a cada pedido, sessão de 12 horas que não sai da memória, recusa de pedidos de outros sites, limite de acessos por minuto, imagens de até 4 megapixels no servidor e toda mudança no registro.
 
 ### Visitas
 

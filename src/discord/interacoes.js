@@ -2,7 +2,7 @@ import { AttachmentBuilder, MessageFlags, PermissionFlagsBits } from 'discord.js
 import { ErroUsuario } from '../erros.js';
 import { MAX_BYTES, baixarDoDiscord, prepararImagem } from '../imagens/index.js';
 import { aplicarTema, lerLinks, moverBloco } from '../perfil.js';
-import { ADESIVOS, FIGURINHAS, SERIES } from '../render/catalogo.js';
+import { ADESIVOS, FIGURINHAS, SERIES, paginasDoAlbum } from '../render/catalogo.js';
 import * as t from './telas.js';
 
 const SO_EU = MessageFlags.Ephemeral;
@@ -90,10 +90,14 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
     // Só depois da tela: o Discord usaria um aviso anterior no lugar dela.
     if (novas.length) await i.followUp({ content: t.textoConquistaNova(novas), flags: SO_EU });
   }
-  async function album(i, dono, serie = 'quarto') {
-    if (!Object.hasOwn(SERIES, serie)) throw new ErroUsuario('Essa série não existe.');
+  /** `onde` é a chave de uma página ou o id de uma série. Sem ele, abre a primeira. */
+  async function album(i, dono, onde) {
+    if (onde && !Object.hasOwn(SERIES, onde.split('.')[0])) throw new ErroUsuario('Essa parte do álbum não existe mais. Abra /album de novo.');
     const a = await s.lerAlbum(dono);
-    await i.editReply(t.telaAlbum(dono, serie, a, await galeria.album(dono, serie, a.quantidades), { nome: (await s.perfil(dono)).nome, ehDono: dono === i.user.id }));
+    const paginas = paginasDoAlbum(a.quantidades);
+    const pagina = paginas.find((x) => x.chave === onde) ?? paginas.find((x) => x.serie === onde?.split('.')[0]) ?? paginas[0];
+    if (!pagina) throw new ErroUsuario('O álbum ainda está vazio. Volte em breve!');
+    await i.editReply(t.telaAlbum(dono, pagina, a, await galeria.album(dono, pagina, a.quantidades), { nome: (await s.perfil(dono)).nome, ehDono: dono === i.user.id }));
   }
   const avisos = async (i) => i.editReply(t.telaAvisos(await s.listarAvisos(i.user.id), await s.proximoPendente(i.user.id)));
   const top8 = async (i) => i.editReply(t.telaTop8(await s.listarTop8(i.user.id)));
@@ -183,6 +187,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
     posicao: async (i) => { await i.deferUpdate(); await editor(i, { aba: 'adesivos', sel: i.values[0] }); },
     async adesivo(i, pos) {
       const v = i.values[0];
+      if (v.startsWith('+')) { await i.deferUpdate(); return editor(i, { aba: 'adesivos', sel: pos, pagina: Number(v.slice(1)) || 0 }); }
       // Os dez básicos são de todo mundo; os outros precisam estar no álbum.
       if (v !== 'nenhum' && !Object.hasOwn(ADESIVOS, v) && !(await s.lerAlbum(eu(i))).quantidades[v]) throw new ErroUsuario('Você ainda não tem essa figurinha.');
       await i.deferUpdate();
@@ -329,6 +334,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
     },
     alb: {
       ver: async (i, dono, serie) => { await preparar(i); await album(i, dono, serie); },
+      pagina: async (i, dono) => { await i.deferUpdate(); await album(i, dono, i.values[0]); },
       async abrir(i) {
         await i.deferUpdate();
         const saiu = await s.abrirPacote(eu(i));

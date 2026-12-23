@@ -3,7 +3,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 // Ordem importa: quem é apontado vem antes de quem aponta.
 const TABELAS = [
   'membros', 'perfis', 'imagens', 'recados', 'envios', 'depoimentos', 'top8', 'visitas',
-  'bloqueios', 'clubes', 'clube_membros', 'conquistas', 'figurinhas', 'avisos', 'denuncias', 'suspensoes', 'registro_staff', 'configuracao',
+  'bloqueios', 'clubes', 'clube_membros', 'conquistas', 'figurinhas', 'album_series', 'album_figurinhas', 'avisos', 'denuncias', 'suspensoes', 'registro_staff', 'configuracao',
 ];
 const COM_NUMERO = ['clubes', 'recados', 'depoimentos', 'avisos', 'denuncias', 'registro_staff'];
 

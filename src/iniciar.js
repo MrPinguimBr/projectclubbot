@@ -6,6 +6,8 @@ import { COMANDOS } from './discord/comandos.js';
 import { criarGaleria } from './discord/galeria.js';
 import { criarInteracoes } from './discord/interacoes.js';
 import { seguro } from './discord/telas.js';
+import { criarPainel } from './painel/index.js';
+import { definirLeitorDeArte } from './render/adesivo.js';
 import { carregarFontes } from './render/fontes.js';
 import { criarServicos } from './servicos/index.js';
 
@@ -23,6 +25,8 @@ export async function iniciar() {
   carregarFontes();
   const bd = await abrirBanco(config.banco);
   const s = criarServicos(bd);
+  await s.prepararAlbum();
+  definirLeitorDeArte(s.lerArte);
 
   const cliente = new Client({
     intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers],
@@ -39,7 +43,18 @@ export async function iniciar() {
     }
   }
 
-  const tratar = criarInteracoes({ s, galeria: criarGaleria(s), config, avisarStaff });
+  const galeria = criarGaleria(s);
+  const tratar = criarInteracoes({ s, galeria, config, avisarStaff });
+
+  const painel = criarPainel({
+    s, galeria, ...config.painel,
+    donoId: () => config.donoId ?? cliente.guilds.cache.get(config.guildId)?.ownerId ?? null,
+    appId: () => cliente.application?.id ?? null,
+  });
+  // Se a porta não abrir, só o painel fica fora: o bot continua.
+  painel.on('error', (erro) => console.error('[painel] não abriu:', erro.message));
+  painel.listen(config.painel.porta, config.painel.endereco, () => console.log(`[painel] no ar em ${config.painel.url ?? `porta ${config.painel.porta} (falta PAINEL_URL)`}`));
+
   const seguroDeErro = (nome, fn) => (...args) => fn(...args).catch((erro) => console.error(`[${nome}]`, erro.message));
   const doServidor = (m) => m.guild.id === config.guildId;
   const ficha = (m) => ({ id: m.id, nome: m.displayName, avatar: m.displayAvatarURL({ extension: 'png', size: 256, forceStatic: true }) });
@@ -79,6 +94,8 @@ export async function iniciar() {
     if (parando) return;
     parando = true;
     clearInterval(relogio);
+    painel.close();
+    painel.closeAllConnections();
     await cliente.destroy();
     await bd.fechar();
     process.exit(codigo);

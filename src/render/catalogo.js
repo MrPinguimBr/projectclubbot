@@ -36,7 +36,7 @@ export const ADESIVOS = {
   cassete: 'Fita cassete', controle: 'Controle', caveira: 'Caveira', flor: 'Flor', cursor: 'Cursor',
 };
 
-/** Raridades: `peso` é a chance em 100 de cada figurinha sorteada. */
+/** Raridades: `peso` é a chance em 100 de cada figurinha sorteada. O painel pode mudar o peso. */
 export const RARIDADES = {
   comum: { nome: 'Comum', peso: 70, cor: '#8fa3b5' },
   rara: { nome: 'Rara', peso: 25, cor: '#2f8fd8' },
@@ -44,13 +44,64 @@ export const RARIDADES = {
 };
 
 const f = (id, nome, raridade = 'comum') => ({ id, nome, raridade });
-export const SERIES = {
+/** O álbum como nasceu. Vai para o banco na primeira vez; depois disso, quem manda é o painel. */
+export const ALBUM_INICIAL = {
   quarto: { nome: 'Quarto dos anos 2000', itens: [f('disquete', 'Disquete'), f('cassete', 'Fita cassete'), f('cursor', 'Cursor'), f('celular', 'Celular tijolão'), f('tv', 'TV de tubo'), f('cd', 'CD', 'rara'), f('controle', 'Controle', 'rara'), f('modem', 'Modem', 'lendaria')] },
   underground: { nome: 'Underground', itens: [f('raio', 'Raio'), f('boton', 'Bóton'), f('fone', 'Fone'), f('spray', 'Spray'), f('skate', 'Skate'), f('caveira', 'Caveira', 'rara'), f('vinil', 'Vinil', 'rara'), f('guitarra', 'Guitarra', 'lendaria')] },
   achados: { nome: 'Achados da madrugada', itens: [f('estrela', 'Estrela'), f('coracao', 'Coração'), f('flor', 'Flor'), f('dado', 'Dado'), f('cogumelo', 'Cogumelo'), f('lua', 'Lua', 'rara'), f('gato', 'Gato', 'rara'), f('fantasma', 'Fantasma', 'lendaria')] },
   criaturas: { nome: 'Criaturas de Fita', itens: [f('disquetuga', 'Disquetuga'), f('cabolesma', 'Cabolesma'), f('fitossauro', 'Fitossauro'), f('pilhoca', 'Pilhoca'), f('botonho', 'Botonho'), f('modemorcego', 'Modemorcego', 'rara'), f('vinilula', 'Vinilula', 'rara'), f('auroraia', 'Auroraia', 'lendaria')] },
 };
-export const FIGURINHAS = Object.fromEntries(Object.entries(SERIES).flatMap(([serie, s]) => s.itens.map((i) => [i.id, { ...i, serie }])));
+export const ACABAMENTOS = {
+  liso: 'Brilhante', borda: 'Borda holográfica', foil: 'Foil inteiro', ouro: 'Dourado foil', glitter: 'Glitter', neon: 'Brilha no escuro', pronto: 'Imagem já pronta',
+};
+export const ACABAMENTO_DA_RARIDADE = { comum: 'liso', rara: 'borda', lendaria: 'foil' };
+
+// Estes dois mudam enquanto o bot roda, sempre por usarAlbum(). Quem importa vê o conteúdo novo.
+/** { id: { id, nome, ativa, itens: [figurinha] } }, na ordem do álbum */
+export const SERIES = {};
+/** { id: { id, serie, nome, raridade, acabamento, ativa, enviada, versao } }. Inclui as aposentadas. */
+export const FIGURINHAS = {};
+
+/** Troca o álbum inteiro de uma vez. */
+export function usarAlbum({ series, figurinhas, pesos }) {
+  for (const o of [SERIES, FIGURINHAS]) for (const k of Object.keys(o)) delete o[k];
+  for (const s of series) SERIES[s.id] = { id: s.id, nome: s.nome, ativa: s.ativa, itens: [] };
+  for (const f of figurinhas) {
+    FIGURINHAS[f.id] = { id: f.id, serie: f.serie, nome: f.nome, raridade: f.raridade, acabamento: f.acabamento, ativa: f.ativa, enviada: f.enviada, versao: f.versao };
+    SERIES[f.serie].itens.push(FIGURINHAS[f.id]);
+  }
+  for (const [r, peso] of Object.entries(pesos ?? {})) if (RARIDADES[r]) RARIDADES[r].peso = peso;
+}
+
+/** O álbum do código, no mesmo formato do banco. */
+export const albumInicial = () => ({
+  series: Object.entries(ALBUM_INICIAL).map(([id, s], posicao) => ({ id, nome: s.nome, posicao, ativa: true })),
+  figurinhas: Object.entries(ALBUM_INICIAL).flatMap(([serie, s]) => s.itens.map((i, posicao) => ({
+    ...i, serie, posicao, acabamento: ACABAMENTO_DA_RARIDADE[i.raridade], ativa: true, enviada: false, versao: 1,
+  }))),
+  pesos: { comum: 70, rara: 25, lendaria: 5 },
+});
+usarAlbum(albumInicial());
+
+/** As que saem nos pacotes e contam para completar o álbum. */
+export const figurinhasAtivas = () => Object.values(FIGURINHAS).filter((f) => f.ativa && SERIES[f.serie].ativa);
+
+export const POR_PAGINA_DO_ALBUM = 8;
+/** Páginas que alguém vê: tudo o que está ativo, mais as aposentadas que a pessoa já tem. */
+export function paginasDoAlbum(quantidades = {}) {
+  const paginas = [];
+  for (const s of Object.values(SERIES)) {
+    const itens = s.itens.filter((f) => (f.ativa && s.ativa) || quantidades[f.id]);
+    const quantas = Math.ceil(itens.length / POR_PAGINA_DO_ALBUM);
+    for (let i = 0; i < quantas; i++) {
+      paginas.push({
+        chave: `${s.id}.${i}`, serie: s.id, nome: quantas > 1 ? `${s.nome} (${i + 1} de ${quantas})` : s.nome,
+        itens: itens.slice(i * POR_PAGINA_DO_ALBUM, (i + 1) * POR_PAGINA_DO_ALBUM), tem: itens.filter((f) => quantidades[f.id]).length, total: itens.length,
+      });
+    }
+  }
+  return paginas;
+}
 
 /**
  * `ganhou` recebe os números da pessoa (ver numerosDe em src/servicos/colecao.js).
@@ -72,7 +123,7 @@ export const CONQUISTAS = {
   veterano: { nome: 'Veterano', como: 'Esteja há 1 ano no servidor', metal: 'ouro', arte: 'lua', ganhou: (n) => n.diasNoServidor >= 365 },
   colecionador: { nome: 'Colecionador', como: 'Junte 8 figurinhas diferentes', metal: 'prata', arte: 'disquete', ganhou: (n) => n.figurinhas >= 8 },
   sortudo: { nome: 'Sortudo', como: 'Tire uma figurinha lendária', metal: 'prata', arte: 'dado', ganhou: (n) => n.lendarias >= 1 },
-  albumcheio: { nome: 'Álbum cheio', como: `Complete as ${Object.keys(FIGURINHAS).length} figurinhas`, metal: 'ouro', arte: 'trofeu', ganhou: (n) => n.figurinhas >= Object.keys(FIGURINHAS).length },
+  albumcheio: { nome: 'Álbum cheio', get como() { return `Complete as ${figurinhasAtivas().length} figurinhas do álbum`; }, metal: 'ouro', arte: 'trofeu', ganhou: (n) => n.completou },
 };
 export const MAX_DESTAQUES = 4;
 

@@ -1,5 +1,5 @@
 import { ErroUsuario } from './erros.js';
-import { BLOCOS, FIGURINHAS, MAX_ADESIVOS, POSICOES, TEMAS } from './render/catalogo.js';
+import { ADESIVOS, BLOCOS, FIGURINHAS, MAX_ADESIVOS, POSICOES, TEMAS } from './render/catalogo.js';
 
 export const LIMITES = {
   nome: 32, status: 80, humor: 80, sobre: 500, ouvindo: 80, jogando: 80,
@@ -80,7 +80,7 @@ export function normalizar(p = {}) {
 
   const adesivos = [];
   for (const a of Array.isArray(p.adesivos) ? p.adesivos : base.adesivos) {
-    const valido = Object.hasOwn(FIGURINHAS, a?.id ?? '') && Object.hasOwn(POSICOES, a?.pos ?? '');
+    const valido = (Object.hasOwn(ADESIVOS, a?.id ?? '') || Object.hasOwn(FIGURINHAS, a?.id ?? '')) && Object.hasOwn(POSICOES, a?.pos ?? '');
     if (valido && adesivos.length < MAX_ADESIVOS && !adesivos.some((x) => x.pos === a.pos)) {
       adesivos.push({ id: a.id, pos: a.pos });
     }

@@ -1,23 +1,9 @@
 import { createHash } from 'node:crypto';
+import { Recentes } from '../recentes.js';
+import { FIGURINHAS } from '../render/catalogo.js';
 import { baixarDoDiscord } from '../imagens/index.js';
 import { desenharAlbum, desenharConquistas, desenharPacote } from '../render/colecao.js';
 import { desenharPerfil } from '../render/index.js';
-
-/** Guarda os últimos N itens usados. */
-class Recentes {
-  #mapa = new Map();
-  constructor(limite) { this.limite = limite; }
-  get(k) {
-    const v = this.#mapa.get(k);
-    if (v !== undefined) { this.#mapa.delete(k); this.#mapa.set(k, v); }
-    return v;
-  }
-  set(k, v) {
-    this.#mapa.set(k, v);
-    if (this.#mapa.size > this.limite) this.#mapa.delete(this.#mapa.keys().next().value);
-  }
-  get size() { return this.#mapa.size; }
-}
 
 /** Junta os dados, busca as fotos e desenha, um por vez, para caber em 512 MB. */
 export function criarGaleria(servicos, { buscar = fetch, desenhar = desenharPerfil } = {}) {
@@ -52,13 +38,15 @@ export function criarGaleria(servicos, { buscar = fetch, desenhar = desenharPerf
   }
 
   return {
+    /** Para outros desenhos, como as prévias do painel, entrarem na mesma fila. */
+    comVaga,
     async desenhar(id, opcoes) {
       return comVaga(async () => {
         const d = await servicos.dadosDoDesenho(id, opcoes);
         const banner = d.banner ?? (await avatar(d.bannerUrl, 6 * 1024 * 1024));
         const [proprio, ...amigos] = await Promise.all([avatar(d.foto ? null : d.avatarUrl), ...d.top8.map((a) => avatar(a.avatarUrl))]);
         const chave = createHash('sha256').update(JSON.stringify([
-          d.perfil, d.avatarUrl, d.top8, d.depoimento, d.visitas, d.clube && [d.clube.id, d.clube.versao, d.clube.nome], d.contagem, d.conquistas, d.bannerUrl, Boolean(banner), Boolean(d.piclog), Boolean(d.foto), Boolean(proprio), amigos.map(Boolean),
+          d.perfil, d.perfil.adesivos.map((a) => [FIGURINHAS[a.id]?.versao, FIGURINHAS[a.id]?.acabamento]), d.avatarUrl, d.top8, d.depoimento, d.visitas, d.clube && [d.clube.id, d.clube.versao, d.clube.nome], d.contagem, d.conquistas, d.bannerUrl, Boolean(banner), Boolean(d.piclog), Boolean(d.foto), Boolean(proprio), amigos.map(Boolean),
         ])).digest('hex');
         const guardado = prontos.get(chave);
         if (guardado) return guardado;
@@ -68,7 +56,7 @@ export function criarGaleria(servicos, { buscar = fetch, desenhar = desenharPerf
       });
     },
     // Usam o tema publicado da pessoa.
-    album: (id, serie, quantidades) => comVaga(async () => desenharAlbum({ perfil: await servicos.perfil(id), serie, quantidades })),
+    album: (id, pagina, quantidades) => comVaga(async () => desenharAlbum({ perfil: await servicos.perfil(id), pagina, quantidades })),
     pacote: (id, figurinhas) => comVaga(async () => desenharPacote({ perfil: await servicos.perfil(id), figurinhas })),
     conquistas: (id, ganhas) => comVaga(async () => desenharConquistas({ perfil: await servicos.perfil(id), ganhas })),
   };

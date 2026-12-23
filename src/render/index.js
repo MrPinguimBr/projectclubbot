@@ -4,6 +4,7 @@ import { carregarFontes, fonte } from './fontes.js';
 import { quebrar } from './texto.js';
 import { montar, temConteudo } from './blocos.js';
 import { BLOCOS } from './catalogo.js';
+import { prepararArtes } from './adesivo.js';
 import { desenharBanner } from './banner.js';
 import { M as M_FICHA, VAO as VAO_FICHA, desenharFicha, planejarFicha } from './ficha.js';
 import { nomeComEtiqueta } from './nome.js';
@@ -30,6 +31,7 @@ const abrir = async (bytes) => {
 export async function desenharPerfil(dados) {
   carregarFontes();
   const p = dados.perfil;
+  await prepararArtes(p.adesivos.map((a) => a.id));
   const [foto, ...amigos] = await Promise.all([
     abrir(dados.foto ?? dados.avatar), ...dados.top8.map((a) => abrir(a.avatar)),
   ]);

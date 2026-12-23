@@ -1,15 +1,19 @@
 import { randomInt } from 'node:crypto';
 import { ErroUsuario } from '../erros.js';
-import { CONQUISTAS, FIGURINHAS, MAX_DESTAQUES, RARIDADES } from '../render/catalogo.js';
+import { CONQUISTAS, FIGURINHAS, MAX_DESTAQUES, RARIDADES, figurinhasAtivas } from '../render/catalogo.js';
 
 export const POR_PACOTE = 3;
 export const REPETIDAS_POR_PACOTE = 5;
 
 /** `sortear(n)` devolve um inteiro de 0 a n-1. */
 export function sortearFigurinha(sortear = randomInt) {
-  let sorte = sortear(100);
-  const raridade = Object.keys(RARIDADES).find((r) => (sorte -= RARIDADES[r].peso) < 0);
-  const opcoes = Object.values(FIGURINHAS).filter((f) => f.raridade === raridade);
+  const ativas = figurinhasAtivas();
+  // Raridade sem nenhuma figurinha ativa sai do sorteio, e as outras dividem a chance dela.
+  const comItens = Object.keys(RARIDADES).filter((r) => RARIDADES[r].peso > 0 && ativas.some((f) => f.raridade === r));
+  if (!comItens.length) throw new ErroUsuario('O álbum está sem figurinhas para sortear agora. Volte mais tarde.');
+  let sorte = sortear(comItens.reduce((n, r) => n + RARIDADES[r].peso, 0));
+  const raridade = comItens.find((r) => (sorte -= RARIDADES[r].peso) < 0);
+  const opcoes = ativas.filter((f) => f.raridade === raridade);
   return opcoes[sortear(opcoes.length)].id;
 }
 
@@ -31,9 +35,11 @@ export function criarColecao(bd, { agora, um, membro, exigirAtivo, avisar, hoje,
       from membros m left join perfis p on p.membro = m.id where m.id = $1 and m.saiu_em is null`, [id]);
     if (!n) return null;
     const ids = (await q('select id from figurinhas where membro = $1', [id])).map((l) => l.id).filter((x) => FIGURINHAS[x]);
+    const ativas = figurinhasAtivas();
     return {
       ...n,
       figurinhas: ids.length,
+      completou: ativas.length > 0 && ativas.every((f) => ids.includes(f.id)),
       lendarias: ids.filter((x) => FIGURINHAS[x].raridade === 'lendaria').length,
       diasNoServidor: n.entrou_em ? (agora() - new Date(n.entrou_em)) / 86_400_000 : 0,
     };
@@ -81,7 +87,9 @@ export function criarColecao(bd, { agora, um, membro, exigirAtivo, avisar, hoje,
     const diario = m.ultimo_pacote !== hoje();
     return {
       quantidades,
-      diferentes: Object.keys(quantidades).length,
+      diferentes: figurinhasAtivas().filter((f) => quantidades[f.id]).length,
+      total: figurinhasAtivas().length,
+      aposentadas: Object.keys(quantidades).length - figurinhasAtivas().filter((f) => quantidades[f.id]).length,
       repetidas: Object.values(quantidades).reduce((n, x) => n + x - 1, 0),
       diario,
       pacotes: m.pacotes + (diario ? 1 : 0),

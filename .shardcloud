@@ -4,3 +4,4 @@ MAIN=index.js
 LANGUAGE=node
 MEMORY=512
 VERSION=recommended
+SUBDOMAIN=painelrobbie

@@ -44,15 +44,20 @@ export function inspecionar(b) {
   return null;
 }
 
-/** Confere, reduz e regrava. Regravar descarta localização e outros dados escondidos na foto. */
-export async function prepararImagem(bytes, { quadrado, caber } = {}) {
+/** Recusa o que não é imagem parada, ou é grande demais, antes de abrir. */
+export function conferirImagem(bytes, maxPixels = MAX_PIXELS) {
   if (bytes.length > MAX_BYTES) throw new ErroUsuario('A imagem passa de 8 MB. Envie uma menor.');
   const info = inspecionar(bytes);
   if (!info) throw new ErroUsuario('Envie uma imagem PNG, JPG ou WebP.');
   if (info.animada) throw new ErroUsuario('Imagens animadas ainda não funcionam aqui. Envie uma parada.');
-  if (!info.largura || !info.altura || info.largura * info.altura > MAX_PIXELS) {
-    throw new ErroUsuario('Essa imagem é grande demais. O limite é 25 megapixels.');
+  if (!info.largura || !info.altura || info.largura * info.altura > maxPixels) {
+    throw new ErroUsuario(`Essa imagem é grande demais. O limite é ${maxPixels / 1_000_000} megapixels.`);
   }
+}
+
+/** Confere, reduz e regrava. Regravar descarta localização e outros dados escondidos na foto. */
+export async function prepararImagem(bytes, { quadrado, caber } = {}) {
+  conferirImagem(bytes);
   try {
     const img = await loadImage(bytes);
     if (quadrado) {

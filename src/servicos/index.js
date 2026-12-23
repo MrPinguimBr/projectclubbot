@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { ErroUsuario } from '../erros.js';
 import { criarColecao } from './colecao.js';
+import { criarServicosDoPainel } from './painel.js';
 import { LIMITES, limparTexto, normalizar, perfilPadrao, textosDoPerfil } from '../perfil.js';
 
 const MIN = 60_000;
@@ -78,6 +79,7 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
 
   const hoje = () => agora().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
   const colecao = criarColecao(bd, { agora, um, membro, exigirAtivo, avisar, hoje, sortear });
+  const painel = criarServicosDoPainel(bd, { um, agora, avisar, registrar: (...a) => registrar(...a) });
   const guardarBanner = (id, url) => bd.q('update membros set banner_url = $2 where id = $1', [id, url ?? null]);
 
   // ---------- perfil ----------
@@ -534,6 +536,14 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
     return lista;
   }
 
+  /** Limpa o perfil pela staff, com aviso e registro. */
+  async function limparPerfil(staff, id) {
+    await membro(id);
+    await resetarPerfil(id);
+    await avisar(bd.q, id, 'A staff limpou o seu perfil.');
+    await registrar(staff, 'limpou perfil', id, 'Pelo painel');
+  }
+
   const lerRegistro = () => bd.q('select * from registro_staff order by id desc limit 15');
 
   // ---------- faxina e resumo diário ----------
@@ -566,7 +576,7 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
   }
 
   return {
-    ...colecao, guardarBanner,
+    ...colecao, ...painel, guardarBanner, limparPerfil,
     garantirMembro, atualizarMembro, saiu, exigirAtivo, perfil, rascunho, editar, publicar, descartar, desfazer, dadosDoDesenho,
     guardarImagem, aprovarImagem, removerImagem, enviarRecado, listarRecados, lerItem, apagarRecado,
     enviarDepoimento, listarDepoimentos, proximoPendente, aceitarDepoimento, apagarDepoimento, destacarDepoimento,

@@ -63,6 +63,23 @@ O banco fica na pasta `dados/`. Não precisa instalar PostgreSQL.
 3. Nas variáveis de ambiente do painel, preencha `DISCORD_TOKEN`, `GUILD_ID`, `STAFF_ROLE_ID`, `STAFF_CHANNEL_ID` e `DATABASE_URL`. **Não use `BANCO_LOCAL` na nuvem.** `DONO_ID` é opcional: preencha só se quem cria os clubes não for o dono do servidor.
 4. Não deixe o mesmo bot ligado no PC e na nuvem ao mesmo tempo.
 
+## 4. Painel web
+
+Um site só para o dono do servidor (ou quem estiver em `DONO_ID`), no mesmo aplicativo do bot: criar e editar séries e figurinhas, mudar as chances, cuidar dos clubes, aprovar imagens, resolver denúncias, dar pacotes, suspender e ver o registro.
+
+1. O `.shardcloud` pede o endereço `painelrobbie.shardweb.app`. Se quiser outro, mude `SUBDOMAIN`.
+2. No Discord Developer Portal, abra o aplicativo > **OAuth2**. Em **Redirects**, adicione `https://painelrobbie.shardweb.app/voltar` e salve.
+3. Na mesma página, copie o **Client Secret** (Reset Secret).
+4. Nas variáveis da Shard Cloud, preencha `DISCORD_CLIENT_SECRET` com ele e `PAINEL_URL` com `https://painelrobbie.shardweb.app`. Reinicie.
+
+O Client Secret é uma senha: só vai nas variáveis de ambiente. Sem essas duas variáveis, o bot funciona igual e o painel só mostra o que falta.
+
+No PC, use `PAINEL_URL=http://localhost:3000` e adicione `http://localhost:3000/voltar` nos Redirects.
+
+- **Aposentar** tira a figurinha dos pacotes; quem tem continua com ela. **Apagar de vez** tira de todo mundo.
+- Esconder uma série tem o mesmo efeito de aposentar tudo o que está nela.
+- O álbum cabe em 25 páginas de 8 figurinhas, por causa do menu do Discord.
+
 ## Backup
 
 ```bash
@@ -84,6 +101,7 @@ npm run previa    # desenha os temas na pasta previas/
 | `src/servicos` | Regras do bot, sem nada do Discord |
 | `src/render` | Desenho do perfil; `catalogo.js` tem os temas e as peças para criar outros |
 | `src/discord` | Comandos, telas e cliques |
+| `src/painel` | Site do dono: servidor e página |
 | `src/imagens` | Confere e regrava as imagens enviadas |
 | `src/banco` | Tabelas, migrações e backup |
 
