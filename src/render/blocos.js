@@ -109,11 +109,11 @@ export function montar(regua, id, d, { amigos, emblema, piclog }, t, w, corte) {
       },
     };
   }
-  // top 8
-  const cols = w < 300 ? 3 : 4;
-  const vao = 14;
+  // Amigos: sempre 4 por fileira, em todos os temas.
+  const cols = 4;
+  const vao = w < 300 ? 8 : 14;
   const lado = Math.min(corte < 0.4 ? 72 : 130, (w - vao * (cols - 1)) / cols);
-  const letra = Math.max(15, Math.min(19, t - 3));
+  const letra = w < 300 ? 14 : Math.max(15, Math.min(19, t - 3));
   const linhaH = lado + letra * 1.9;
   return {
     altura: Math.ceil(d.top8.length / cols) * linhaH - 4,

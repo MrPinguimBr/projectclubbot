@@ -3,7 +3,7 @@ import { corSobre } from '../perfil.js';
 import { bola, cx, pinta } from './artes.js';
 import { montar, temConteudo } from './blocos.js';
 import { BLOCOS } from './catalogo.js';
-import { desenharFoto, fotoOuLetra } from './enfeites.js';
+import { desenharFoto } from './enfeites.js';
 import { fonte } from './fontes.js';
 import { nomeComEtiqueta } from './nome.js';
 import { ALTURA_FAIXA, desenharFaixa } from './progresso.js';
@@ -55,7 +55,7 @@ export function planejarMensageiro(regua, d, fotos, t, corte) {
   const tl = Math.min(19, t);
   let y = 12;
   for (const id of visiveis.filter((b) => NA_LISTA.includes(b))) {
-    const corpo = id === 'top8' ? contatos(d, fotos, corte < 0.5 ? 40 : 52) : montar(regua, id, d, fotos, tl, LISTA - 36, corte);
+    const corpo = montar(regua, id, d, fotos, tl, LISTA - 36, corte);
     grupos.push({ y, titulo: id === 'top8' ? `${BLOCOS.top8} (${d.top8.length})` : BLOCOS[id], corpo });
     y += 40 + corpo.altura + 20;
   }
@@ -93,26 +93,6 @@ export function planejarMensageiro(regua, d, fotos, t, corte) {
   return {
     t, blocos: [], altura: Math.round(yCorpo + h + VAO + RODAPE + M),
     janela: { linhas, hTexto, hTopo, yFaixa, yCorpo, grupos, falas, h, wConversa, tm, passo, clube: fotos.clube },
-  };
-}
-
-/** Uma pessoa por linha, com a foto pequena. */
-function contatos(d, { amigos }, linha) {
-  const p = d.perfil;
-  const lado = linha - 12;
-  return {
-    altura: d.top8.length * linha,
-    desenhar(c, x, y) {
-      c.textBaseline = 'middle';
-      c.font = fonte(p.fonteTexto, 19);
-      d.top8.forEach((a, i) => {
-        const py = y + i * linha;
-        cx(c, x, py, lado + 6, lado + 6, 7); pinta(c, p.cores.borda);
-        fotoOuLetra(c, amigos[i], x + 3, py + 3, lado, a.nome, p.cores, 5);
-        c.fillStyle = p.cores.texto;
-        c.fillText(encurtar(c, a.nome, LISTA - 36 - lado - 18), x + lado + 18, py + lado / 2 + 4);
-      });
-    },
   };
 }
 
