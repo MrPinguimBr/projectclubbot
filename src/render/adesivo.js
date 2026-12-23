@@ -1,5 +1,5 @@
-// Faz uma arte parecer um adesivo de verdade: recorte branco, plástico brilhante,
-// ponta descolando e, nos especiais, película holográfica.
+// Faz uma arte parecer um adesivo de verdade: recorte branco, plástico brilhante
+// e, nos especiais, película holográfica.
 import { createCanvas } from '@napi-rs/canvas';
 import { ARTES } from './artes.js';
 import { FIGURINHAS } from './catalogo.js';
@@ -48,7 +48,6 @@ export function adesivo(id) {
   const acabamento = acabamentoDe(id);
   const { arte, contorno } = recortar(id);
 
-  // ---------- frente ----------
   const [frente, f] = folha();
   f.drawImage(contorno, 0, 0);
   f.globalCompositeOperation = 'source-atop';
@@ -78,7 +77,7 @@ export function adesivo(id) {
     f.fillStyle = g;
     f.fillRect(0, 0, T, T);
   }
-  // Volume: a parte de baixo, perto da ponta solta, fica um pouco mais escura.
+  // Volume: a parte de baixo fica um pouco mais escura.
   const v = f.createLinearGradient(T * 0.45, T * 0.45, T * 0.85, T * 0.85);
   v.addColorStop(0, 'rgba(20,20,50,0)');
   v.addColorStop(1, 'rgba(20,20,50,.16)');
@@ -90,28 +89,8 @@ export function adesivo(id) {
   f.globalCompositeOperation = 'destination-in';
   f.drawImage(contorno, 0, 0);
 
-  // ---------- ponta descolando ----------
-  // A dobra é a reta x + y = d. O que passa dela vira para cima, espelhado.
-  const { data } = contorno.getContext('2d').getImageData(0, 0, T, T);
-  let longe = 0;
-  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if (data[(y * T + x) * 4 + 3] > 128 && x + y > longe) longe = x + y;
-  const d = longe - 25;
-  const [pronto, p] = folha();
-  p.beginPath(); p.moveTo(0, 0); p.lineTo(d, 0); p.lineTo(0, d); p.closePath(); p.clip();
-  p.drawImage(frente, 0, 0);
-  const [aba, b] = folha();
-  b.setTransform(0, -1, -1, 0, d, d);
-  b.drawImage(contorno, 0, 0);
-  b.setTransform(1, 0, 0, 1, 0, 0);
-  const m = d / 2;
-  const g = b.createLinearGradient(m, m, m - 14, m - 14);
-  g.addColorStop(0, '#b9bfcb'); g.addColorStop(0.35, '#ffffff'); g.addColorStop(1, '#d3d8e2');
-  pintarPorDentro(b, g);
-  p.globalCompositeOperation = 'source-atop';
-  p.shadowColor = 'rgba(15,15,40,.55)'; p.shadowBlur = 9; p.shadowOffsetX = -3; p.shadowOffsetY = -2;
-  p.drawImage(aba, 0, 0);
-  memoria.set(id, pronto);
-  return pronto;
+  memoria.set(id, frente);
+  return frente;
 }
 
 function brilho(c, x, y, r) {

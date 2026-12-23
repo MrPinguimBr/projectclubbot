@@ -140,7 +140,7 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 - O Top 8 passou a se chamar **Amigos**. As regras são as mesmas.
 - **Conquistas:** 16, dadas sozinhas quando a pessoa cumpre a condição. Nunca são perdidas, e cada uma dá um pacote de figurinhas. A pessoa destaca até 4 no perfil.
 - **Álbum:** 32 figurinhas em 4 séries, com chance de 70% comum, 25% rara e 5% lendária. Um pacote tem 3. Há um grátis por dia, que não acumula, e um de boas-vindas. Cinco repetidas viram um pacote. Nada é vendido por dinheiro.
-- **Acabamento:** todo adesivo tem recorte branco, reflexo de plástico e uma ponta descolando. As raras têm borda holográfica, e as lendárias são inteiras em foil.
+- **Acabamento:** todo adesivo tem recorte branco, reflexo de plástico e sombra no papel. As raras têm borda holográfica, e as lendárias são inteiras em foil.
 - As artes são originais. Personagens de outras empresas não entram.
 - Quem tem uma figurinha pode usá-la como adesivo no perfil.
 - **Banner:** por padrão, o do Discord, lido no máximo a cada 10 minutos. A pessoa pode enviar outro, com as mesmas regras das outras imagens, ou ficar sem.
