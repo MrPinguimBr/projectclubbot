@@ -60,7 +60,7 @@ export const BLOCOS = {
 /**
  * Cada tema é um pacote fechado: quem usa escolhe o tema inteiro, nunca uma peça.
  * banner: como a imagem da pessoa combina com o tema (ver src/render/banner.js).
- * formato: 'classico' (padrão) ou 'ficha' (três colunas).
+ * formato: 'classico' (padrão), 'ficha' (três colunas) ou 'mensageiro' (janela de conversa).
  * Trocar de tema não mexe nos textos, nos blocos nem nas imagens da pessoa.
  */
 export const TEMAS = {
@@ -118,6 +118,15 @@ export const TEMAS = {
     formato: 'ficha',
     fundo: { tipo: 'degrade', cor: '#c9d9f2', cor2: '#e3d6f1' },
     cores: { texto: '#2f3550', titulo: '#34549c', caixa: '#ffffff', borda: '#aebfe0', destaque: '#a83f8c' },
+    caixa: { opacidade: 1, raio: 8, borda: 'solida', titulo: 'linha' },
+    fonteTitulo: 'inter', fonteTexto: 'inter', moldura: 'simples',
+  },
+  mensageiro: {
+    nome: 'Mensageiro',
+    banner: { tinta: 0.15, cor: '#2f74bd', efeito: 'vidro', fim: 'linha' },
+    formato: 'mensageiro',
+    fundo: { tipo: 'degrade', cor: '#7fb4e6', cor2: '#bfe3d0' },
+    cores: { texto: '#1d2b3d', titulo: '#174f8f', caixa: '#ffffff', borda: '#8fb3d9', destaque: '#1c5ca6' },
     caixa: { opacidade: 1, raio: 8, borda: 'solida', titulo: 'linha' },
     fonteTitulo: 'inter', fonteTexto: 'inter', moldura: 'simples',
   },

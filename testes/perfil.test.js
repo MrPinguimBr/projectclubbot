@@ -50,7 +50,7 @@ test('os temas são legíveis e o editor avisa quando não é', () => {
 test('desenha todas as opções, sempre dentro da altura máxima', async () => {
   const [fontes, molduras, padroes] = [FONTES, MOLDURAS, PADROES].map(Object.keys);
   const alta = createCanvas(300, 900).toBuffer('image/png');
-  for (let n = 0; n < 20; n++) {
+  for (let n = 0; n < 30; n++) {
     const i = n % 10;
     const texto = (n) => ['Coração 🐧 ', 'W', 'a\n', '你好 '][i % 4].repeat(n).slice(0, n);
     const perfil = {
@@ -61,7 +61,7 @@ test('desenha todas as opções, sempre dentro da altura máxima', async () => {
         blocos: ['sobre', 'piclog', 'conquistas', 'top8', 'depoimento', 'clubes', 'jogando', 'links', 'ouvindo'].map((id) => ({ id, coluna: id === 'ouvindo' ? 2 : 1 })),
       }),
       // As peças entram direto no desenho: um tema novo pode usar qualquer uma.
-      fonteTitulo: fontes[i], fonteTexto: fontes[i], moldura: molduras[i % 8], formato: n < 10 ? 'classico' : 'ficha',
+      fonteTitulo: fontes[i], fonteTexto: fontes[i], moldura: molduras[i % 8], formato: ['classico', 'ficha', 'mensageiro'][Math.floor(n / 10)],
       fundo: { tipo: 'padrao', padrao: padroes[i % 6], cor: '#dddddd', cor2: '#bbbbbb' }, caixa: { opacidade: 1, raio: 8, titulo: 'etiqueta', borda: 'sombra' },
     };
     const png = await desenharPerfil({ ...vazio, perfil, visitas: 1234567, piclog: alta, banner: alta, conquistas: ['caranova', 'turma', 'querido', 'famoso'], clube: { nome: texto(32), foto: null }, top8: Array(8).fill({ nome: texto(32), avatar: null }), depoimento: { autor: texto(32), texto: texto(500) } });
@@ -89,7 +89,7 @@ test('etiqueta reduz sem cortar e mantém a transparência', async () => {
 
 test('etiqueta aparece ao lado do nome, em qualquer formato e com nome longo', async () => {
   const cor = async (w, h) => { const c = createCanvas(w, h); const x = c.getContext('2d'); x.fillStyle = '#00ff00'; x.fillRect(0, 0, w, h); return c.toBuffer('image/png'); };
-  for (const formato of ['classico', 'ficha']) for (const nome of ['Ana', 'W'.repeat(32)]) {
+  for (const formato of ['classico', 'ficha', 'mensageiro']) for (const nome of ['Ana', 'W'.repeat(32)]) {
     for (const [w, h] of [[480, 120], [40, 120], [480, 4], [null]]) {
       const perfil = perfilPadrao(nome);
       perfil.formato = formato;

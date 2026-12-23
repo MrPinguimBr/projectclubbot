@@ -90,7 +90,8 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 ### Piclog e formatos (pedido em 22/12/2026)
 
 - **Piclog:** uma imagem com legenda de até 80 caracteres, mostrada inteira em um bloco do perfil. Segue as mesmas regras das outras imagens enviadas. Uma nova substitui a anterior.
-- **Formatos de página:** Clássico (cabeçalho e até duas colunas) e Ficha (três colunas: foto e contadores, dados em tabela, amigos). O formato faz parte do tema.
+- **Formatos de página:** Clássico (cabeçalho e até duas colunas), Ficha (três colunas: foto e contadores, dados em tabela, amigos) e Mensageiro (janela de conversa: amigos, clube, conquistas e links na lista à esquerda; textos, Piclog e depoimento como mensagens à direita). O formato faz parte do tema.
+- O tema Mensageiro (pedido em 23/12/2026) lembra os programas de conversa dos anos 2000, também com desenho próprio e sem marcas.
 - O tema Rede 2005 lembra as redes sociais dos anos 2000 com desenho próprio, sem nome, logotipo nem telas de redes reais.
 
 ### Editor

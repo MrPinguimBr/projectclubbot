@@ -6,6 +6,7 @@ import { montar, temConteudo } from './blocos.js';
 import { BLOCOS } from './catalogo.js';
 import { desenharBanner } from './banner.js';
 import { M as M_FICHA, VAO as VAO_FICHA, desenharFicha, planejarFicha } from './ficha.js';
+import { BANNER as BANNER_JANELA, desenharJanela, desenharMensageiro, planejarMensageiro } from './mensageiro.js';
 import { ALTURA_FAIXA, desenharFaixa } from './progresso.js';
 import { nomeComEtiqueta } from './nome.js';
 
@@ -41,20 +42,29 @@ export async function desenharPerfil(dados) {
   const banner = await abrir(dados.banner);
   const clube = dados.clube && { nome: dados.clube.nome, etiqueta, emblema };
   const ehFicha = p.formato === 'ficha';
-  const desce = banner ? BANNER + (ehFicha ? VAO_FICHA : 0) : 0;
+  const ehJanela = p.formato === 'mensageiro';
+  const planejarFormato = ehJanela ? planejarMensageiro : ehFicha ? planejarFicha : planejar;
+  const desce = !banner ? 0 : ehJanela ? BANNER_JANELA.desce : BANNER + (ehFicha ? VAO_FICHA : 0);
   const regua = createCanvas(10, 10).getContext('2d');
 
   let plano;
   // Primeiro diminui a letra; só depois corta linhas. "Ver em texto" mostra tudo.
   for (const [t, corte] of [[25, 1], [23, 1], [21, 1], [19, 1], [17, 1], [15, 1], [17, 0.99], [15, 0.99], [15, 0.6], [15, 0.4], [15, 0.25]]) {
-    plano = (ehFicha ? planejarFicha : planejar)(regua, dados, { amigos, emblema, piclog, clube }, t, corte);
+    plano = planejarFormato(regua, dados, { amigos, emblema, piclog, clube }, t, corte);
     if (plano.altura <= ALTURA_MAX) break;
   }
   const A = Math.min(ALTURA_MAX, plano.altura) + desce;
   const tela = createCanvas(L, A);
   const c = tela.getContext('2d');
   desenharFundo(c, L, A, p.fundo);
-  if (ehFicha && banner) {
+  if (ehJanela) {
+    desenharJanela(c, A, p);
+    const { x, y, w, h } = BANNER_JANELA;
+    if (banner) {
+      desenharCaixa(c, x, y, w, h, p);
+      desenharBanner(c, banner, x, y, w, h, p, { inteiro: true });
+    }
+  } else if (ehFicha && banner) {
     desenharCaixa(c, M_FICHA, M_FICHA, L - M_FICHA * 2, BANNER, p);
     desenharBanner(c, banner, M_FICHA, M_FICHA, L - M_FICHA * 2, BANNER, p, { inteiro: true });
   } else if (!ehFicha) {
@@ -64,7 +74,8 @@ export async function desenharPerfil(dados) {
   }
   c.save();
   c.translate(0, desce);
-  if (ehFicha) desenharFicha(c, plano, dados, foto);
+  if (ehJanela) desenharMensageiro(c, plano, dados, foto);
+  else if (ehFicha) desenharFicha(c, plano, dados, foto);
   else {
     cabecalho(c, p, foto, clube, Boolean(banner));
     desenharCaixa(c, MARGEM, FAIXA, L - MARGEM * 2, ALTURA_FAIXA, p);
@@ -80,7 +91,7 @@ export async function desenharPerfil(dados) {
     c.restore();
   }
   c.restore();
-  if (!ehFicha) rodape(c, A, dados.visitas, p);
+  if (!ehFicha && !ehJanela) rodape(c, A, dados.visitas, p);
   return tela.encode('png');
 }
 
