@@ -92,9 +92,9 @@ export function montar(regua, id, d, { amigos, emblema, piclog }, t, w, corte) {
     };
   }
   if (id === 'piclog') {
-    // Mostra a imagem inteira, sem cortar; se for alta demais, ela fica mais estreita e centralizada.
+    // Mostra a imagem inteira, sem cortar; se for alta demais ou faltar espaço, ela fica mais estreita e centralizada.
     const razao = piclog ? piclog.height / piclog.width : 0.6;
-    const h = Math.max(24, Math.round(Math.min(w * razao, w * 1.1 * corte, 620 * corte)));
+    const h = Math.max(24, Math.round(Math.min(w * razao, w * 0.8 * corte * Math.min(1, t / 21))));
     const lw = Math.min(w, h / razao);
     const legenda = p.legenda ? paragrafo(p.legenda, 2) : null;
     return {

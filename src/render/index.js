@@ -12,14 +12,15 @@ import { DESCE as DESCE_TEATRO, L as LARGURA_TEATRO, desenharFaixaDoBanner, dese
 import { ALTURA_FAIXA, desenharFaixa } from './progresso.js';
 import { nomeComEtiqueta } from './nome.js';
 
-// Páginas deitadas: o Discord encolhe imagem alta até ela virar uma tira.
+/** Toda imagem de perfil sai deste tamanho, em qualquer tema e com qualquer conteúdo. */
+export const TAMANHO = { largura: 1600, altura: 900 };
+// Cada formato é desenhado nesta largura e depois reduzido para o tamanho padrão.
 const LARGURA = { classico: 1900, ficha: LARGURA_FICHA, mensageiro: LARGURA_JANELA, teatro: LARGURA_TEATRO };
 const L = LARGURA.classico;
 const MARGEM = 40;
 const VAO = 26;
-const COLUNA = (L - MARGEM * 2 - VAO * 3) / 4;
+const COLUNA = (L - MARGEM * 2 - VAO * 3) / 4; // com 3 colunas a página é mais estreita, e tudo sai maior
 const CABECALHO = COLUNA * 2 + VAO; // foto, nome e nível ocupam duas das quatro colunas
-const ALTURA_MAX = 1400;
 const BANNER = 206; // quanto o banner empurra o resto para baixo
 const FOTO = 196;
 const FAIXA = MARGEM + 236 + VAO;
@@ -54,17 +55,28 @@ export async function desenharPerfil(dados) {
   const desce = !banner ? 0 : ehTeatro ? DESCE_TEATRO : ehJanela ? BANNER_JANELA.desce : BANNER + (ehFicha ? VAO_FICHA : 0);
   const regua = createCanvas(10, 10).getContext('2d');
 
-  let plano;
-  // Primeiro diminui a letra; só depois corta linhas. "Ver em texto" mostra tudo.
-  for (const [t, corte] of [[25, 1], [23, 1], [21, 1], [19, 1], [17, 1], [15, 1], [17, 0.99], [15, 0.99], [15, 0.6], [15, 0.4], [15, 0.25]]) {
-    plano = planejarFormato(regua, dados, { amigos, emblema, piclog, clube, desce }, t, corte);
-    if (plano.altura <= ALTURA_MAX) break;
+  const classico = !ehFicha && !ehJanela && !ehTeatro;
+  const alturaPara = (w) => (w * TAMANHO.altura) / TAMANHO.largura;
+  let plano, W, H;
+  // Letra grande quando sobra espaço. Quando falta, diminui a letra e só depois corta linhas. "Ver em texto" mostra tudo.
+  const tentativas = [[31, 1], [28, 1], [25, 1], [23, 1], [21, 1], [19, 1], [17, 1], [15, 1], [17, 0.75], [15, 0.75], [15, 0.55], [15, 0.4], [15, 0.25]];
+  for (const [t, corte, colunas = 4] of [...(classico ? [[31, 1, 3], [28, 1, 3], [25, 1, 3]] : []), ...tentativas]) {
+    W = classico ? MARGEM * 2 + COLUNA * colunas + VAO * (colunas - 1) : LARGURA[p.formato];
+    H = alturaPara(W);
+    plano = planejarFormato(regua, dados, { amigos, emblema, piclog, clube, desce, H, colunas }, t, corte);
+    if (plano.altura <= H) break;
   }
-  const A = Math.min(ALTURA_MAX, plano.altura);
-  const W = plano.largura ?? LARGURA[p.formato];
-  const tela = createCanvas(W, A);
+  const tela = createCanvas(TAMANHO.largura, TAMANHO.altura);
   const c = tela.getContext('2d');
-  desenharFundo(c, W, A, p.fundo);
+  // Se nem assim couber, encolhe a página inteira em vez de cortar embaixo.
+  const escala = (TAMANHO.largura / W) * Math.min(1, H / plano.altura);
+  c.scale(escala, escala);
+  const [LT, AT] = [TAMANHO.largura / escala, TAMANHO.altura / escala];
+  desenharFundo(c, LT, AT, p.fundo);
+  // O palco e a janela ocupam a página toda; os outros ficam no meio.
+  const cheia = ehTeatro || ehJanela;
+  const A = cheia ? AT : plano.altura;
+  c.translate((LT - W) / 2, cheia ? 0 : (AT - A) / 2);
   if (ehTeatro) {
     desenharPalco(c, A, p);
     if (banner) desenharFaixaDoBanner(c, banner, p);
@@ -142,9 +154,9 @@ function planejar(regua, dados, fotos, t, corte) {
   const vao = VAO + (etiqueta ? 12 : 0);
   const topo = alturaTitulo(p.caixa, t) + 6;
   const abaixo = TOPO + fotos.desce + (etiqueta ? 8 : 0);
-  // As duas da direita começam no alto, ao lado do cabeçalho.
+  // As da direita começam no alto, ao lado do cabeçalho.
   const alto = MARGEM + (etiqueta ? 10 : 0);
-  const y = [abaixo, abaixo, alto, alto];
+  const y = [abaixo, abaixo, alto, alto].slice(0, fotos.colunas);
   const corpos = prontos.map((b) => montar(regua, b.id, dados, fotos, t, COLUNA - PAD * 2, corte));
   const alturas = corpos.map((corpo) => Math.round(topo + corpo.altura + PAD));
   const onde = repartir(prontos.map((b, i) => ({ alturas: y.map(() => alturas[i]), coluna: b.coluna })), y, 2, vao);
@@ -155,9 +167,7 @@ function planejar(regua, dados, fotos, t, corte) {
     return feito;
   });
   const fim = Math.max(TOPO + fotos.desce - VAO, ...blocos.map((b) => b.y + b.h));
-  // Com um cartão só, a quarta coluna ficaria vazia: a página termina antes.
-  const largura = onde.includes(3) ? L : Math.round(MARGEM * 2 + COLUNA * 3 + VAO * 2);
-  return { t, blocos, largura, altura: Math.round(fim + RODAPE) };
+  return { t, blocos, altura: Math.round(fim + RODAPE) };
 }
 
 /** Contador de visitas de página antiga: um dígito por quadradinho. */

@@ -11,20 +11,20 @@ import { nomeComEtiqueta } from './nome.js';
 import { ALTURA_FAIXA, desenharFaixa } from './progresso.js';
 import { quebrar } from './texto.js';
 
-export const L = 1800;
+export const L = 2000;
 const X = 104; // as cortinas ocupam os lados
 const W = L - X * 2;
 const VAO = 30;
 const COLUNA = (W - VAO * 3) / 4;
 const PLACA = COLUNA * 2 + VAO; // o nome e o nível ocupam duas das quatro colunas
 const PAD = 22;
-const SANEFA = 118;
-const Y0 = SANEFA + 44;
-const TOPO = 226;
-const FOTO = 190;
+const SANEFA = 100;
+const Y0 = SANEFA + 26;
+const TOPO = 214;
+const FOTO = 178;
 const FAIXA = Y0 + TOPO + VAO;
-const PALCO = 214; // piso e plateia
-const BANNER = 200;
+const PALCO = 176; // piso e plateia
+const BANNER = 170;
 export const DESCE = BANNER + 24;
 const SOMBRA = 'rgba(40,14,8,.38)';
 
@@ -68,7 +68,7 @@ function cordas(c, x1, x2, ate, cor) {
 
 /** Cenário, piso, cortinas e plateia. Cobre a imagem inteira. */
 export function desenharPalco(c, A, p) {
-  const chao = A - 176;
+  const chao = A - 150;
   // Cenário: sol e morros de papel
   c.save();
   c.save();
@@ -239,7 +239,7 @@ export function desenharCartoes(c, { t, cartoes }, p) {
 export function desenharPlateia(c, A, visitas, p) {
   plateia(c, A);
   const [w, h] = [330, 62];
-  const [x, y] = [(L - w) / 2, A - 156];
+  const [x, y] = [(L - w) / 2, A - 138];
   girar(c, L / 2, y + h / 2, -0.02, () => {
     papel(c, x, y, w, h, '#ffe39a', { raio: 6, borda: 5 });
     c.save();

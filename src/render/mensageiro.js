@@ -9,14 +9,14 @@ import { nomeComEtiqueta } from './nome.js';
 import { ALTURA_FAIXA, desenharFaixa } from './progresso.js';
 import { encurtar, quebrar } from './texto.js';
 
-export const L = 1600;
+export const L = 1920;
 const M = 24; // da imagem até a janela
 const W = L - M * 2;
 const PAD = 20; // da janela até o conteúdo
 const TITULO = 52;
 const FOTO = 168;
-const LISTA = 336;
-const LADO = 368;
+const LISTA = 400;
+const LADO = 440;
 const NIVEL = 690;
 const VAO = 16;
 const X = M + PAD;
@@ -28,12 +28,10 @@ const RODAPE = 48;
 const NA_LISTA = ['top8', 'clubes', 'links'];
 const NO_LADO = ['conquistas', 'piclog'];
 const NA_CONVERSA = ['sobre', 'jogando', 'depoimento'];
-export const BANNER = { x: X, y: Y0, w: DENTRO, h: 190, desce: 190 + VAO };
+export const BANNER = { x: X, y: Y0, w: DENTRO, h: 160, desce: 160 + VAO };
 
 export function planejarMensageiro(regua, d, fotos, t, corte) {
   const p = d.perfil;
-  const tm = Math.min(23, t);
-  const passo = Math.round(tm * 1.42);
   const visiveis = p.blocos.filter((b) => b.visivel && temConteudo(b.id, d)).map((b) => b.id);
   const texto = (conteudo, tam, w, max, forte = false) => {
     regua.font = fonte(p.fonteTexto, tam, forte);
@@ -53,9 +51,16 @@ export function planejarMensageiro(regua, d, fotos, t, corte) {
   const yFaixa = Y0 + (hTopo - ALTURA_FAIXA) / 2;
   const yCorpo = Y0 + hTopo + VAO;
 
+  const livre = Math.floor(fotos.H - yCorpo - VAO - RODAPE - M - fotos.desce);
+  /** Cada parte da janela usa a maior letra que cabe nela. */
+  const ajustar = (maior, fazer) => {
+    let r;
+    for (let k = maior; k >= 15; k -= 2) { r = fazer(k); if (r.h <= livre) break; }
+    return r;
+  };
+
   // ---------- lista de contatos e imagens ----------
-  const tl = Math.min(19, t);
-  const coluna = (ids, w) => {
+  const coluna = (ids, w) => ajustar(23, (tl) => {
     const grupos = [];
     let y = 12;
     for (const id of visiveis.filter((b) => ids.includes(b))) {
@@ -64,43 +69,35 @@ export function planejarMensageiro(regua, d, fotos, t, corte) {
       y += 40 + corpo.altura + 20;
     }
     return { grupos, w, h: y };
-  };
+  });
   const lista = coluna(NA_LISTA, LISTA);
   const lado = coluna(NO_LADO, LADO);
 
   // ---------- conversa ----------
   const espaco = (x) => (x.grupos.length ? x.w + VAO : 0);
   const wConversa = DENTRO - espaco(lista) - espaco(lado);
-  let y;
   const wMsg = wConversa - 36 - 18;
-  const falas = [];
-  y = DICA + 18;
-  const falar = (quem, corpo) => {
-    falas.push({ y, quem, corpo });
-    y += passo + 4 + corpo.altura + 20;
-  };
-  const mensagem = (conteudo, max) => {
-    const partes = texto(conteudo, tm, wMsg, max);
-    return {
-      altura: partes.length * passo,
-      desenhar(c, x, yy) {
-        c.font = fonte(p.fonteTexto, tm);
-        partes.forEach((s, i) => c.fillText(s, x, yy + passo * (i + 0.76)));
-      },
+  const conversa = ajustar(27, (tm) => {
+    const passo = Math.round(tm * 1.42);
+    const falas = [];
+    let y = DICA + 18;
+    const falar = (quem, conteudo, max) => {
+      const partes = texto(conteudo, tm, wMsg, max);
+      falas.push({ y, quem, partes });
+      y += passo * (partes.length + 1) + 24;
     };
-  };
-  for (const id of visiveis.filter((b) => NA_CONVERSA.includes(b))) {
-    if (id === 'sobre') falar([p.nome, 'diz:'], mensagem(p.sobre, Math.round(18 * corte)));
-    else if (id === 'jogando') falar([p.nome, 'está jogando:'], mensagem(p.jogando, 3));
-    else falar([d.depoimento.autor, 'diz:'], mensagem(d.depoimento.texto, Math.round(16 * corte)));
-  }
-  if (!falas.length) falar(['Robbie', 'diz:'], mensagem('Ninguém escreveu nada por aqui ainda. Para mudar o perfil, use /editar.', 4));
-  const hMensagens = y;
-
-  const h = Math.max(lista.h, lado.h, 300, hMensagens + VAO + RESPOSTA);
+    for (const id of visiveis.filter((b) => NA_CONVERSA.includes(b))) {
+      if (id === 'sobre') falar([p.nome, 'diz:'], p.sobre, Math.round(18 * corte));
+      else if (id === 'jogando') falar([p.nome, 'está jogando:'], p.jogando, 3);
+      else falar([d.depoimento.autor, 'diz:'], d.depoimento.texto, Math.round(16 * corte));
+    }
+    if (!falas.length) falar(['Robbie', 'diz:'], 'Ninguém escreveu nada por aqui ainda. Para mudar o perfil, use /editar.', 4);
+    return { falas, tm, passo, h: y + VAO + RESPOSTA };
+  });
+  const h = Math.max(lista.h, lado.h, conversa.h, livre);
   return {
     t, blocos: [], altura: Math.round(yCorpo + h + VAO + RODAPE + M) + fotos.desce,
-    janela: { linhas, hTexto, hTopo, yFaixa, yCorpo, lista, lado, xConversa: X + espaco(lista), falas, h, wConversa, tm, passo, clube: fotos.clube },
+    janela: { linhas, hTexto, hTopo, yFaixa, yCorpo, lista, lado, xConversa: X + espaco(lista), ...conversa, h, wConversa, clube: fotos.clube },
   };
 }
 
@@ -213,10 +210,8 @@ export function desenharMensageiro(c, { janela: q }, d, foto) {
     c.fillStyle = '#5b6b80';
     const nome = encurtar(c, f.quem[0], q.wConversa - 44 - c.measureText(` ${f.quem[1]}`).width);
     c.fillText(`${nome} ${f.quem[1]}`, xc + 18, fy + q.passo * 0.76);
-    c.save();
     c.fillStyle = p.cores.texto;
-    f.corpo.desenhar(c, xc + 36, fy + q.passo + 4);
-    c.restore();
+    f.partes.forEach((l, i) => c.fillText(l, xc + 36, fy + 4 + q.passo * (i + 1.76)));
   }
 
   // ---------- resposta e barra de baixo ----------

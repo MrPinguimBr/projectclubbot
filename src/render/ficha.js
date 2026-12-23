@@ -18,7 +18,7 @@ const NA_TABELA = ['sobre', 'ouvindo', 'jogando', 'links'];
 
 export function planejarFicha(regua, d, fotos, tamanho, corte) {
   const p = d.perfil;
-  const t = Math.min(22, tamanho);
+  const t = Math.min(26, tamanho);
   const passo = Math.round(t * 1.4);
   const visiveis = p.blocos.filter((b) => b.visivel && temConteudo(b.id, d));
   const cartoes = visiveis.filter((b) => !NA_TABELA.includes(b.id));

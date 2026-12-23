@@ -5,7 +5,7 @@ import { baixarDoDiscord, inspecionar, prepararImagem } from '../src/imagens/ind
 import { aplicarTema, avisoDeLeitura, lerLinks, limparTexto, moverBloco, normalizar, perfilPadrao } from '../src/perfil.js';
 import { repartir } from '../src/render/colunas.js';
 import { FONTES, MOLDURAS, PADROES, TEMAS } from '../src/render/catalogo.js';
-import { desenharPerfil } from '../src/render/index.js';
+import { TAMANHO, desenharPerfil } from '../src/render/index.js';
 
 const vazio = { nivel: null, carteira: { moedas: 0, gemas: 0 }, avatar: null, top8: [], depoimento: null, clube: null, piclog: null, banner: null, conquistas: [], visitas: 0, contagem: { recados: 0, depoimentos: 0 } };
 
@@ -67,8 +67,7 @@ test('desenha todas as opções, sempre dentro da altura máxima', async () => {
     };
     const png = await desenharPerfil({ ...vazio, perfil, visitas: 1234567, piclog: alta, banner: alta, conquistas: ['caranova', 'turma', 'querido', 'famoso'], clube: { nome: texto(32), foto: null }, top8: Array(8).fill({ nome: texto(32), avatar: null }), depoimento: { autor: texto(32), texto: texto(500) } });
     const img = await loadImage(png);
-    assert.ok(img.width > img.height);
-    assert.ok(img.height < 1400, `${fontes[i]}: ${img.height}, o conteúdo não pode ser cortado embaixo`);
+    assert.deepEqual([img.width, img.height], [TAMANHO.largura, TAMANHO.altura]);
   }
 });
 
@@ -99,10 +98,10 @@ test('etiqueta aparece ao lado do nome, em qualquer formato e com nome longo', a
       const img = await loadImage(await desenharPerfil({ ...vazio, perfil, clube: { nome: 'X', foto, etiqueta: w && (await cor(w, h)) } }));
       const x = createCanvas(img.width, img.height).getContext('2d');
       x.drawImage(img, 0, 0);
-      const { data } = x.getImageData(0, 0, img.width, 280);
+      const { data } = x.getImageData(0, 0, img.width, img.height);
       let menor = 9999, maior = 0;
       for (let i = 0; i < data.length; i += 4) if (data[i] < 60 && data[i + 1] > 200 && data[i + 2] < 60) { const px = (i / 4) % img.width; menor = Math.min(menor, px); maior = Math.max(maior, px); }
-      assert.ok(menor > 285 && maior > menor && maior < img.width - 40, `${formato}, ${nome.length} letras, ${w}x${h}: ${menor} a ${maior}`);
+      assert.ok(menor > 230 && maior > menor && maior < img.width - 40, `${formato}, ${nome.length} letras, ${w}x${h}: ${menor} a ${maior}`);
     }
   }
 });
@@ -141,7 +140,7 @@ test('banner funciona em todos os temas, com imagens de qualquer formato', async
     const sem = await loadImage(await desenharPerfil({ ...vazio, perfil }));
     for (const banner of [cor(1200, 40, '#000000'), cor(40, 1200, '#ffffff'), cor(1, 1, '#ff0000')]) {
       const com = await loadImage(await desenharPerfil({ ...vazio, perfil, banner }));
-      assert.ok(com.height > sem.height + 150, tema);
+      assert.deepEqual([com.width, com.height, sem.width, sem.height], [1600, 900, 1600, 900], tema);
     }
   }
 });
