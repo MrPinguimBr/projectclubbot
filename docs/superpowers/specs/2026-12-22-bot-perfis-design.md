@@ -159,6 +159,12 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 - A foto e o banner do perfil são sempre os do Discord. Só o Piclog aceita imagem enviada.
 - Ao salvar um Piclog novo, o antigo é apagado. "Voltar à versão anterior" troca textos e tema, e mantém a imagem atual.
 
+### Project Net (pedido em 23/12/2026)
+
+- Um desenho do Miiverse a cada 30 minutos, em embed, no canal que a staff escolher. Mostra comunidade, autor, data e o link do post no Archiverse.
+- O Archiverse não aceita leitura automática (`robots.txt`), então o bot não o consulta: usa uma lista aberta com 20.000 desenhos e baixa cada imagem do Internet Archive.
+- A hora do último e a posição na lista ficam no banco, para um reinício não repetir nem adiantar.
+
 ### Visitas
 
 - O contador soma no máximo uma visita por pessoa por dia e ignora o próprio dono.

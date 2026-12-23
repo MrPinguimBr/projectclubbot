@@ -3,6 +3,7 @@ import test from 'node:test';
 import { MessageFlags, MessageFlagsBitField, PermissionsBitField } from 'discord.js';
 import { createCanvas } from '@napi-rs/canvas';
 import { COMANDOS } from '../src/discord/comandos.js';
+import { ErroUsuario } from '../src/erros.js';
 import { criarGaleria } from '../src/discord/galeria.js';
 import { criarInteracoes } from '../src/discord/interacoes.js';
 import { seguro } from '../src/discord/telas.js';
@@ -27,7 +28,7 @@ async function palco(t, extra = {}) {
       member: { ...pessoa(quem), roles: { cache: new Map(quem === STAFF ? [[CARGO, 1]] : []) } }, memberPermissions: new PermissionsBitField(),
       members: new Map((membros ?? []).map((m) => [m, pessoa(m)])), users: new Map(),
       message: id ? { flags: new MessageFlagsBitField(publica ? 0 : MessageFlags.Ephemeral), content: 'original' } : undefined,
-      options: { getMember: () => (membro ? pessoa(membro) : null), getUser: () => (membro ? { id: membro } : null), getSubcommand: () => sub, getString: (k) => opcoes[k], getInteger: (k) => opcoes[k] },
+      options: { getMember: () => (membro ? pessoa(membro) : null), getUser: () => (membro ? { id: membro } : null), getSubcommand: () => sub, getString: (k) => opcoes[k], getInteger: (k) => opcoes[k], getChannel: (k) => opcoes[k] },
       fields: { getTextInputValue: (k) => campos[k] ?? '', getUploadedFiles: (k) => ({ first: () => (k === 'etiqueta' ? etiqueta : arquivo) }) },
       inCachedGuild: () => true, isRepliable: () => true, isChatInputCommand: () => Boolean(comando), isUserContextMenuCommand: () => false,
       isMessageComponent: () => Boolean(id) && !campos && !arquivo, isModalSubmit: () => Boolean(campos || arquivo),
@@ -60,7 +61,7 @@ const ehPremio = (r) => r.content?.startsWith('🏅');
 const ultimo = (s) => s.filter((r) => !ehPremio(r)).at(-1);
 
 test('os comandos são válidos e sem nomes repetidos', () => {
-  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 11);
+  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 12);
 });
 
 test('texto de membro não vira link disfarçado nem marcação', () => {
@@ -276,4 +277,21 @@ test('peças do tema não mudam sozinhas, nem por botões de telas antigas', asy
   await bd.q(`update perfis set publicado = publicado || '{"moldura":"selo","fonteTexto":"arcade","formato":"ficha","fundo":{"tipo":"cor","cor":"#000000"}}'::jsonb`);
   const p = await s.perfil(ANA);
   assert.deepEqual([p.tema, p.moldura, p.fonteTexto, p.formato, p.fundo.padrao], ['zine', 'fita', 'maquina', 'classico', 'xadrez']);
+});
+
+test('projectnet: só a staff liga, e o primeiro sai na hora', async (t) => {
+  const feito = [];
+  let falha = null;
+  const { agir, s } = await palco(t, { projectNet: { faltaNoCanal: (c) => c.falta ?? [], enviar: async (id) => { if (falha) throw falha; feito.push(id); } } });
+  const canal = { id: '500000000000000009' };
+  assert.match(ultimo(await agir(ANA, { comando: 'projectnet', sub: 'ligar', opcoes: { canal } })).content, /Só a staff/);
+  assert.match(ultimo(await agir(STAFF, { comando: 'projectnet', sub: 'agora' })).content, /desligado/);
+  assert.match(ultimo(await agir(STAFF, { comando: 'projectnet', sub: 'ligar', opcoes: { canal: { ...canal, falta: ['Inserir links'] } } })).content, /Inserir links/);
+  assert.equal((await s.lerProjectNet()).canal, null);
+  assert.match(ultimo(await agir(STAFF, { comando: 'projectnet', sub: 'ligar', opcoes: { canal } })).content, /ligado em/);
+  await agir(STAFF, { comando: 'projectnet', sub: 'agora' });
+  assert.deepEqual(feito, [canal.id, canal.id]);
+  falha = new ErroUsuario('O Internet Archive não respondeu agora.');
+  assert.match(ultimo(await agir(STAFF, { comando: 'projectnet', sub: 'ligar', opcoes: { canal } })).content, /ligado em[^]*ainda não saiu/);
+  assert.match(ultimo(await agir(STAFF, { comando: 'projectnet', sub: 'desligar' })).content, /desligado/);
 });

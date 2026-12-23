@@ -75,6 +75,12 @@ O Client Secret é uma senha: só vai nas variáveis de ambiente. Sem essas duas
 
 No PC, use `PAINEL_URL=http://localhost:3000` e adicione `http://localhost:3000/voltar` nos Redirects.
 
+## 5. Project Net
+
+`/projectnet ligar` escolhe um canal, e o bot manda nele um desenho do antigo Miiverse a cada 30 minutos. `/projectnet agora` manda um na hora e `/projectnet desligar` para. Só a staff usa.
+
+São 20.000 desenhos já sorteados do [Archiverse](https://archiverse.pretendo.network/), pelo projeto [Miiverse-Museum](https://github.com/beetosu/Miiverse-Museum) (licença em `src/projectnet/CREDITOS.txt`). A lista vem no código, e cada imagem é lida do Internet Archive na hora. Nada é guardado no banco. O bot precisa da permissão **Inserir links** no canal.
+
 ## Backup
 
 ```bash

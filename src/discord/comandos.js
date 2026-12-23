@@ -1,5 +1,5 @@
 import {
-  ApplicationCommandType, ContextMenuCommandBuilder, InteractionContextType, PermissionFlagsBits, SlashCommandBuilder,
+  ApplicationCommandType, ChannelType, ContextMenuCommandBuilder, InteractionContextType, PermissionFlagsBits, SlashCommandBuilder,
 } from 'discord.js';
 
 const cmd = (nome, descricao) => new SlashCommandBuilder().setName(nome).setDescription(descricao).setContexts(InteractionContextType.Guild);
@@ -26,5 +26,11 @@ export const COMANDOS = [
     .addSubcommand((s) => s.setName('liberar').setDescription('Encerra uma suspensão').addUserOption((o) => pessoa(o)).addStringOption(motivo))
     .addSubcommand((s) => s.setName('palavras').setDescription('Edita a lista de palavras proibidas'))
     .addSubcommand((s) => s.setName('registro').setDescription('Mostra as últimas ações da staff')),
+  cmd('projectnet', 'Desenhos do Miiverse no chat, de 30 em 30 minutos')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .addSubcommand((s) => s.setName('ligar').setDescription('Escolhe o canal e já manda o primeiro')
+      .addChannelOption((o) => o.setName('canal').setDescription('Onde postar?').setRequired(true).addChannelTypes(ChannelType.GuildText)))
+    .addSubcommand((s) => s.setName('desligar').setDescription('Para de postar'))
+    .addSubcommand((s) => s.setName('agora').setDescription('Manda um desenho agora')),
   new ContextMenuCommandBuilder().setName('Ver perfil').setType(ApplicationCommandType.User).setContexts(InteractionContextType.Guild),
 ].map((c) => c.toJSON());

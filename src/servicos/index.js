@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { ErroUsuario } from '../erros.js';
 import { criarColecao } from './colecao.js';
 import { criarServicosDoPainel } from './painel.js';
+import { criarServicosDoProjectNet } from './projectnet.js';
 import { LIMITES, imagensDoPerfil, limparTexto, normalizar, perfilPadrao, textosDoPerfil } from '../perfil.js';
 
 const MIN = 60_000;
@@ -80,6 +81,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
   const hoje = () => agora().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
   const colecao = criarColecao(bd, { agora, um, membro, exigirAtivo, avisar });
   const painel = criarServicosDoPainel(bd, { um, agora });
+  const projectNet = criarServicosDoProjectNet(bd, { um, agora, registrar: (...a) => registrar(...a) });
   const guardarBanner = (id, url) => bd.q('update membros set banner_url = $2 where id = $1', [id, url ?? null]);
 
   // ---------- perfil ----------
@@ -589,7 +591,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
   }
 
   return {
-    ...colecao, ...painel, guardarBanner, limparPerfil,
+    ...colecao, ...painel, ...projectNet, guardarBanner, limparPerfil,
     garantirMembro, atualizarMembro, saiu, exigirAtivo, perfil, rascunho, editar, publicar, descartar, desfazer, dadosDoDesenho,
     guardarImagem, aprovarImagem, removerImagem, enviarRecado, listarRecados, lerItem, apagarRecado,
     enviarDepoimento, listarDepoimentos, proximoPendente, aceitarDepoimento, apagarDepoimento, destacarDepoimento,

@@ -10,7 +10,7 @@ const SO_EU = MessageFlags.Ephemeral;
  * Liga os cliques e comandos às regras.
  * Todo clique é tratado como pedido de quem clicou: o texto do botão nunca prova permissão.
  */
-export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetch }) {
+export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, buscar = fetch }) {
   const ficha = (membro) => ({
     id: membro.id, nome: membro.displayName, avatar: membro.displayAvatarURL({ extension: 'png', size: 256, forceStatic: true }), entrouEm: membro.joinedAt,
   });
@@ -110,6 +110,28 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
     clubes: async (i) => { await i.deferReply({ flags: SO_EU }); await clubes(i); },
     avisos: async (i) => { await i.deferReply({ flags: SO_EU }); await avisos(i); },
     privacidade: async (i) => { await i.deferReply({ flags: SO_EU }); await privacidade(i); },
+    async projectnet(i) {
+      await i.deferReply({ flags: SO_EU });
+      exigirStaff(i);
+      const qual = i.options.getSubcommand();
+      if (qual === 'desligar') return dizer(i, (await s.desligarProjectNet(i.user.id)) ? 'Project Net desligado.' : 'O Project Net já estava desligado.');
+      if (qual === 'agora') {
+        const { canal } = await s.lerProjectNet();
+        if (!canal) throw new ErroUsuario('O Project Net está desligado. Use /projectnet ligar.');
+        await projectNet.enviar(canal);
+        return dizer(i, `Enviado em <#${canal}>.`);
+      }
+      const canal = i.options.getChannel('canal');
+      const falta = projectNet.faltaNoCanal(canal);
+      if (falta.length) throw new ErroUsuario(`Preciso destas permissões em <#${canal.id}>: ${falta.join(', ')}. Ajuste no canal e tente de novo.`);
+      await s.ligarProjectNet(i.user.id, canal.id);
+      const ligado = `Project Net ligado em <#${canal.id}>. Vou mandar um desenho do Miiverse a cada 30 minutos.`;
+      try { await projectNet.enviar(canal.id); } catch (erro) {
+        if (!(erro instanceof ErroUsuario)) throw erro;
+        return dizer(i, `${ligado}\nO primeiro ainda não saiu: ${erro.message}`);
+      }
+      return dizer(i, ligado);
+    },
     async mod(i) {
       exigirStaff(i);
       const sub = i.options.getSubcommand();

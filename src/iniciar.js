@@ -6,6 +6,7 @@ import { COMANDOS } from './discord/comandos.js';
 import { criarGaleria } from './discord/galeria.js';
 import { criarInteracoes } from './discord/interacoes.js';
 import { seguro } from './discord/telas.js';
+import { criarProjectNet } from './discord/projectnet.js';
 import { criarPainel } from './painel/index.js';
 import { carregarFontes } from './render/fontes.js';
 import { criarServicos } from './servicos/index.js';
@@ -41,7 +42,8 @@ export async function iniciar() {
   }
 
   const galeria = criarGaleria(s);
-  const tratar = criarInteracoes({ s, galeria, config, avisarStaff });
+  const projectNet = criarProjectNet({ s, acharCanal: (id) => cliente.channels.fetch(id) });
+  const tratar = criarInteracoes({ s, galeria, config, avisarStaff, projectNet });
 
   const painel = criarPainel({
     s, galeria, ...config.painel,
@@ -71,7 +73,9 @@ export async function iniciar() {
       await cliente.users.send(id, { content: `**Novidades no Project Club**\n${mostrados}${resto}\n\nPara parar: /privacidade no servidor.`.slice(0, 2000) }).catch(() => {});
     }
   });
+  const horaDoDesenho = seguroDeErro('project net', () => projectNet.conferirHora());
   let relogio;
+  let relogioDoDesenho;
 
   cliente.once(Events.ClientReady, async () => {
     try {
@@ -80,6 +84,7 @@ export async function iniciar() {
       console.log(`Pronto! ${cliente.user.tag} está em ${servidor.name}. Versão ${versao}, comandos: ${COMANDOS.map((c) => c.name).join(', ')}.`);
       await rotina();
       relogio = setInterval(rotina, 60 * 60 * 1000);
+      relogioDoDesenho = setInterval(horaDoDesenho, 60 * 1000);
     } catch (erro) {
       console.error('Não consegui preparar o servidor. Confira o GUILD_ID e se o bot foi convidado:', erro.message);
       await parar(1);
@@ -91,6 +96,7 @@ export async function iniciar() {
     if (parando) return;
     parando = true;
     clearInterval(relogio);
+    clearInterval(relogioDoDesenho);
     painel.close();
     painel.closeAllConnections();
     await cliente.destroy();

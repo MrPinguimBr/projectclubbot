@@ -101,13 +101,16 @@ const DETALHE = {
   avisos: 'Recados novos, conquistas, quem colocou você nos amigos e depoimentos para aceitar ou recusar.',
   privacidade: 'Liga visitantes recentes e resumo por mensagem, desbloqueia pessoas, baixa ou apaga os seus dados.',
   'Ver perfil': 'Clique com o botão direito em alguém e abra Apps.',
+  'projectnet ligar': 'O bot manda um desenho do antigo Miiverse a cada 30 minutos nesse canal. São 20.000, sem repetir até passar por todos.',
+  'projectnet desligar': 'Ligar de novo continua de onde parou.',
+  'projectnet agora': 'Bom para testar. A contagem dos 30 minutos recomeça.',
   'mod suspender': 'Por 1, 7 ou 30 dias, ou até a staff liberar. A pessoa vê o motivo.',
   'mod liberar': 'Encerra a suspensão antes do prazo.',
   'mod palavras': 'Vale a palavra inteira, com ou sem acento.',
   'mod registro': 'Mostra as últimas 15 ações, com quem fez e por quê.',
 };
-const comandos = COMANDOS.flatMap((c) => (c.name === 'mod'
-  ? c.options.map((o) => ({ nome: `mod ${o.name}`, desc: o.description, ops: o.options ?? [], staff: true }))
+const comandos = COMANDOS.flatMap((c) => (c.options?.[0]?.type === 1
+  ? c.options.map((o) => ({ nome: `${c.name} ${o.name}`, desc: o.description, ops: o.options ?? [], staff: true }))
   : [{ nome: c.name, desc: c.description || 'Abre o perfil da pessoa.', ops: c.options ?? [], menu: c.type === 2 }]));
 const linhaComando = (c) => `<li class=item data-b="${esc(`${c.nome} ${c.desc} ${DETALHE[c.nome] ?? ''}`)}"><h3>${c.menu ? '' : '/'}${esc(c.nome)}${c.ops.map((o) => ` <i>${esc(o.name)}${o.required ? '' : ' (opcional)'}</i>`).join(',')}</h3><p><b>${esc(c.desc)}</b> ${esc(DETALHE[c.nome] ?? '')}</p></li>`;
 const galeria = (tipo, itens, extra = '') => `<ul class="grade ${extra}">${Object.entries(itens).map(([id, v]) => {
