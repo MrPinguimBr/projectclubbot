@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { exportar, restaurar } from '../src/banco/copia.js';
 import { abrirBanco } from '../src/banco/index.js';
+import { PRECOS, nomeDoItem, quantia } from '../src/loja.js';
 import { CONQUISTAS } from '../src/render/catalogo.js';
 import { ANA, BIA, CAIO, DIA, STAFF, montar } from './apoio.js';
 
@@ -364,4 +365,54 @@ test('toda conquista é possível', () => {
   const muito = { publicou: true, piclog: true, clube: true, recadosFeitos: 1e4, recadosRecebidos: 1e4, amigos: 8, amigoDe: 99, depoimentosFeitos: 99, depoimentosRecebidos: 99, visitas: 1e5, diasNoServidor: 999 };
   const nada = { publicou: false, piclog: false, clube: false, recadosFeitos: 0, recadosRecebidos: 0, amigos: 0, amigoDe: 0, depoimentosFeitos: 0, depoimentosRecebidos: 0, visitas: 0, diasNoServidor: 0 };
   for (const [id, q] of Object.entries(CONQUISTAS)) assert.deepEqual([Boolean(q.ganhou(muito)), Boolean(q.ganhou(nada))], [true, false], id);
+});
+
+test('compras: dois cliques cobram uma vez, e o saldo nunca é gasto duas vezes', async (t) => {
+  const { s, bd } = await montar(t);
+  await s.mudarCarteira(STAFF, ANA, { moedas: 500 });
+  const dois = await Promise.allSettled([s.comprar(ANA, 'tema:fliperama'), s.comprar(ANA, 'tema:fliperama'), s.comprar(ANA, 'tema:locadora')]);
+  assert.equal(dois.filter((r) => r.status === 'fulfilled').length, 1);
+  assert.equal((await s.verCarteira(ANA)).moedas, 100);
+  await nega(s.comprar(ANA, '__proto__'), /não está mais à venda/);
+  assert.equal((await s.baixarDados(ANA)).compras.length, 1);
+  await s.apagarDados(ANA);
+  assert.equal((await bd.q('select 1 from compras')).length, 0);
+});
+
+test('ganhos: cada nível e cada dia pagam uma vez só', async (t) => {
+  const { s, relogio } = await montar(t);
+  const ganhar = (xp) => s.somarXp([{ ficha: { id: ANA, nome: 'Ana', avatar: null }, xp, mensagens: 1, minutos: 0 }]);
+  assert.deepEqual(await ganhar(300), [{ id: ANA, nivel: 2, premio: { moedas: 200, gemas: 0 } }]);
+  // Desligar o XP zera o nível; refazer o caminho não paga de novo.
+  await s.alternarXp(ANA); await s.alternarXp(ANA);
+  assert.equal((await ganhar(300))[0].premio, null);
+  assert.equal((await ganhar(2000))[0].premio.gemas, 1);
+  const { moedas } = await s.verCarteira(ANA);
+  await Promise.allSettled([s.pegarBonus(ANA), s.pegarBonus(ANA)]);
+  assert.equal((await s.verCarteira(ANA)).moedas, moedas + 20);
+  relogio.passar(DIA);
+  await s.pegarBonus(ANA);
+  assert.equal((await s.verCarteira(ANA)).moedas, moedas + 40);
+});
+
+test('todo item da loja existe, e quem já tinha nível recebe ao abrir', async (t) => {
+  for (const item of Object.keys(PRECOS)) assert.ok(nomeDoItem(item) && quantia(PRECOS[item]), item);
+  const { s, bd } = await montar(t);
+  await bd.q('insert into niveis (membro, xp, mensagens, minutos) values ($1, 300, 1, 0)', [ANA]);
+  assert.deepEqual((await s.abrirLoja(ANA)).atrasado, { moedas: 200, gemas: 0 });
+  const dep = await s.abrirLoja(ANA);
+  assert.deepEqual([dep.atrasado, dep.moedas], [null, 200]);
+});
+
+test('a atualização da loja mantém o saldo e paga as conquistas antigas, menos as do álbum', async (t) => {
+  const { bd, s } = await montar(t);
+  await bd.tx(async (q) => {
+    await q.exec("drop table compras; alter table carteiras drop column nivel_pago; alter table carteiras drop column bonus_dia");
+    await q(`insert into carteiras values ('${ANA}', 70, 3)`);
+    for (const [m, c] of [[ANA, 'famoso'], [ANA, 'sortudo'], [ANA, 'turma'], [BIA, 'albumcheio'], [CAIO, 'turma']]) await q('insert into conquistas (membro, id, ganha_em) values ($1, $2, now())', [m, c]);
+    await q.exec(readFileSync(new URL('../src/banco/migracoes/009_loja.sql', import.meta.url), 'utf8'));
+  });
+  const saldos = [];
+  for (const id of [ANA, BIA, CAIO]) saldos.push(await s.verCarteira(id));
+  assert.deepEqual(saldos, [{ moedas: 70, gemas: 5 }, { moedas: 0, gemas: 0 }, { moedas: 0, gemas: 1 }]);
 });

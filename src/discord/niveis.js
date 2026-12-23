@@ -50,7 +50,7 @@ export function criarContador({ s, config, avisar, agora = Date.now, sortear = (
     const ganhos = juntos;
     juntos = new Map();
     for (const [id, t] of ultimoXp) if (agora() - t > MINUTO) ultimoXp.delete(id);
-    for (const { id, nivel } of await s.somarXp([...ganhos.values()])) await avisar(ganhos.get(id).canal, id, nivel);
+    for (const { id, nivel, premio } of await s.somarXp([...ganhos.values()])) await avisar(ganhos.get(id).canal, id, nivel, premio);
   }
   return { mensagem, gravar };
 }

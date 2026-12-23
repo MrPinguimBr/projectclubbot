@@ -1,7 +1,8 @@
 // Gera a página do catálogo do Robbie a partir do próprio código: npm run catalogo -- pasta
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
-import { CORES } from '../src/discord/cores.js';
+import { CORES } from '../src/cores.js';
+import { PRECOS, quantia } from '../src/loja.js';
 import { COMANDOS } from '../src/discord/comandos.js';
 import { LIMITES, aplicarTema, normalizar, perfilPadrao } from '../src/perfil.js';
 import { BLOCOS, BORDAS, CONQUISTAS, FONTES, MOLDURAS, PADROES, TEMAS, TITULOS } from '../src/render/catalogo.js';
@@ -100,6 +101,7 @@ const DETALHE = {
   conquistas: 'Mostra as que você tem e o que falta para ganhar as outras. Destaque até 4 no perfil.',
   clubes: 'Cada pessoa participa de um clube só, e entrar em outro troca. A etiqueta do clube aparece ao lado do nome no perfil. Só o dono do servidor cria, edita e apaga clubes.',
   cores: 'Você fica com uma cor por vez. O bot cria e cuida dos cargos sozinho.',
+  loja: 'Mostra o seu saldo, o bônus de 20 moedas do dia e cada item antes de comprar. Nível dá 100 moedas, cada 5 níveis dão 1 gema e cada conquista dá 1 gema.',
   tocar: 'Busca no Audius, com sugestões enquanto você digita, ou toca um MP3 seu. A jukebox aparece no chat com botões de pausar, pular, parar, fila, volume e repetir.',
   jukebox: 'Útil quando o painel subiu demais na conversa.',
   ranking: 'As 10 pessoas com mais XP, e a sua posição. O seu nível e a barra de XP ficam no perfil. Mensagens dão de 15 a 25 XP, uma vez por minuto, e call com companhia dá 10 por minuto.',
@@ -118,9 +120,10 @@ const comandos = COMANDOS.flatMap((c) => (c.options?.[0]?.type === 1
   ? c.options.map((o) => ({ nome: `${c.name} ${o.name}`, desc: o.description, ops: o.options ?? [], staff: true }))
   : [{ nome: c.name, desc: c.description || 'Abre o perfil da pessoa.', ops: c.options ?? [], menu: c.type === 2 }]));
 const linhaComando = (c) => `<li class=item data-b="${esc(`${c.nome} ${c.desc} ${DETALHE[c.nome] ?? ''}`)}"><h3>${c.menu ? '' : '/'}${esc(c.nome)}${c.ops.map((o) => ` <i>${esc(o.name)}${o.required ? '' : ' (opcional)'}</i>`).join(',')}</h3><p><b>${esc(c.desc)}</b> ${esc(DETALHE[c.nome] ?? '')}</p></li>`;
+const preco = (item) => (PRECOS[item] ? `${quantia(PRECOS[item])} em /loja` : 'Grátis');
 const galeria = (tipo, itens, extra = '') => `<ul class="grade ${extra}">${Object.entries(itens).map(([id, v]) => {
   const nome = typeof v === 'string' ? v : v.nome;
-  return `<li class=item data-b="${esc(`${tipo} ${nome} ${id}`)}"><img src="img/${tipo}-${id}.webp" alt="${esc(nome)}"${tipo === 'tema' ? '' : ' loading=lazy'}><b>${esc(nome)}</b><code>${id}</code></li>`;
+  return `<li class=item data-b="${esc(`${tipo} ${nome} ${id}`)}"><img src="img/${tipo}-${id}.webp" alt="${esc(nome)}"${tipo === 'tema' ? '' : ' loading=lazy'}><b>${esc(nome)}</b>${tipo === 'tema' ? `<span>${preco(`tema:${id}`)}</span>` : ''}<code>${id}</code></li>`;
 }).join('')}</ul>`;
 const conta = (o) => Object.keys(o).length;
 const secao = (id, titulo, texto, corpo) => `<section id=${id}><h2>${titulo}</h2>${texto ? `<p class=nota>${texto}</p>` : ''}${corpo}</section>`;
@@ -143,7 +146,7 @@ const LIM = [
 ];
 const IDEIAS = [
   ['Clubes criados pelos membros', 'Hoje só o dono do servidor cria.'], ['Cutucadas', 'Um oi rápido no perfil de alguém.'], ['Sorte do dia', 'Uma frase nova por dia.'],
-  ['Enquetes e quizzes', 'Criados pelos próprios membros.'], ['Desafio semanal', 'Uma atividade para o servidor inteiro.'], ['Moedas', 'Ganhas ao participar, para desbloquear temas.'],
+  ['Enquetes e quizzes', 'Criados pelos próprios membros.'], ['Desafio semanal', 'Uma atividade para o servidor inteiro.'],
 ];
 const hoje = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 const cosmeticos = [TEMAS, CORES, CONQUISTAS].reduce((n, o) => n + conta(o), 0);
@@ -197,7 +200,7 @@ footer{background:#0c6468;color:#fff;padding-block:24px}
 <p id=nada hidden>Nada com esse nome. Tente outra palavra.</p>
 ${secao('comandos', 'Comandos', 'Digite no servidor. O que aparece em rosa é o que o comando pede.', `<ul class=lista>${comandos.filter((c) => !c.staff).map(linhaComando).join('')}</ul><h3 class=sub>Só para a staff</h3><ul class=lista>${comandos.filter((c) => c.staff).map(linhaComando).join('')}</ul><h3 class=sub>Botões</h3><ul class=lista>${BOTOES.map(([a, b]) => `<li class=item data-b="botao ${esc(a + b)}"><h3>${a}</h3><p>${b}</p></li>`).join('')}</ul>`)}
 ${secao('temas', 'Temas', 'Cada tema é um pacote fechado: fundo, cores, fontes, moldura e caixas vêm juntos, e só dá para trocar o tema inteiro. Os textos e as imagens da pessoa continuam. As pessoas das imagens são exemplos.', galeria('tema', TEMAS, 'temas'))}
-${secao('cores', 'Cores', 'Mudam a cor do nome no servidor. Escolha uma em /cores.', `<ul class=lista>${Object.entries(CORES).map(([id, c]) => `<li class=item data-b="cor ${esc(`${c.nome} ${id}`)}"><h3><i class=amostra style="background:#${c.cor.toString(16)}"></i>${esc(c.nome)}</h3><p>#${c.cor.toString(16).toUpperCase()}</p></li>`).join('')}</ul>`)}
+${secao('cores', 'Cores', 'Mudam a cor do nome no servidor. Escolha uma em /cores; as que têm preço são da /loja.', `<ul class=lista>${Object.entries(CORES).map(([id, c]) => `<li class=item data-b="cor ${esc(`${c.nome} ${id}`)}"><h3><i class=amostra style="background:#${c.cor.toString(16).padStart(6, '0')}"></i>${esc(c.nome)}</h3><p>${preco(`cor:${id}`)}</p></li>`).join('')}</ul>`)}
 ${secao('conquistas', 'Conquistas', 'Cada uma vem uma vez só e nunca é perdida.', `<ul class="grade mini">${Object.entries(CONQUISTAS).map(([id, q]) => `<li class=item data-b="conquista ${esc(`${q.nome} ${id} ${q.como} ${q.metal}`)}"><img src="img/conquista-${id}.webp" alt="${esc(q.nome)}" loading=lazy><b>${esc(q.nome)}</b><span>${esc(q.como)}</span><code>${id}</code></li>`).join('')}</ul>`)}
 ${secao('pecas', 'Peças para temas novos', 'Ninguém escolhe estas peças no bot. Elas servem para montar temas: use os códigos para pedir um tema novo.', `<h3 class=sub>Fontes</h3>${galeria('fonte', FONTES)}<h3 class=sub>Molduras</h3>${galeria('moldura', MOLDURAS, 'mini')}<h3 class=sub>Desenhos de fundo</h3>${galeria('padrao', PADROES)}<h3 class=sub>Bordas das caixas</h3>${galeria('borda', BORDAS)}<h3 class=sub>Títulos das caixas</h3>${galeria('titulo', TITULOS)}`)}
 ${secao('limites', 'Limites', '', `<dl>${LIM.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`)}

@@ -61,7 +61,7 @@ const ehPremio = (r) => r.content?.startsWith('🏅');
 const ultimo = (s) => s.filter((r) => !ehPremio(r)).at(-1);
 
 test('os comandos são válidos e sem nomes repetidos', () => {
-  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 16);
+  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 17);
 });
 
 test('texto de membro não vira link disfarçado nem marcação', () => {
@@ -301,9 +301,31 @@ test('nível no perfil, ranking e desligar o XP pela privacidade', async (t) => 
   assert.match(ultimo(await agir(ANA, { comando: 'ranking' })).embeds[0].toJSON().description, /Ninguém tem XP/);
   await s.somarXp([{ ficha: { id: ANA, nome: 'Ana', avatar: null }, xp: 300, mensagens: 20, minutos: 75 }]);
   assert.deepEqual((await s.dadosDoDesenho(ANA)).nivel, { nivel: 2, noNivel: 45, precisa: 220 });
-  assert.match(ultimo(await agir(BIA, { id: `per:texto:${ANA}`, publica: true })).content, /Nível 2:\*\* 45 de 220 XP\n\*\*Moedas:\*\* 0/);
+  assert.match(ultimo(await agir(BIA, { id: `per:texto:${ANA}`, publica: true })).content, /Nível 2:\*\* 45 de 220 XP\n\*\*Moedas:\*\* 200 · \*\*Gemas:\*\* 1/);
   assert.match(ultimo(await agir(BIA, { comando: 'ranking' })).embeds[0].toJSON().description, /🥇 \*\*Ana\*\* · nível 2/);
   assert.match(ultimo(await agir(ANA, { id: 'pri:xp' })).content, /Níveis e XP:\*\* desligado/);
   assert.equal((await s.dadosDoDesenho(ANA)).nivel, null);
   assert.match(ultimo(await agir(ANA, { id: 'pri:xp' })).content, /Níveis e XP:\*\* ligado/);
+});
+
+test('loja: ver, comprar e usar; sem comprar não dá para usar', async (t) => {
+  const { agir, s } = await palco(t);
+  await s.conferirConquistas(ANA); // 1 gema
+  const inicio = ultimo(await agir(ANA, { comando: 'loja' }));
+  assert.match(inicio.content, /\*\*0 🪙\*\* e \*\*1 💎/);
+  assert.match(ultimo(await agir(ANA, { id: 'loj:bonus' })).content, /\*\*20 🪙/);
+  assert.match(ultimo(await agir(ANA, { id: 'loj:bonus' })).content, /já pegou/);
+  const tela = ultimo(await agir(ANA, { id: 'loj:tema', valores: ['tema:teatro'] }));
+  assert.equal(tela.files.length, 1);
+  assert.match(ultimo(await agir(ANA, { id: 'loj:comprar:tema:teatro' })).content, /Ainda falta: 4 gemas/);
+  for (const a of [{ id: 'loj:usar:tema:teatro' }, { id: 'ed:tema', valores: ['teatro'] }]) assert.match(ultimo(await agir(ANA, a)).content, /à venda por 5 gemas/);
+  assert.equal((await s.rascunho(ANA)).perfil.tema, 'janela');
+  const temas = (r) => r.components.flatMap((l) => l.components).find((c) => c.custom_id === 'ed:tema').options.map((o) => o.value);
+  assert.ok(!temas(ultimo(await agir(ANA, { comando: 'editar' }))).includes('teatro'));
+  await s.mudarCarteira(STAFF, ANA, { gemas: 5 });
+  assert.match(ultimo(await agir(ANA, { id: 'loj:comprar:tema:teatro' })).content, /Já é seu/);
+  assert.ok(temas(ultimo(await agir(ANA, { id: 'loj:usar:tema:teatro' }))).includes('teatro'));
+  assert.equal((await s.rascunho(ANA)).perfil.tema, 'teatro');
+  assert.equal(ultimo(await agir(ANA, { id: 'loj:cor', valores: ['cor:ouro'] })).embeds.length, 1);
+  for (const lixo of ['constructor', 'tema:janela', 'tema:nada']) assert.match(ultimo(await agir(ANA, { id: 'loj:tema', valores: [lixo] })).content, /não está mais à venda/);
 });

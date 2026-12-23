@@ -2,6 +2,7 @@ import { AttachmentBuilder, MessageFlags, PermissionFlagsBits } from 'discord.js
 import { criarCores } from './cores.js';
 import { ErroUsuario } from '../erros.js';
 import { MAX_BYTES, baixarDoDiscord, prepararImagem } from '../imagens/index.js';
+import { GANHOS, PRECOS, nomeDoItem, quantia } from '../loja.js';
 import { aplicarTema, lerLinks, moverBloco } from '../perfil.js';
 import * as t from './telas.js';
 
@@ -68,7 +69,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
   async function editor(i, opcoes) {
     const estado = await s.rascunho(i.user.id);
     const png = await galeria.desenhar(i.user.id, { editando: true });
-    await i.editReply(t.telaEditor(estado, png, opcoes));
+    await i.editReply(t.telaEditor(estado, png, { ...opcoes, compras: await s.comprasDe(i.user.id) }));
   }
 
   async function lista(i, tipo, dono, pagina) {
@@ -87,6 +88,13 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
     if (novas.length) await i.followUp({ content: t.textoConquistaNova(novas), flags: SO_EU });
   }
   const avisos = async (i) => i.editReply(t.telaAvisos(await s.listarAvisos(i.user.id), await s.proximoPendente(i.user.id)));
+  const loja = async (i, nota) => i.editReply(t.telaLoja(await s.abrirLoja(i.user.id), nota));
+  async function itemDaLoja(i, item) {
+    if (!Object.hasOwn(PRECOS, item)) throw new ErroUsuario('Isso não está mais à venda. Abra /loja de novo.');
+    const [tipo, id] = item.split(':');
+    const png = tipo === 'tema' ? await galeria.desenhar(i.user.id, { tema: id }) : null;
+    await i.editReply(t.telaItemDaLoja(item, await s.abrirLoja(i.user.id), png));
+  }
   const top8 = async (i) => i.editReply(t.telaTop8(await s.listarTop8(i.user.id)));
   const privacidade = async (i) => i.editReply(t.telaPrivacidade(await s.preferencias(i.user.id), await s.listarBloqueados(i.user.id), (await s.verNivel(i.user.id)).ligado));
 
@@ -113,6 +121,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
     privacidade: async (i) => { await i.deferReply({ flags: SO_EU }); await privacidade(i); },
     async ranking(i) { await i.deferReply(); await i.editReply(t.telaRanking(await s.ranking(), await s.verNivel(i.user.id), i.user.id)); },
     cores: (i) => cores.abrir(i),
+    loja: async (i) => { await i.deferReply({ flags: SO_EU }); await loja(i); },
     ...musica?.comandos,
     async projectnet(i) {
       await i.deferReply({ flags: SO_EU });
@@ -318,6 +327,23 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
     },
     av: { abrir: async (i) => { await preparar(i); await avisos(i); } },
     cor: { escolher: (i) => cores.escolher(i) },
+    loj: {
+      abrir: async (i) => { await i.deferUpdate(); await loja(i); },
+      tema: async (i) => { await i.deferUpdate(); await itemDaLoja(i, i.values[0]); },
+      cor: async (i) => { await i.deferUpdate(); await itemDaLoja(i, i.values[0]); },
+      bonus: async (i) => { await i.deferUpdate(); await s.pegarBonus(eu(i)); await loja(i, `Você pegou ${quantia({ moedas: GANHOS.bonusDoDia })}. Volte amanhã!`); },
+      async comprar(i, tipo, id) {
+        await i.deferUpdate();
+        await s.comprar(eu(i), `${tipo}:${id}`);
+        await itemDaLoja(i, `${tipo}:${id}`);
+      },
+      async usar(i, tipo, id) {
+        if (tipo === 'cor') return cores.escolher(i, id);
+        await i.deferUpdate();
+        await s.editar(eu(i), (p) => aplicarTema(p, id));
+        return editor(i, { aba: 'tema', nota: `${nomeDoItem(`tema:${id}`)} aplicado. Clique em Salvar para todo mundo ver.` });
+      },
+    },
     mus: musica?.rotas ?? {},
     pri: {
       xp: async (i) => { await i.deferUpdate(); await s.alternarXp(eu(i)); await privacidade(i); },

@@ -81,11 +81,11 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
     q('insert into avisos (membro, texto, criado_em) values ($1, $2, $3)', [id, texto, agora()]);
 
   const hoje = () => agora().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
-  const colecao = criarColecao(bd, { agora, um, membro, exigirAtivo, avisar });
   const painel = criarServicosDoPainel(bd, { um, agora });
   const projectNet = criarServicosDoProjectNet(bd, { um, agora, registrar: (...a) => registrar(...a) });
-  const niveis = criarServicosDeNiveis(bd, { um, garantirMembro });
-  const carteira = criarServicosDaCarteira(bd, { um, membro, avisar, registrar: (...a) => registrar(...a) });
+  const carteira = criarServicosDaCarteira(bd, { um, membro, avisar, exigirAtivo, agora, hoje, registrar: (...a) => registrar(...a) });
+  const colecao = criarColecao(bd, { agora, um, membro, exigirAtivo, avisar, somar: carteira.somar });
+  const niveis = criarServicosDeNiveis(bd, { um, garantirMembro, pagarNiveis: carteira.pagarNiveis });
   const lerCargosDeCor = async () => (await um(bd.q, "select valor from configuracao where chave = 'cores'"))?.valor ?? {};
   const guardarCargosDeCor = (cargos) => bd.q("insert into configuracao (chave, valor) values ('cores', $1::jsonb) on conflict (chave) do update set valor = $1::jsonb", [JSON.stringify(cargos)]);
   const guardarBanner = (id, url) => bd.q('update membros set banner_url = $2 where id = $1', [id, url ?? null]);
@@ -127,6 +127,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
       const l = await linhaPerfil(q, id);
       const atual = rascunhoVale(l) ? normalizar(l.rascunho) : publicadoDe(l);
       const novo = normalizar(await mudar(structuredClone(atual)));
+      if (novo.tema !== atual.tema) await carteira.exigirItem(id, `tema:${novo.tema}`, q);
       await q('update perfis set rascunho = $2, rascunho_em = $3 where membro = $1', [id, JSON.stringify(novo), agora()]);
       // O que já está publicado só sai quando a pessoa salvar.
       await apagarTrocadas(q, id, [atual], [novo, l.publicado, l.anterior]);
@@ -485,6 +486,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
       conquistas: await t('select id, destaque, ganha_em from conquistas where membro = $1 order by ganha_em'),
       nivel: (await t('select xp, mensagens, minutos from niveis where membro = $1'))[0] ?? null,
       carteira: await carteira.verCarteira(id),
+      compras: await t('select item, moedas, gemas, comprado_em from compras where membro = $1 order by comprado_em'),
       figurinhas: await t('select id, quantidade, primeira_em from figurinhas where membro = $1 order by id'),
       amigos: await t('select amigo, posicao from top8 where dono = $1 order by posicao'),
       clube: await t('select c.nome, m.entrou_em from clube_membros m join clubes c on c.id = m.clube where m.membro = $1'),

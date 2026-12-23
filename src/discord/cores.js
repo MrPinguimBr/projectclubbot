@@ -1,14 +1,8 @@
 import { ActionRowBuilder, EmbedBuilder, MessageFlags, PermissionFlagsBits, StringSelectMenuBuilder } from 'discord.js';
+import { CORES } from '../cores.js';
 import { ErroUsuario } from '../erros.js';
+import { PRECOS } from '../loja.js';
 
-/** Cada cor vira um cargo sem nenhuma permissão. A segunda cor só aparece em servidores com cargos em degradê. */
-export const CORES = {
-  cereja: { nome: 'Cereja', emoji: '🍒', cor: 0xf0476a, segunda: 0xff8fb1 },
-  tangerina: { nome: 'Tangerina', emoji: '🍊', cor: 0xff8a34, segunda: 0xffd23f },
-  limao: { nome: 'Limão', emoji: '🍋', cor: 0x8bcf3f, segunda: 0xe4f25a },
-  oceano: { nome: 'Oceano', emoji: '🌊', cor: 0x35a7ff, segunda: 0x3fe0d0 },
-  uva: { nome: 'Uva', emoji: '🍇', cor: 0xa566ff, segunda: 0xff77dd },
-};
 const nomeDoCargo = (c) => `${c.emoji} ${c.nome}`;
 const SEM_PERMISSAO = 'Preciso da permissão **Gerenciar cargos** para cuidar das cores. Peça para o dono do servidor ligar no meu cargo.';
 
@@ -45,12 +39,17 @@ export function criarCores({ s }) {
 
   const atualDe = (membro, cargos) => Object.keys(CORES).find((id) => membro.roles.cache.has(cargos[id].id));
 
-  function tela(cargos, atual, aviso) {
-    const linhas = Object.keys(CORES).map((id) => `<@&${cargos[id].id}>${id === atual ? ' ← a sua' : ''}`);
+  /** Mostra as grátis, as compradas e a que a pessoa já usa. */
+  function tela(cargos, atual, compras, aviso) {
+    const minhas = Object.keys(CORES).filter((id) => !PRECOS[`cor:${id}`] || compras.includes(`cor:${id}`) || id === atual);
+    const linhas = minhas.map((id) => `<@&${cargos[id].id}>${id === atual ? ' ← a sua' : ''}`);
     return {
-      embeds: [new EmbedBuilder().setColor(CORES[atual]?.cor ?? 0x8a2be2).setTitle('🎨 | Cores').setDescription(`${aviso ? `${aviso}\n\n` : ''}Escolha a cor do seu nome no servidor.\n\n${linhas.join('\n')}`)],
+      embeds: [new EmbedBuilder().setColor(CORES[atual]?.cor ?? 0x8a2be2).setTitle('🎨 | Cores').setDescription(`${aviso ? `${aviso}\n\n` : ''}Escolha a cor do seu nome no servidor.\n\n${linhas.join('\n')}${minhas.length < Object.keys(CORES).length ? '\n\nTem mais cores em /loja.' : ''}`)],
+      content: '',
+      files: [],
+      attachments: [],
       components: [new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId('cor:escolher').setPlaceholder('Escolha uma cor').addOptions(
-        ...Object.entries(CORES).map(([id, c]) => ({ label: c.nome, value: id, emoji: c.emoji, default: id === atual })),
+        ...minhas.map((id) => ({ label: CORES[id].nome, value: id, emoji: CORES[id].emoji, default: id === atual })),
         { label: 'Sem cor', value: 'nenhuma', emoji: '🚫', description: 'Tira o cargo de cor' },
       ))],
       allowedMentions: { parse: [] },
@@ -61,14 +60,14 @@ export function criarCores({ s }) {
     await i.deferReply({ flags: MessageFlags.Ephemeral });
     await s.exigirAtivo(i.user.id);
     const { cargos } = await prepararCargos(i.guild);
-    await i.editReply(tela(cargos, atualDe(i.member, cargos)));
+    await i.editReply(tela(cargos, atualDe(i.member, cargos), await s.comprasDe(i.user.id)));
   }
 
-  async function escolher(i) {
+  async function escolher(i, id = i.values[0]) {
     await i.deferUpdate();
     await s.exigirAtivo(i.user.id);
-    const id = i.values[0];
     if (id !== 'nenhuma' && !Object.hasOwn(CORES, id)) throw new ErroUsuario('Essa cor não existe mais. Use /cores de novo.');
+    await s.exigirItem(i.user.id, `cor:${id}`);
     const { cargos } = await prepararCargos(i.guild);
     const novo = cargos[id];
     const tirar = Object.values(cargos).filter((c) => c !== novo && i.member.roles.cache.has(c.id));
@@ -82,7 +81,7 @@ export function criarCores({ s }) {
     const aviso = !novo ? 'Pronto, você está sem cor.'
       : outro ? `Você ganhou **${CORES[id].nome}**, mas seu nome continua na cor de <@&${outro.id}>, que está acima na lista de cargos.`
         : `Pronto, sua cor agora é **${CORES[id].nome}**.`;
-    await i.editReply(tela(cargos, novo ? id : undefined, aviso));
+    await i.editReply(tela(cargos, novo ? id : undefined, await s.comprasDe(i.user.id), aviso));
   }
   return { prepararCargos, abrir, escolher };
 }

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Recentes } from '../recentes.js';
 import { baixarDoDiscord } from '../imagens/index.js';
+import { aplicarTema } from '../perfil.js';
 import { desenharConquistas } from '../render/colecao.js';
 import { desenharPerfil } from '../render/index.js';
 
@@ -39,9 +40,11 @@ export function criarGaleria(servicos, { buscar = fetch, desenhar = desenharPerf
   return {
     /** Para outros desenhos, como as prévias do painel, entrarem na mesma fila. */
     comVaga,
-    async desenhar(id, opcoes) {
+    /** `tema` mostra como o perfil publicado ficaria em outro tema, sem mudar nada. */
+    async desenhar(id, { tema, ...opcoes } = {}) {
       return comVaga(async () => {
         const d = await servicos.dadosDoDesenho(id, opcoes);
+        if (tema) d.perfil = aplicarTema(d.perfil, tema);
         const banner = await avatar(d.bannerUrl, 6 * 1024 * 1024);
         const [proprio, ...amigos] = await Promise.all([avatar(d.avatarUrl), ...d.top8.map((a) => avatar(a.avatarUrl))]);
         const chave = createHash('sha256').update(JSON.stringify([

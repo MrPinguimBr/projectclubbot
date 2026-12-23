@@ -173,7 +173,7 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 
 ### Cores (pedido em 23/12/2026)
 
-- `/cores` dá um cargo de cor, um por pessoa. São 5: Cereja, Tangerina, Limão, Oceano e Uva.
+- `/cores` dá um cargo de cor, um por pessoa. São 5 grátis (Cereja, Tangerina, Limão, Oceano e Uva) e mais 5 na loja.
 - O bot cria os cargos ao ligar, sem nenhuma permissão, e refaz os que forem apagados. Eles nascem no fim da lista, e o bot não os sobe: um cargo alto atrapalharia a moderação dessa pessoa.
 - A cor vale para o nome no Discord. O perfil do Robbie continua com as cores do tema.
 
@@ -181,7 +181,16 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 
 - O nível, a barra de XP, as moedas e as gemas ficam no perfil, em uma faixa abaixo do nome. No tema Rede 2005, ficam abaixo da foto. Não há comando de nível.
 - Quem desliga o XP não mostra o nível.
-- O dono dá moedas e gemas pelo painel. Falta decidir como as pessoas ganham e no que gastam.
+- O dono dá e tira moedas e gemas pelo painel.
+
+### Loja (pedida em 23/12/2026)
+
+- `/loja` vende temas e cores. O que já existia continua grátis: só itens novos têm preço, em `src/loja.js`.
+- Temas: Fliperama, Locadora 1996 e Biblioteca antiga por 400 moedas; Teatro de Papel por 5 gemas. Cores: Menta, Algodão-doce e Gelo por 150 moedas; Rubi e Ouro por 2 gemas.
+- Antes de comprar, a pessoa vê o próprio perfil no tema. A compra é para sempre e não tem troca.
+- Ganhos: 100 moedas por nível, 1 gema a cada 5 níveis, 1 gema por conquista e 20 moedas de bônus por dia. Cada nível paga uma vez só, mesmo que a pessoa desligue e ligue o XP.
+- Quem já tinha conquistas e níveis recebe por eles: as conquistas na atualização, os níveis ao abrir a loja.
+- O tema Teatro de Papel tem formato próprio: palco com cortinas, cartões recortados e plateia. A ideia é o teatro de papel em geral, sem personagens, nomes ou símbolos de jogos.
 
 ### Visitas
 

@@ -3,6 +3,8 @@ import {
   ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, FileUploadBuilder, LabelBuilder, ModalBuilder,
   StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, UserSelectMenuBuilder, escapeMarkdown,
 } from 'discord.js';
+import { CORES } from '../cores.js';
+import { GANHOS, PRECOS, itensDaLoja, nomeDoItem, quantia } from '../loja.js';
 import { LIMITES } from '../perfil.js';
 import { BLOCOS, CONQUISTAS, FONTES, MOLDURAS, TEMAS } from '../render/catalogo.js';
 
@@ -199,14 +201,14 @@ export function telaConquistas({ ganhas, destaques }, png, { nome, ehDono }) {
   };
 }
 
-export const textoConquistaNova = (ids) => `🏅 **Conquista nova: ${ids.map((id) => CONQUISTAS[id].nome).join(', ')}!** Destaque no seu perfil em /conquistas.`;
+export const textoConquistaNova = (ids) => `🏅 **Conquista nova: ${ids.map((id) => CONQUISTAS[id].nome).join(', ')}!** Você ganhou ${quantia({ gemas: ids.length * GANHOS.gemasPorConquista })}. Destaque no seu perfil em /conquistas.`;
 
 // ---------- editor ----------
 export const ABAS = { tema: 'Tema', piclog: 'Piclog', textos: 'Textos', blocos: 'Blocos' };
 
-export function telaEditor({ perfil: p, mudou, podeDesfazer }, png, { aba = 'tema', sel, nota } = {}) {
+export function telaEditor({ perfil: p, mudou, podeDesfazer }, png, { aba = 'tema', sel, nota, compras = [] } = {}) {
   const meio = {
-    tema: () => [linha(menu('ed:tema', 'Escolha um tema', Object.entries(TEMAS).map(([id, x]) => [id, x.nome, `Fonte ${FONTES[x.fonteTexto].nome.toLowerCase()}, moldura ${MOLDURAS[x.moldura].toLowerCase()}`]), p.tema))],
+    tema: () => [linha(menu('ed:tema', 'Escolha um tema', Object.entries(TEMAS).filter(([id]) => !PRECOS[`tema:${id}`] || compras.includes(`tema:${id}`) || id === p.tema).map(([id, x]) => [id, x.nome, `Fonte ${FONTES[x.fonteTexto].nome.toLowerCase()}, moldura ${MOLDURAS[x.moldura].toLowerCase()}`]), p.tema))],
     piclog: () => [linha(botao('ed:form:piclog', p.piclog ? 'Trocar imagem ou legenda' : 'Enviar imagem', Primary), botao('ed:tirarpiclog', 'Tirar do perfil', undefined, !p.piclog))],
     textos: () => [linha(botao('ed:form:frases', 'Nome e frases', Primary), botao('ed:form:sobre', 'Sobre mim e links', Primary))],
     blocos: () => {
@@ -218,7 +220,7 @@ export function telaEditor({ perfil: p, mudou, podeDesfazer }, png, { aba = 'tem
     },
   };
   return {
-    content: [mudou ? '**Editando.** Só você vê isto. Clique em Salvar para publicar.' : '**Este é o seu perfil agora.** Mude à vontade: nada é publicado antes de Salvar.', nota].filter(Boolean).join('\n'),
+    content: [mudou ? '**Editando.** Só você vê isto. Clique em Salvar para publicar.' : '**Este é o seu perfil agora.** Mude à vontade: nada é publicado antes de Salvar.', aba === 'tema' ? 'Tem mais temas em /loja.' : '', nota].filter(Boolean).join('\n'),
     files: [imagem(png, p.nome)],
     attachments: [],
     components: [
@@ -226,6 +228,42 @@ export function telaEditor({ perfil: p, mudou, podeDesfazer }, png, { aba = 'tem
       ...meio[aba](),
       linha(botao('ed:salvar', 'Salvar', Success, !mudou), botao('ed:descartar', 'Descartar', undefined, !mudou), botao('ed:desfazer', 'Voltar à versão anterior', undefined, !podeDesfazer)),
     ],
+  };
+}
+
+// ---------- loja ----------
+const limpa = { embeds: [], files: [], attachments: [] };
+export function telaLoja({ moedas, gemas, bonus, compras, atrasado }, nota) {
+  const escolha = (tipo, dica) => linha(menu(`loj:${tipo}`, dica, itensDaLoja(tipo).map((item) => [item, nomeDoItem(item).replace(/^\S+ /, ''), compras.includes(item) ? 'Já é seu' : quantia(PRECOS[item])])));
+  return {
+    ...limpa,
+    content: [
+      '## 🛒 Loja do Robbie',
+      `Você tem **${moedas.toLocaleString('pt-BR')} 🪙** e **${gemas.toLocaleString('pt-BR')} 💎**.`,
+      nota,
+      atrasado && `Pelos níveis que você já tinha, ganhou ${quantia(atrasado)}.`,
+      `\n**Como ganhar**\nSubir de nível: ${quantia({ moedas: GANHOS.moedasPorNivel })}, e ${quantia({ gemas: 1 })} a cada ${GANHOS.niveisPorGema} níveis.\nConquista nova: ${quantia({ gemas: GANHOS.gemasPorConquista })}.\nBônus do dia: ${quantia({ moedas: GANHOS.bonusDoDia })}, aqui embaixo.`,
+      '\nEscolha um item para ver antes de comprar.',
+    ].filter(Boolean).join('\n'),
+    components: [
+      escolha('tema', 'Temas de perfil'), escolha('cor', 'Cores para o nome'),
+      linha(botao('loj:bonus', bonus ? `Pegar ${quantia({ moedas: GANHOS.bonusDoDia })} de hoje` : 'Bônus de hoje já pego', Success, !bonus)),
+    ],
+  };
+}
+
+export function telaItemDaLoja(item, { moedas, gemas, compras }, png) {
+  const [tipo, id] = item.split(':');
+  const meu = compras.includes(item);
+  return {
+    ...limpa,
+    content: `## ${nomeDoItem(item)}\n${meu ? 'Já é seu.' : `Custa **${quantia(PRECOS[item])}**. Você tem ${moedas.toLocaleString('pt-BR')} 🪙 e ${gemas.toLocaleString('pt-BR')} 💎.`}${tipo === 'tema' ? '\nÉ assim que o seu perfil fica:' : ''}`,
+    ...(png ? { files: [new AttachmentBuilder(png, { name: 'tema.png', description: `Seu perfil com o ${nomeDoItem(item)}` })] } : {}),
+    ...(tipo === 'cor' ? { embeds: [new EmbedBuilder().setColor(CORES[id].cor).setTitle(`${CORES[id].emoji} ${CORES[id].nome}`).setDescription('A cor é a da faixa ao lado.')] } : {}),
+    components: [linha(
+      meu ? botao(`loj:usar:${item}`, 'Usar agora', Success) : botao(`loj:comprar:${item}`, `Comprar por ${quantia(PRECOS[item])}`, Success),
+      botao('loj:abrir', 'Voltar para a loja'),
+    )],
   };
 }
 
@@ -264,7 +302,7 @@ export function telaPrivacidade(m, bloqueados, xpLigado = true) {
       `**Resumo por mensagem direta:** ${m.dm_ligada ? 'ligado, no máximo um por dia.' : 'desligado.'}`,
       `**Níveis e XP:** ${xpLigado ? 'ligado. Conto quantas mensagens você manda e seus minutos em call.' : 'desligado. Não conto nada seu.'}`,
       '',
-      'Eu guardo seu ID, nome, perfil, imagens, recados, depoimentos, amigos, clube, conquistas, XP, moedas, gemas, bloqueios, visitas (30 dias) e avisos (60 dias). Não leio o texto das conversas. Se você sair, seu perfil some na hora e é apagado em 30 dias.',
+      'Eu guardo seu ID, nome, perfil, imagens, recados, depoimentos, amigos, clube, conquistas, XP, moedas, gemas, compras, bloqueios, visitas (30 dias) e avisos (60 dias). Não leio o texto das conversas. Se você sair, seu perfil some na hora e é apagado em 30 dias.',
       'Denúncias e ações da staff ficam por 180 dias, mesmo que você apague os seus dados.',
     ].join('\n'),
     components: [

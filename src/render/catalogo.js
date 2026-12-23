@@ -60,7 +60,8 @@ export const BLOCOS = {
 /**
  * Cada tema é um pacote fechado: quem usa escolhe o tema inteiro, nunca uma peça.
  * banner: como a imagem da pessoa combina com o tema (ver src/render/banner.js).
- * formato: 'classico' (padrão), 'ficha' (três colunas) ou 'mensageiro' (janela de conversa).
+ * formato: 'classico' (padrão), 'ficha' (três colunas), 'mensageiro' (janela de conversa) ou 'teatro' (palco de papel).
+ * Os temas com preço em src/loja.js só aparecem no editor de quem comprou.
  * Trocar de tema não mexe nos textos, nos blocos nem nas imagens da pessoa.
  */
 export const TEMAS = {
@@ -129,5 +130,38 @@ export const TEMAS = {
     cores: { texto: '#1d2b3d', titulo: '#174f8f', caixa: '#ffffff', borda: '#8fb3d9', destaque: '#1c5ca6' },
     caixa: { opacidade: 1, raio: 8, borda: 'solida', titulo: 'linha' },
     fonteTitulo: 'inter', fonteTexto: 'inter', moldura: 'simples',
+  },
+  teatro: {
+    nome: 'Teatro de Papel',
+    banner: { tinta: 0.18, cor: '#e0902f', fim: 'linha' },
+    formato: 'teatro',
+    fundo: { tipo: 'degrade', cor: '#9fd6e8', cor2: '#ffe9bd' },
+    cores: { texto: '#43241a', titulo: '#9c1c2e', caixa: '#fff6e2', borda: '#d9a441', destaque: '#b3202f' },
+    caixa: { opacidade: 1, raio: 12, borda: 'solida', titulo: 'etiqueta' },
+    fonteTitulo: 'cartaz', fonteTexto: 'comic', moldura: 'polaroid',
+  },
+  fliperama: {
+    nome: 'Fliperama',
+    banner: { tinta: 0.5, cor: '#19c2c9', efeito: 'monitor', fim: 'linha' },
+    fundo: { tipo: 'padrao', padrao: 'grade', cor: '#120a2a', cor2: '#2b1a5c' },
+    cores: { texto: '#e8f7ff', titulo: '#ffe14d', caixa: '#0b0720', borda: '#19c2c9', destaque: '#ff3d81' },
+    caixa: { opacidade: 0.94, raio: 0, borda: 'dupla', titulo: 'barra' },
+    fonteTitulo: 'arcade', fonteTexto: 'pixel', moldura: 'pixel',
+  },
+  locadora: {
+    nome: 'Locadora 1996',
+    banner: { tinta: 0.35, cor: '#f2b705', efeito: 'vidro', fim: 'linha' },
+    fundo: { tipo: 'padrao', padrao: 'listras', cor: '#15327a', cor2: '#1b3d92' },
+    cores: { texto: '#17213d', titulo: '#15327a', caixa: '#fffbe9', borda: '#0b1a45', destaque: '#ffc61a' },
+    caixa: { opacidade: 1, raio: 6, borda: 'sombra', titulo: 'barra' },
+    fonteTitulo: 'cartaz', fonteTexto: 'inter', moldura: 'dupla',
+  },
+  biblioteca: {
+    nome: 'Biblioteca antiga',
+    banner: { tinta: 0.7, cor: '#8a5a34', fim: 'fusao' },
+    fundo: { tipo: 'degrade', cor: '#3c2a1e', cor2: '#1f3a2e' },
+    cores: { texto: '#33261b', titulo: '#6b2f1a', caixa: '#f5ead1', borda: '#a37b45', destaque: '#2f5d47' },
+    caixa: { opacidade: 1, raio: 3, borda: 'dupla', titulo: 'linha' },
+    fonteTitulo: 'lora', fonteTexto: 'lora', moldura: 'selo',
   },
 };

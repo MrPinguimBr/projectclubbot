@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Collection, PermissionsBitField } from 'discord.js';
-import { CORES, criarCores } from '../src/discord/cores.js';
+import { CORES } from '../src/cores.js';
+import { criarCores } from '../src/discord/cores.js';
 import { ANA, montar } from './apoio.js';
 
 function novo({ pode = true, features = [] } = {}) {
@@ -22,20 +23,20 @@ function pessoa(g, valor) {
   return i;
 }
 
-test('cria os 5 cargos uma vez, sem permissão, e refaz o que for apagado', async (t) => {
+test('cria os 10 cargos uma vez, sem permissão, e refaz o que for apagado', async (t) => {
   const { s } = await montar(t);
   const c = criarCores({ s });
   const g = novo();
   await Promise.all([c.prepararCargos(g), c.prepararCargos(g), c.prepararCargos(g)]);
-  assert.equal(g.criados.length, 5);
+  assert.equal(g.criados.length, 10);
   assert.ok(g.criados.every((d) => d.permissions.length === 0 && !d.hoist && !d.mentionable && d.colors.primaryColor && !d.colors.secondaryColor));
   g.lista.delete((await s.lerCargosDeCor()).uva);
   assert.equal((await c.prepararCargos(g)).mudou, true);
-  assert.equal(g.criados.length, 6);
+  assert.equal(g.criados.length, 11);
   assert.equal((await c.prepararCargos(g)).mudou, false);
   await s.guardarCargosDeCor({});
   await criarCores({ s }).prepararCargos(g);
-  assert.equal(g.criados.length, 6, 'reaproveita os que já existem');
+  assert.equal(g.criados.length, 11, 'reaproveita os que já existem');
 });
 
 test('não adota um cargo de mesmo nome que dê poder', async (t) => {
@@ -63,6 +64,12 @@ test('escolher, trocar e tirar: uma cor por vez', async (t) => {
   i.values = ['uva'];
   await c.escolher(i);
   assert.match(i.saidas.at(-1), new RegExp(`continua na cor de <@&${vip.id}>`));
+  i.values = ['ouro'];
+  await assert.rejects(c.escolher(i), /à venda por 2 gemas/);
+  await s.mudarCarteira(ANA, ANA, { gemas: 2 });
+  await s.comprar(ANA, 'cor:ouro');
+  await c.escolher(i);
+  assert.equal(i.passos.at(-2), '+🏆 Ouro');
   i.values = ['nenhuma'];
   await c.escolher(i);
   assert.deepEqual([...i.member.roles.cache.keys()], [vip.id], 'só mexe nos cargos de cor');

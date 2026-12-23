@@ -7,6 +7,7 @@ import { BLOCOS } from './catalogo.js';
 import { desenharBanner } from './banner.js';
 import { M as M_FICHA, VAO as VAO_FICHA, desenharFicha, planejarFicha } from './ficha.js';
 import { BANNER as BANNER_JANELA, desenharJanela, desenharMensageiro, planejarMensageiro } from './mensageiro.js';
+import { DESCE as DESCE_TEATRO, desenharFaixaDoBanner, desenharPalco, desenharPlateia, desenharTeatro, planejarTeatro } from './teatro.js';
 import { ALTURA_FAIXA, desenharFaixa } from './progresso.js';
 import { nomeComEtiqueta } from './nome.js';
 
@@ -43,8 +44,9 @@ export async function desenharPerfil(dados) {
   const clube = dados.clube && { nome: dados.clube.nome, etiqueta, emblema };
   const ehFicha = p.formato === 'ficha';
   const ehJanela = p.formato === 'mensageiro';
-  const planejarFormato = ehJanela ? planejarMensageiro : ehFicha ? planejarFicha : planejar;
-  const desce = !banner ? 0 : ehJanela ? BANNER_JANELA.desce : BANNER + (ehFicha ? VAO_FICHA : 0);
+  const ehTeatro = p.formato === 'teatro';
+  const planejarFormato = ehTeatro ? planejarTeatro : ehJanela ? planejarMensageiro : ehFicha ? planejarFicha : planejar;
+  const desce = !banner ? 0 : ehTeatro ? DESCE_TEATRO : ehJanela ? BANNER_JANELA.desce : BANNER + (ehFicha ? VAO_FICHA : 0);
   const regua = createCanvas(10, 10).getContext('2d');
 
   let plano;
@@ -57,7 +59,10 @@ export async function desenharPerfil(dados) {
   const tela = createCanvas(L, A);
   const c = tela.getContext('2d');
   desenharFundo(c, L, A, p.fundo);
-  if (ehJanela) {
+  if (ehTeatro) {
+    desenharPalco(c, A, p);
+    if (banner) desenharFaixaDoBanner(c, banner, p);
+  } else if (ehJanela) {
     desenharJanela(c, A, p);
     const { x, y, w, h } = BANNER_JANELA;
     if (banner) {
@@ -74,7 +79,8 @@ export async function desenharPerfil(dados) {
   }
   c.save();
   c.translate(0, desce);
-  if (ehJanela) desenharMensageiro(c, plano, dados, foto);
+  if (ehTeatro) desenharTeatro(c, plano, dados, foto, clube);
+  else if (ehJanela) desenharMensageiro(c, plano, dados, foto);
   else if (ehFicha) desenharFicha(c, plano, dados, foto);
   else {
     cabecalho(c, p, foto, clube, Boolean(banner));
@@ -91,7 +97,8 @@ export async function desenharPerfil(dados) {
     c.restore();
   }
   c.restore();
-  if (!ehFicha && !ehJanela) rodape(c, A, dados.visitas, p);
+  if (ehTeatro) desenharPlateia(c, A, dados.visitas, p);
+  else if (!ehFicha && !ehJanela) rodape(c, A, dados.visitas, p);
   return tela.encode('png');
 }
 

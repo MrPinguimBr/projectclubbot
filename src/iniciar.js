@@ -6,6 +6,7 @@ import { COMANDOS } from './discord/comandos.js';
 import { criarGaleria } from './discord/galeria.js';
 import { criarInteracoes } from './discord/interacoes.js';
 import { seguro } from './discord/telas.js';
+import { quantia } from './loja.js';
 import { criarCores } from './discord/cores.js';
 import { criarControleDeMusica } from './discord/jukebox.js';
 import { criarContador } from './discord/niveis.js';
@@ -49,7 +50,7 @@ export async function iniciar() {
   const musica = criarControleDeMusica({ s });
   const contador = criarContador({
     s, config,
-    avisar: async (canal, id, nivel) => { await canal?.send(`🎉 <@${id}> subiu para o **nível ${nivel}**!`).catch(() => {}); },
+    avisar: async (canal, id, nivel, premio) => { await canal?.send(`🎉 <@${id}> subiu para o **nível ${nivel}**!${premio ? ` Ganhou ${quantia(premio)}.` : ''}`).catch(() => {}); },
   });
   const cores = criarCores({ s });
   const tratar = criarInteracoes({ s, galeria, config, avisarStaff, projectNet, musica, cores });

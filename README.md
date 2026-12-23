@@ -50,6 +50,7 @@ O banco fica na pasta `dados/`. Não precisa instalar PostgreSQL.
 | `/conquistas` | Mostra as conquistas e destaca até 4 |
 | `/clubes` | Mostra os clubes, entra, troca e sai. O dono do servidor também cria, edita e apaga |
 | `/cores` | Escolhe a cor do nome no servidor, por cargo |
+| `/loja` | Vende temas e cores por moedas e gemas, com prévia |
 | `/tocar` | Toca uma música na sua call: nome, link do Audius ou um MP3 |
 | `/jukebox` | Traz o painel da música para o fim do chat |
 | `/ranking` | Mostra quem tem mais XP |
@@ -91,7 +92,7 @@ São 402 desenhos, guardados em `src/projectnet` e vistos um a um antes de entra
 
 **XP:** de 15 a 25 por mensagem, no máximo uma vez por minuto, e 10 por minuto em call. A call só conta com outra pessoa junto, com o som ligado e fora do canal de ausentes. O bot conta as mensagens sem receber o texto delas. O nível e a barra aparecem no perfil. Cada pessoa pode desligar em `/privacidade`.
 
-**Moedas e gemas:** aparecem no perfil. Por enquanto, só o dono dá ou tira, no painel web, em **Membros**.
+**Moedas e gemas:** aparecem no perfil. Cada nível rende 100 moedas, cada 5 níveis rendem 1 gema, cada conquista rende 1 gema e o bônus do dia, em `/loja`, dá 20 moedas. O dono também dá ou tira no painel web, em **Membros**. Preços e ganhos ficam em `src/loja.js`.
 
 ## Backup
 
@@ -112,6 +113,7 @@ npm run previa    # desenha os temas na pasta previas/
 | Pasta | O que tem |
 |---|---|
 | `src/servicos` | Regras do bot, sem nada do Discord |
+| `src/loja.js`, `src/cores.js` | O que a loja vende, preços, ganhos e as cores |
 | `src/render` | Desenho do perfil; `catalogo.js` tem os temas e as peças para criar outros |
 | `src/discord` | Comandos, telas e cliques |
 | `src/musica` | Catálogo, conversão do som e fila da jukebox |

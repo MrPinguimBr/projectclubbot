@@ -8,10 +8,10 @@ export function lerNivel(xp) {
   return { nivel, noNivel: resto, precisa: doNivel(nivel) };
 }
 
-export function criarServicosDeNiveis(bd, { um, garantirMembro }) {
+export function criarServicosDeNiveis(bd, { um, garantirMembro, pagarNiveis }) {
   /**
    * Soma o que cada pessoa fez desde a última vez. ganhos: [{ ficha, xp, mensagens, minutos }].
-   * Devolve quem subiu de nível: [{ id, nivel }].
+   * Devolve quem subiu de nível: [{ id, nivel, premio }]. O prêmio é null se aquele nível já foi pago antes.
    */
   async function somarXp(ganhos) {
     if (!ganhos.length) return [];
@@ -23,7 +23,7 @@ export function criarServicosDeNiveis(bd, { um, garantirMembro }) {
       const l = await um(bd.q, `insert into niveis (membro, xp, mensagens, minutos) values ($1, $2, $3, $4)
         on conflict (membro) do update set xp = niveis.xp + $2, mensagens = niveis.mensagens + $3, minutos = niveis.minutos + $4 returning xp`, [ficha.id, xp, mensagens, minutos]);
       const { nivel } = lerNivel(l.xp);
-      if (nivel > lerNivel(l.xp - xp).nivel) subiu.push({ id: ficha.id, nivel });
+      if (nivel > lerNivel(l.xp - xp).nivel) subiu.push({ id: ficha.id, nivel, premio: await pagarNiveis(ficha.id, nivel) });
     }
     return subiu;
   }

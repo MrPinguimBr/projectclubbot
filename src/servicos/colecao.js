@@ -1,8 +1,9 @@
 import { ErroUsuario } from '../erros.js';
+import { GANHOS } from '../loja.js';
 import { CONQUISTAS, MAX_DESTAQUES } from '../render/catalogo.js';
 
 /** Conquistas. O segundo argumento traz o que é comum aos serviços. */
-export function criarColecao(bd, { agora, um, membro, exigirAtivo, avisar }) {
+export function criarColecao(bd, { agora, um, membro, exigirAtivo, avisar, somar }) {
   /** Os números que decidem as conquistas. */
   const numerosDe = async (q, id) => {
     const n = await um(q, `select
@@ -36,6 +37,7 @@ export function criarColecao(bd, { agora, um, membro, exigirAtivo, avisar }) {
         `insert into conquistas (membro, id, ganha_em) select $1, x, $3 from unnest($2::text[]) x
          on conflict do nothing returning id`, [id, merece, agora()])).map((l) => l.id);
       for (const c of novas) await avisar(q, id, `Conquista nova: ${CONQUISTAS[c].nome}!`);
+      if (novas.length) await somar(q, id, { gemas: novas.length * GANHOS.gemasPorConquista });
       return novas;
     });
   }

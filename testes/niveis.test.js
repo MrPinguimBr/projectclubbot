@@ -30,7 +30,7 @@ test('mensagens: uma por minuto dá XP, todas contam, bots não', async (t) => {
   agora += 61_000;
   c.mensagem(msg(ANA));
   await c.gravar();
-  assert.deepEqual(avisos, [['geral', ANA, 1]]);
+  assert.deepEqual(avisos, [['geral', ANA, 1, { moedas: 100, gemas: 0 }]]);
   await c.gravar();
   assert.equal(avisos.length, 1, 'avisa uma vez só');
   c.mensagem(msg('100000000000000077'));
@@ -68,5 +68,5 @@ test('ranking, quem saiu some, e desligar apaga e resiste a apagar os dados', as
   assert.deepEqual(await s.somarXp([ganho(ANA, 500)]), []);
   assert.equal((await s.verNivel(ANA)).ligado, false);
   assert.equal(await s.alternarXp(ANA), true);
-  assert.deepEqual(await s.somarXp([ganho(ANA, 500)]), [{ id: ANA, nivel: 3 }]);
+  assert.deepEqual(await s.somarXp([ganho(ANA, 500)]), [{ id: ANA, nivel: 3, premio: { moedas: 300, gemas: 0 } }]);
 });
