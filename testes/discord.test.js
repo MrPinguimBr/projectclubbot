@@ -291,7 +291,7 @@ test('projectnet: só a staff liga, e o primeiro sai na hora', async (t) => {
   assert.match(ultimo(await agir(STAFF, { comando: 'projectnet', sub: 'ligar', opcoes: { canal } })).content, /ligado em/);
   await agir(STAFF, { comando: 'projectnet', sub: 'agora' });
   assert.deepEqual(feito, [canal.id, canal.id]);
-  falha = new ErroUsuario('O Internet Archive não respondeu agora.');
+  falha = new ErroUsuario('Não encontrei o canal.');
   assert.match(ultimo(await agir(STAFF, { comando: 'projectnet', sub: 'ligar', opcoes: { canal } })).content, /ligado em[^]*ainda não saiu/);
   assert.match(ultimo(await agir(STAFF, { comando: 'projectnet', sub: 'desligar' })).content, /desligado/);
 });

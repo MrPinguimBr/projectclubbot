@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 
 export const INTERVALO = 30 * 60_000;
-const LISTA = new URL('../projectnet/posts.tsv', import.meta.url);
+const pasta = (nome) => new URL(`../projectnet/${nome}`, import.meta.url);
 
 /** Project Net: onde postar, quando foi o último e qual é o próximo desenho do Miiverse. */
 export function criarServicosDoProjectNet(bd, { um, agora, registrar }) {
@@ -32,15 +32,12 @@ export function criarServicosDoProjectNet(bd, { um, agora, registrar }) {
 
   /** Pega o próximo da lista, que já vem embaralhada. Só repete depois de passar por todos. */
   async function proximoDesenho() {
-    const linhas = (await readFile(LISTA, 'utf8')).trimEnd().split('\n');
+    const linhas = (await readFile(pasta('desenhos.tsv'), 'utf8')).trimEnd().split('\n');
     const { posicao } = await ler();
     const i = Number.isInteger(posicao) ? posicao % linhas.length : Math.floor(Math.random() * linhas.length);
     await mudar({ posicao: (i + 1) % linhas.length });
-    const [id, arte, autor, data, comunidade] = linhas[i].split('\t');
-    return {
-      id, autor, comunidade, data: new Date(Number(data) * 1000),
-      imagem: arte ? `https://d3esbfg30x759i.cloudfront.net/pap/${arte}` : `https://image.miiverse.nintendo.net/a/posts/${id}/painting`,
-    };
+    const [id, autor, data, comunidade] = linhas[i].split('\t');
+    return { id, autor, comunidade, data: data ? new Date(Number(data) * 1000) : null, imagem: await readFile(pasta(`desenhos/${i}.png`)) };
   }
 
   const desenhoEnviado = () => mudar({ ultimo: agora() });

@@ -162,7 +162,7 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 ### Project Net (pedido em 23/12/2026)
 
 - Um desenho do Miiverse a cada 30 minutos, em embed, no canal que a staff escolher. Mostra comunidade, autor, data e o link do post no Archiverse.
-- O Archiverse não aceita leitura automática (`robots.txt`), então o bot não o consulta: usa uma lista aberta com 20.000 desenhos e baixa cada imagem do Internet Archive.
+- O Archiverse não aceita leitura automática e o Internet Archive não atendeu o bot, então os 402 desenhos vão dentro do código. Vêm de uma cópia pública do Miiverse no GitHub e foram revisados um a um.
 - A hora do último e a posição na lista ficam no banco, para um reinício não repetir nem adiantar.
 
 ### Visitas
