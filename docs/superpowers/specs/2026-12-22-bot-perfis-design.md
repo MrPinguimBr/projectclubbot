@@ -55,7 +55,7 @@ Para compensar o texto dentro da imagem, todo perfil tem o botão **Ver em texto
 │ ┌─ Ouvindo ───────┐ └────────────────┘ │
 │ │ ...             │ ┌─ Depoimento ───┐ │
 │ └─────────────────┘ │ ...            │ │
-│ [adesivos]          └────────────────┘ │
+│                     └────────────────┘ │
 │ Visitas: 128                           │
 └────────────────────────────────────────┘
 [Recados] [Depoimentos] [Ver em texto] [Mais]
@@ -72,10 +72,9 @@ A mensagem do perfil é a mesma para todo mundo, então o Discord não permite u
 | Cores | Texto, título, caixas e bordas, em código hexadecimal ou paleta pronta |
 | Caixas | Transparência, canto reto ou arredondado, estilo da borda |
 | Fontes | 10 fontes com licença livre, para título e para texto |
-| Foto | A do Discord ou uma enviada, com 8 molduras |
+| Foto | A do Discord, com a moldura do tema |
 | Blocos | Sobre mim, Ouvindo, Jogando, Top 8, Depoimento em destaque, Links |
 | Layout | Cada bloco pode ser escondido, mudar de ordem e trocar de coluna |
-| Adesivos | Até 6, de um pacote do bot, em 9 posições fixas |
 
 Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas copiadas de redes reais.
 
@@ -85,8 +84,7 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 ### Tema fechado (pedido em 22/12/2026, vale no lugar da tabela acima)
 
 - O tema é um pacote só: fundo, cores, fontes, moldura, caixas e formato da página. A pessoa escolhe o tema inteiro e não troca as peças.
-- Continua sendo da pessoa: foto, banner, textos, Piclog, ordem e visibilidade dos blocos, e adesivos.
-- Trocar de tema mantém os adesivos que a pessoa colou.
+- Continua sendo da pessoa: textos, Piclog, e ordem e visibilidade dos blocos.
 - Peças soltas salvas por versões anteriores são ignoradas.
 
 ### Piclog e formatos (pedido em 22/12/2026)
@@ -97,7 +95,7 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 
 ### Editor
 
-`/editar` abre um painel que só o dono vê, com a prévia e um menu: **Tema, Foto, Banner, Piclog, Textos, Blocos, Adesivos**.
+`/editar` abre um painel que só o dono vê, com a prévia e um menu: **Tema, Piclog, Textos, Blocos**.
 
 - Cada mudança atualiza a prévia como rascunho.
 - O perfil público só muda em **Salvar**. **Descartar** volta ao que estava.
@@ -142,24 +140,24 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 - O perfil mostra o clube com a foto e o nome. O botão **Clube** abre a página dele.
 - Por enquanto, só o dono do servidor cria, edita e apaga. A regra fica em um lugar só (`cuidaDosClubes`), para abrir aos membros depois.
 
-### Amigos, conquistas, álbum e banner (pedido em 22/12/2026)
+### Amigos, conquistas e banner (pedido em 22/12/2026)
 
 - O Top 8 passou a se chamar **Amigos**. As regras são as mesmas.
-- **Conquistas:** 16, dadas sozinhas quando a pessoa cumpre a condição. Nunca são perdidas, e cada uma dá um pacote de figurinhas. A pessoa destaca até 4 no perfil.
-- **Álbum:** começa com 32 figurinhas em 4 séries e chance de 70% comum, 25% rara e 5% lendária; o dono muda tudo no painel. Um pacote tem 3. Há um grátis por dia, que não acumula, e um de boas-vindas. Cinco repetidas viram um pacote. Nada é vendido por dinheiro.
-- **Acabamento:** todo adesivo tem recorte branco, reflexo de plástico e sombra no papel. As raras têm borda holográfica, e as lendárias são inteiras em foil.
+- **Conquistas:** 13, dadas sozinhas quando a pessoa cumpre a condição. Nunca são perdidas. A pessoa destaca até 4 no perfil.
 - As artes são originais. Personagens de outras empresas não entram.
-- Quem tem uma figurinha pode usá-la como adesivo no perfil.
 - **Visual do banner:** ele fica dentro do cartão do perfil, com a borda do tema, e cada tema trata a imagem do seu jeito: tom, textura e acabamento embaixo.
-- **Banner:** por padrão, o do Discord, lido no máximo a cada 10 minutos. A pessoa pode enviar outro, com as mesmas regras das outras imagens, ou ficar sem.
+- **Banner:** sempre o do Discord, lido no máximo a cada 10 minutos.
 
 ### Painel web (pedido em 22/12/2026)
 
 - Site no mesmo processo do bot, com as mesmas regras de `src/servicos`. Só o dono entra, com a conta do Discord; a staff pode ganhar acesso depois.
-- O álbum passou do código para o banco. O que vem no código entra uma vez; o que o dono apaga não volta.
-- Remover é aposentar (quem tem mantém). Apagar de vez pede o nome da figurinha e diz quantas pessoas perdem.
-- Acabamentos: brilhante, borda holográfica, foil, dourado, glitter, brilha no escuro e imagem já pronta.
 - Proteções: dono conferido a cada pedido, sessão de 12 horas que não sai da memória, recusa de pedidos de outros sites, limite de acessos por minuto, imagens de até 4 megapixels no servidor e toda mudança no registro.
+
+### Menos imagens (pedido em 22/12/2026)
+
+- O álbum, as figurinhas e os adesivos saíram do bot.
+- A foto e o banner do perfil são sempre os do Discord. Só o Piclog aceita imagem enviada.
+- Ao salvar um Piclog novo, o antigo é apagado. "Voltar à versão anterior" troca textos e tema, e mantém a imagem atual.
 
 ### Visitas
 
@@ -275,8 +273,8 @@ A confirmar com a Shard Cloud: se o Core inclui PostgreSQL e quanta memória o b
 5. Recados, depoimentos, Top 8, visitas e avisos.
 6. Privacidade, backup e ida ao ar.
 
-Depois da primeira versão, em projetos separados: comunidades, atividades, e moedas com molduras e adesivos para desbloquear.
+Depois da primeira versão, em projetos separados: comunidades, atividades, e moedas com molduras para desbloquear.
 
 ## 11. Decisões de quem constrói
 
-Nomes de arquivos e tabelas, desenho exato dos temas, das molduras e dos adesivos, quais fontes livres usar e os textos de botões e mensagens, sempre em português do Brasil.
+Nomes de arquivos e tabelas, desenho exato dos temas e das molduras, quais fontes livres usar e os textos de botões e mensagens, sempre em português do Brasil.

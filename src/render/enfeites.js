@@ -1,5 +1,4 @@
 import { corSobre } from '../perfil.js';
-import { colar } from './adesivo.js';
 import { bola, coracao, cx, estrela, pinta } from './artes.js';
 import { fonte } from './fontes.js';
 
@@ -166,19 +165,5 @@ export function desenharFoto(c, img, x, y, t, nome, { moldura, cores }) {
     f(5, 5, t - 10, 6);
     c.strokeStyle = cores.borda; c.lineWidth = 4; cx(c, x + 3, y + 3, t - 6, t - 6, 8); c.stroke();
   }
-  c.restore();
-}
-
-// ---------- adesivos ----------
-const GIRO = { 'topo-esq': -0.2, topo: 0.08, 'topo-dir': 0.2, 'meio-esq': 0.15, meio: -0.1, 'meio-dir': -0.15, 'base-esq': 0.18, base: -0.06, 'base-dir': -0.2 };
-
-export function desenharAdesivo(c, { id, pos }, L, A, escala = 1) {
-  const [v, h] = pos === 'topo' || pos === 'base' || pos === 'meio' ? [pos, 'centro'] : pos.split('-');
-  c.save();
-  const b = 60 * escala;
-  c.translate({ esq: b, centro: L / 2, dir: L - b }[h], { topo: b, meio: A / 2, base: A - b }[v]);
-  c.scale(escala, escala);
-  c.rotate(GIRO[pos]);
-  colar(c, id, 0, 0, 128);
   c.restore();
 }

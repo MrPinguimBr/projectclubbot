@@ -1,4 +1,4 @@
-// Peças e temas do perfil, figurinhas e conquistas.
+// Peças e temas do perfil, blocos e conquistas.
 // Fontes, padrões, molduras, bordas e títulos são peças para montar temas; só os temas aparecem no editor.
 
 export const FONTES = {
@@ -31,78 +31,6 @@ export const BORDAS = {
 
 export const TITULOS = { barra: 'Barra', etiqueta: 'Etiqueta', linha: 'Linha' };
 
-export const ADESIVOS = {
-  estrela: 'Estrela', coracao: 'Coração', raio: 'Raio', disquete: 'Disquete', cd: 'CD',
-  cassete: 'Fita cassete', controle: 'Controle', caveira: 'Caveira', flor: 'Flor', cursor: 'Cursor',
-};
-
-/** Raridades: `peso` é a chance em 100 de cada figurinha sorteada. O painel pode mudar o peso. */
-export const RARIDADES = {
-  comum: { nome: 'Comum', peso: 70, cor: '#8fa3b5' },
-  rara: { nome: 'Rara', peso: 25, cor: '#2f8fd8' },
-  lendaria: { nome: 'Lendária', peso: 5, cor: '#e0a100' },
-};
-
-const f = (id, nome, raridade = 'comum') => ({ id, nome, raridade });
-/** O álbum como nasceu. Vai para o banco na primeira vez; depois disso, quem manda é o painel. */
-export const ALBUM_INICIAL = {
-  quarto: { nome: 'Quarto dos anos 2000', itens: [f('disquete', 'Disquete'), f('cassete', 'Fita cassete'), f('cursor', 'Cursor'), f('celular', 'Celular tijolão'), f('tv', 'TV de tubo'), f('cd', 'CD', 'rara'), f('controle', 'Controle', 'rara'), f('modem', 'Modem', 'lendaria')] },
-  underground: { nome: 'Underground', itens: [f('raio', 'Raio'), f('boton', 'Bóton'), f('fone', 'Fone'), f('spray', 'Spray'), f('skate', 'Skate'), f('caveira', 'Caveira', 'rara'), f('vinil', 'Vinil', 'rara'), f('guitarra', 'Guitarra', 'lendaria')] },
-  achados: { nome: 'Achados da madrugada', itens: [f('estrela', 'Estrela'), f('coracao', 'Coração'), f('flor', 'Flor'), f('dado', 'Dado'), f('cogumelo', 'Cogumelo'), f('lua', 'Lua', 'rara'), f('gato', 'Gato', 'rara'), f('fantasma', 'Fantasma', 'lendaria')] },
-  criaturas: { nome: 'Criaturas de Fita', itens: [f('disquetuga', 'Disquetuga'), f('cabolesma', 'Cabolesma'), f('fitossauro', 'Fitossauro'), f('pilhoca', 'Pilhoca'), f('botonho', 'Botonho'), f('modemorcego', 'Modemorcego', 'rara'), f('vinilula', 'Vinilula', 'rara'), f('auroraia', 'Auroraia', 'lendaria')] },
-};
-export const ACABAMENTOS = {
-  liso: 'Brilhante', borda: 'Borda holográfica', foil: 'Foil inteiro', ouro: 'Dourado foil', glitter: 'Glitter', neon: 'Brilha no escuro', pronto: 'Imagem já pronta',
-};
-export const ACABAMENTO_DA_RARIDADE = { comum: 'liso', rara: 'borda', lendaria: 'foil' };
-
-// Estes dois mudam enquanto o bot roda, sempre por usarAlbum(). Quem importa vê o conteúdo novo.
-/** { id: { id, nome, ativa, itens: [figurinha] } }, na ordem do álbum */
-export const SERIES = {};
-/** { id: { id, serie, nome, raridade, acabamento, ativa, enviada, versao } }. Inclui as aposentadas. */
-export const FIGURINHAS = {};
-
-/** Troca o álbum inteiro de uma vez. */
-export function usarAlbum({ series, figurinhas, pesos }) {
-  for (const o of [SERIES, FIGURINHAS]) for (const k of Object.keys(o)) delete o[k];
-  for (const s of series) SERIES[s.id] = { id: s.id, nome: s.nome, ativa: s.ativa, itens: [] };
-  for (const f of figurinhas) {
-    FIGURINHAS[f.id] = { id: f.id, serie: f.serie, nome: f.nome, raridade: f.raridade, acabamento: f.acabamento, ativa: f.ativa, enviada: f.enviada, versao: f.versao };
-    SERIES[f.serie].itens.push(FIGURINHAS[f.id]);
-  }
-  for (const [r, peso] of Object.entries(pesos ?? {})) if (RARIDADES[r]) RARIDADES[r].peso = peso;
-}
-
-/** O álbum do código, no mesmo formato do banco. */
-export const albumInicial = () => ({
-  series: Object.entries(ALBUM_INICIAL).map(([id, s], posicao) => ({ id, nome: s.nome, posicao, ativa: true })),
-  figurinhas: Object.entries(ALBUM_INICIAL).flatMap(([serie, s]) => s.itens.map((i, posicao) => ({
-    ...i, serie, posicao, acabamento: ACABAMENTO_DA_RARIDADE[i.raridade], ativa: true, enviada: false, versao: 1,
-  }))),
-  pesos: { comum: 70, rara: 25, lendaria: 5 },
-});
-usarAlbum(albumInicial());
-
-/** As que saem nos pacotes e contam para completar o álbum. */
-export const figurinhasAtivas = () => Object.values(FIGURINHAS).filter((f) => f.ativa && SERIES[f.serie].ativa);
-
-export const POR_PAGINA_DO_ALBUM = 8;
-/** Páginas que alguém vê: tudo o que está ativo, mais as aposentadas que a pessoa já tem. */
-export function paginasDoAlbum(quantidades = {}) {
-  const paginas = [];
-  for (const s of Object.values(SERIES)) {
-    const itens = s.itens.filter((f) => (f.ativa && s.ativa) || quantidades[f.id]);
-    const quantas = Math.ceil(itens.length / POR_PAGINA_DO_ALBUM);
-    for (let i = 0; i < quantas; i++) {
-      paginas.push({
-        chave: `${s.id}.${i}`, serie: s.id, nome: quantas > 1 ? `${s.nome} (${i + 1} de ${quantas})` : s.nome,
-        itens: itens.slice(i * POR_PAGINA_DO_ALBUM, (i + 1) * POR_PAGINA_DO_ALBUM), tem: itens.filter((f) => quantidades[f.id]).length, total: itens.length,
-      });
-    }
-  }
-  return paginas;
-}
-
 /**
  * `ganhou` recebe os números da pessoa (ver numerosDe em src/servicos/colecao.js).
  * Uma conquista ganha nunca é perdida. Não mude os códigos: eles ficam no banco.
@@ -121,18 +49,8 @@ export const CONQUISTAS = {
   vitrine: { nome: 'Na vitrine', como: 'Chegue a 50 visitas', metal: 'prata', arte: 'tv', ganhou: (n) => n.visitas >= 50 },
   famoso: { nome: 'Famoso', como: 'Chegue a 500 visitas', metal: 'ouro', arte: 'raio', ganhou: (n) => n.visitas >= 500 },
   veterano: { nome: 'Veterano', como: 'Esteja há 1 ano no servidor', metal: 'ouro', arte: 'lua', ganhou: (n) => n.diasNoServidor >= 365 },
-  colecionador: { nome: 'Colecionador', como: 'Junte 8 figurinhas diferentes', metal: 'prata', arte: 'disquete', ganhou: (n) => n.figurinhas >= 8 },
-  sortudo: { nome: 'Sortudo', como: 'Tire uma figurinha lendária', metal: 'prata', arte: 'dado', ganhou: (n) => n.lendarias >= 1 },
-  albumcheio: { nome: 'Álbum cheio', get como() { return `Complete as ${figurinhasAtivas().length} figurinhas do álbum`; }, metal: 'ouro', arte: 'trofeu', ganhou: (n) => n.completou },
 };
 export const MAX_DESTAQUES = 4;
-
-export const POSICOES = {
-  'topo-esq': 'Topo, esquerda', topo: 'Topo, centro', 'topo-dir': 'Topo, direita',
-  'meio-esq': 'Meio, esquerda', meio: 'Meio, centro', 'meio-dir': 'Meio, direita',
-  'base-esq': 'Base, esquerda', base: 'Base, centro', 'base-dir': 'Base, direita',
-};
-export const MAX_ADESIVOS = 6;
 
 export const BLOCOS = {
   sobre: 'Sobre mim', piclog: 'Piclog', conquistas: 'Conquistas', top8: 'Amigos', ouvindo: 'Ouvindo', jogando: 'Jogando',
@@ -153,7 +71,6 @@ export const TEMAS = {
     cores: { texto: '#1c2733', titulo: '#0f3f66', caixa: '#eef3f4', borda: '#7f97a6', destaque: '#1f6fb2' },
     caixa: { opacidade: 1, raio: 4, borda: 'relevo', titulo: 'barra' },
     fonteTitulo: 'inter', fonteTexto: 'inter', moldura: 'simples',
-    adesivos: [{ id: 'cursor', pos: 'topo-dir' }],
   },
   comunidade: {
     nome: 'Vizinhança',
@@ -162,7 +79,6 @@ export const TEMAS = {
     cores: { texto: '#33394d', titulo: '#a02f6f', caixa: '#ffffff', borda: '#b5c3e3', destaque: '#d4578f' },
     caixa: { opacidade: 1, raio: 14, borda: 'solida', titulo: 'linha' },
     fonteTitulo: 'comic', fonteTexto: 'comic', moldura: 'redonda',
-    adesivos: [{ id: 'coracao', pos: 'topo-dir' }],
   },
   terminal: {
     nome: 'Terminal',
@@ -171,7 +87,6 @@ export const TEMAS = {
     cores: { texto: '#8dfcae', titulo: '#d6ffe1', caixa: '#030a06', borda: '#2f8f50', destaque: '#46e07c' },
     caixa: { opacidade: 0.92, raio: 0, borda: 'tracejada', titulo: 'linha' },
     fonteTitulo: 'pixel', fonteTexto: 'pixel', moldura: 'pixel',
-    adesivos: [{ id: 'disquete', pos: 'topo-dir' }],
   },
   zine: {
     nome: 'Zine de porão',
@@ -180,7 +95,6 @@ export const TEMAS = {
     cores: { texto: '#161616', titulo: '#161616', caixa: '#fffdf5', borda: '#161616', destaque: '#d8261c' },
     caixa: { opacidade: 1, raio: 0, borda: 'sombra', titulo: 'etiqueta' },
     fonteTitulo: 'cartaz', fonteTexto: 'maquina', moldura: 'fita',
-    adesivos: [{ id: 'caveira', pos: 'topo-dir' }, { id: 'raio', pos: 'base-esq' }],
   },
   madrugada: {
     nome: 'Madrugada online',
@@ -189,7 +103,6 @@ export const TEMAS = {
     cores: { texto: '#f0e8ff', titulo: '#ff9be3', caixa: '#0d0820', borda: '#8f5bff', destaque: '#ff4fc8' },
     caixa: { opacidade: 0.82, raio: 18, borda: 'dupla', titulo: 'linha' },
     fonteTitulo: 'futuro', fonteTexto: 'inter', moldura: 'neon',
-    adesivos: [{ id: 'cd', pos: 'topo-dir' }],
   },
   diario: {
     nome: 'Diário secreto',
@@ -198,7 +111,6 @@ export const TEMAS = {
     cores: { texto: '#5a2340', titulo: '#c2256b', caixa: '#fff8ec', borda: '#e58aae', destaque: '#c2256b' },
     caixa: { opacidade: 0.96, raio: 10, borda: 'tracejada', titulo: 'etiqueta' },
     fonteTitulo: 'pincel', fonteTexto: 'caderno', moldura: 'polaroid',
-    adesivos: [{ id: 'flor', pos: 'topo-dir' }, { id: 'coracao', pos: 'base-dir' }],
   },
   rede2005: {
     nome: 'Rede 2005',
@@ -208,6 +120,5 @@ export const TEMAS = {
     cores: { texto: '#2f3550', titulo: '#34549c', caixa: '#ffffff', borda: '#aebfe0', destaque: '#a83f8c' },
     caixa: { opacidade: 1, raio: 8, borda: 'solida', titulo: 'linha' },
     fonteTitulo: 'inter', fonteTexto: 'inter', moldura: 'simples',
-    adesivos: [{ id: 'flor', pos: 'topo-dir' }],
   },
 };

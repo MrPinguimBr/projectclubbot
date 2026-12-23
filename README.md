@@ -1,6 +1,6 @@
 # Project Club Bot
 
-Bot de Discord com perfis personalizados no estilo das redes sociais antigas: temas prontos, adesivos, banner, Piclog, recados, depoimentos, amigos, clubes, conquistas e álbum de figurinhas.
+Bot de Discord com perfis personalizados no estilo das redes sociais antigas: temas prontos, banner, Piclog, recados, depoimentos, amigos, clubes e conquistas.
 
 ![Os seis temas prontos](docs/imagens/temas.jpg)
 
@@ -48,7 +48,6 @@ O banco fica na pasta `dados/`. Não precisa instalar PostgreSQL.
 | `/recado`, `/depoimento` | Escreve para alguém |
 | `/amigos` | Escolhe os amigos que aparecem no perfil |
 | `/conquistas` | Mostra as conquistas e destaca até 4 |
-| `/album` | Abre pacotes e mostra as figurinhas |
 | `/clubes` | Mostra os clubes, entra, troca e sai. O dono do servidor também cria, edita e apaga |
 | `/avisos` | Recados novos e depoimentos para aceitar |
 | `/privacidade` | Visitantes, bloqueios, baixar ou apagar os dados |
@@ -65,7 +64,7 @@ O banco fica na pasta `dados/`. Não precisa instalar PostgreSQL.
 
 ## 4. Painel web
 
-Um site só para o dono do servidor (ou quem estiver em `DONO_ID`), no mesmo aplicativo do bot: criar e editar séries e figurinhas, mudar as chances, cuidar dos clubes, aprovar imagens, resolver denúncias, dar pacotes, suspender e ver o registro.
+Um site só para o dono do servidor (ou quem estiver em `DONO_ID`), no mesmo aplicativo do bot: cuidar dos clubes, aprovar imagens, resolver denúncias, suspender e ver o registro.
 
 1. O `.shardcloud` pede o endereço `painelrobbie.shardweb.app`. Se quiser outro, mude `SUBDOMAIN`.
 2. No Discord Developer Portal, abra o aplicativo > **OAuth2**. Em **Redirects**, adicione `https://painelrobbie.shardweb.app/voltar` e salve.
@@ -75,10 +74,6 @@ Um site só para o dono do servidor (ou quem estiver em `DONO_ID`), no mesmo apl
 O Client Secret é uma senha: só vai nas variáveis de ambiente. Sem essas duas variáveis, o bot funciona igual e o painel só mostra o que falta.
 
 No PC, use `PAINEL_URL=http://localhost:3000` e adicione `http://localhost:3000/voltar` nos Redirects.
-
-- **Aposentar** tira a figurinha dos pacotes; quem tem continua com ela. **Apagar de vez** tira de todo mundo.
-- Esconder uma série tem o mesmo efeito de aposentar tudo o que está nela.
-- O álbum cabe em 25 páginas de 8 figurinhas, por causa do menu do Discord.
 
 ## Backup
 

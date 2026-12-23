@@ -1,5 +1,5 @@
 import { ErroUsuario } from './erros.js';
-import { ADESIVOS, BLOCOS, FIGURINHAS, MAX_ADESIVOS, POSICOES, TEMAS } from './render/catalogo.js';
+import { BLOCOS, TEMAS } from './render/catalogo.js';
 
 export const LIMITES = {
   nome: 32, status: 80, humor: 80, sobre: 500, ouvindo: 80, jogando: 80,
@@ -46,16 +46,13 @@ export function perfilPadrao(nome) {
 
 /** O tema é um pacote fechado: fundo, cores, fontes, moldura, caixas e formato vêm juntos. */
 function aparencia(tema) {
-  const { fundo, cores, caixa, fonteTitulo, fonteTexto, moldura, adesivos, formato = 'classico' } = structuredClone(TEMAS[tema]);
-  return { tema, formato, fundo, cores, caixa, fonteTitulo, fonteTexto, moldura, adesivos };
+  const { fundo, cores, caixa, fonteTitulo, fonteTexto, moldura, formato = 'classico' } = structuredClone(TEMAS[tema]);
+  return { tema, formato, fundo, cores, caixa, fonteTitulo, fonteTexto, moldura };
 }
 
 export function aplicarTema(perfil, tema) {
   if (!Object.hasOwn(TEMAS, tema)) throw new ErroUsuario('Esse tema não existe.');
-  const novo = aparencia(tema);
-  // Os adesivos são da pessoa. Só troca se ela ainda estiver com os que vieram no tema.
-  const mexeu = JSON.stringify(perfil.adesivos) !== JSON.stringify(TEMAS[perfil.tema]?.adesivos);
-  return { ...perfil, ...novo, adesivos: mexeu ? perfil.adesivos : novo.adesivos };
+  return { ...perfil, ...aparencia(tema) };
 }
 
 /**
@@ -78,14 +75,6 @@ export function normalizar(p = {}) {
     }
   }
 
-  const adesivos = [];
-  for (const a of Array.isArray(p.adesivos) ? p.adesivos : base.adesivos) {
-    const valido = (Object.hasOwn(ADESIVOS, a?.id ?? '') || Object.hasOwn(FIGURINHAS, a?.id ?? '')) && Object.hasOwn(POSICOES, a?.pos ?? '');
-    if (valido && adesivos.length < MAX_ADESIVOS && !adesivos.some((x) => x.pos === a.pos)) {
-      adesivos.push({ id: a.id, pos: a.pos });
-    }
-  }
-
   return {
     ...base,
     nome: limparTexto(p.nome, LIMITES.nome) || 'Sem nome',
@@ -98,14 +87,14 @@ export function normalizar(p = {}) {
       .map((l) => ({ rotulo: limparTexto(l?.rotulo, LIMITES.rotulo) || 'Link', url: lerUrl(l?.url) }))
       .filter((l) => l.url)
       .slice(0, LIMITES.links),
-    foto: typeof p.foto === 'string' ? p.foto : null,
-    banner: ['discord', 'nenhum'].includes(p.banner?.tipo) ? { tipo: p.banner.tipo } : typeof p.banner?.imagem === 'string' ? { tipo: 'imagem', imagem: p.banner.imagem } : { tipo: 'discord' },
     piclog: typeof p.piclog === 'string' ? p.piclog : null,
     legenda: limparTexto(p.legenda, LIMITES.legenda),
     blocos,
-    adesivos,
   };
 }
+
+/** As imagens guardadas no banco que um perfil usa. */
+export const imagensDoPerfil = (p) => [p?.piclog].filter(Boolean);
 
 function um(valor, opcoes, padrao) {
   return Object.hasOwn(opcoes, valor ?? '') ? valor : padrao;

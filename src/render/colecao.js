@@ -1,17 +1,35 @@
-// Imagens do álbum, dos pacotes e das conquistas, com as cores do perfil de cada pessoa.
+// Medalhas e a imagem das conquistas, com as cores do perfil de cada pessoa.
 import { createCanvas } from '@napi-rs/canvas';
-import { corSobre } from '../perfil.js';
-import { acabamentoDe, arteDa, colar, prepararArtes, recortar } from './adesivo.js';
-import { bola, cx } from './artes.js';
-import { CONQUISTAS, FIGURINHAS, RARIDADES } from './catalogo.js';
+import { ARTES, bola } from './artes.js';
+import { CONQUISTAS } from './catalogo.js';
 import { desenharCaixa, desenharFundo } from './enfeites.js';
 import { carregarFontes, fonte } from './fontes.js';
 import { encurtar } from './texto.js';
 
 const METAIS = { bronze: ['#e0a070', '#a8623a'], prata: ['#eef2f7', '#98a5b5'], ouro: ['#ffe07a', '#d99a1c'] };
+const T = 256; // o dobro do tamanho lógico (128), para ficar nítido
+const BORDA = 13;
+const recortes = new Map();
+
+/** Arte da medalha e a silhueta branca em volta dela. */
+function recortar(nome) {
+  if (recortes.has(nome)) return recortes.get(nome);
+  const [arte, contorno] = [createCanvas(T, T), createCanvas(T, T)];
+  const a = arte.getContext('2d');
+  a.translate(T / 2, T / 2);
+  a.scale(2, 2);
+  ARTES[nome](a);
+  const k = contorno.getContext('2d');
+  for (const r of [BORDA / 2, BORDA]) for (let i = 0; i < 32; i++) k.drawImage(arte, Math.cos((i * Math.PI) / 16) * r, Math.sin((i * Math.PI) / 16) * r);
+  k.globalCompositeOperation = 'source-in';
+  k.fillStyle = '#ffffff';
+  k.fillRect(0, 0, T, T);
+  recortes.set(nome, { arte, contorno });
+  return recortes.get(nome);
+}
+
 /** Silhueta de uma cor só, para o que ainda não foi conseguido. */
 function sombra(arte, cor) {
-  const T = arte.width;
   const s = createCanvas(T, T);
   const x = s.getContext('2d');
   x.drawImage(arte, 0, 0);
@@ -54,67 +72,6 @@ export function desenharMedalha(c, id, x, y, t, { ganha = true, cores } = {}) {
   c.restore();
 }
 
-/** Uma figurinha com moldura da raridade. `n` é quantas a pessoa tem; 0 mostra só a silhueta. */
-function desenharFigurinha(c, id, x, y, w, h, n, p, { nova = false } = {}) {
-  const f = FIGURINHAS[id];
-  const cor = RARIDADES[f.raridade].cor;
-  c.save();
-  cx(c, x, y, w, h, 12);
-  if (n) {
-    const g = c.createLinearGradient(x, y, x + w, y + h);
-    g.addColorStop(0, '#ffffff');
-    g.addColorStop(1, { comum: '#e3eaf0', rara: '#bfe0fa', lendaria: '#ffe39a' }[f.raridade]);
-    c.fillStyle = g;
-    c.fill();
-    if (acabamentoDe(id) === 'foil') {
-      // A cartela das que são inteiras em foil também reflete.
-      const h2 = c.createLinearGradient(x, y + h, x + w, y);
-      ['#ffd1ee', '#fff0b8', '#cbffe2', '#c8ecff', '#dfd1ff', '#ffd1ee'].forEach((q, i) => h2.addColorStop(i / 5, q));
-      c.fillStyle = h2;
-      c.fill();
-    }
-    c.strokeStyle = cor;
-    c.lineWidth = 6;
-    c.stroke();
-  } else {
-    c.fillStyle = p.cores.borda;
-    c.globalAlpha = 0.16;
-    c.fill();
-    c.globalAlpha = 1;
-    c.setLineDash([9, 7]);
-    c.strokeStyle = p.cores.borda;
-    c.lineWidth = 3;
-    c.stroke();
-    c.setLineDash([]);
-  }
-  const k = Math.min(w, h - 44) * 0.94;
-  const ax = x + (w - k) / 2;
-  const ay = y + (h - 40 - k) / 2 + 4;
-  if (n) {
-    colar(c, id, x + w / 2, ay + k / 2, k * 1.04);
-  } else {
-    c.globalAlpha = 0.45;
-    c.drawImage(sombra(arteDa(id), p.cores.borda), ax, ay, k, k);
-    c.globalAlpha = 1;
-  }
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  c.font = fonte('inter', 19, true);
-  c.fillStyle = n ? '#1d2733' : p.cores.texto;
-  c.fillText(encurtar(c, n ? f.nome : '???', w - 20), x + w / 2, y + h - 24);
-  const selo = nova ? 'Nova!' : n > 1 ? `×${n}` : '';
-  if (selo) {
-    c.font = fonte('inter', 18, true);
-    const ls = c.measureText(selo).width + 20;
-    cx(c, x + w - ls + 8, y - 10, ls, 32, 16);
-    c.fillStyle = nova ? '#d8261c' : cor;
-    c.fill();
-    c.fillStyle = corSobre(nova ? '#d8261c' : cor);
-    c.fillText(selo, x + w - ls / 2 + 8, y + 7);
-  }
-  c.restore();
-}
-
 /** Página com o tema da pessoa. */
 function pagina(p, w, h, titulo, direita) {
   carregarFontes();
@@ -135,21 +92,6 @@ function pagina(p, w, h, titulo, direita) {
   c.fillStyle = p.cores.borda;
   c.fillRect(58, 104, w - 116, 2);
   return { tela, c };
-}
-
-/** pagina: uma das páginas de paginasDoAlbum(). quantidades: { idDaFigurinha: quantas } */
-export async function desenharAlbum({ perfil: p, pagina: { nome, itens, tem, total }, quantidades }) {
-  await prepararArtes(itens.map((i) => i.id));
-  const { tela, c } = pagina(p, 1000, 660, nome, `${tem} de ${total}`);
-  itens.forEach((i, k) => desenharFigurinha(c, i.id, 62 + (k % 4) * 224, 132 + Math.floor(k / 4) * 242, 204, 222, quantidades[i.id] ?? 0, p));
-  return tela.encode('png');
-}
-
-export async function desenharPacote({ perfil: p, figurinhas }) {
-  await prepararArtes(figurinhas.map((f) => f.id));
-  const { tela, c } = pagina(p, 1000, 470, 'Pacote aberto', `${figurinhas.length} figurinhas`);
-  figurinhas.forEach((f, k) => desenharFigurinha(c, f.id, 108 + k * 272, 142, 240, 270, 1, p, { nova: f.nova }));
-  return tela.encode('png');
 }
 
 export function desenharConquistas({ perfil: p, ganhas }) {

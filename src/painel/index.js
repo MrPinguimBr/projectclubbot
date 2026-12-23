@@ -4,13 +4,9 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { ErroUsuario } from '../erros.js';
-import { prepararArte } from '../imagens/arte.js';
 import { MAX_BYTES, conferirImagem, prepararImagem } from '../imagens/index.js';
 import { Recentes } from '../recentes.js';
-import { adesivo, arteDa, montarAdesivo, prepararArtes } from '../render/adesivo.js';
-import { ACABAMENTOS, FIGURINHAS } from '../render/catalogo.js';
 
 const HORA = 3_600_000;
 // A página já reduz antes de enviar. Abrir imagens maiores aqui estouraria a memória do plano.
@@ -39,7 +35,7 @@ export function criarPainel({ s, galeria, url, segredo, donoId, appId, buscar = 
   const seguro = url?.startsWith('https:');
   const [COOKIE, COOKIE_IDA] = seguro ? ['__Host-robbie', '__Host-robbie-ida'] : ['robbie', 'robbie-ida'];
   const sessoes = new Map(); // resumo do segredo -> { id, nome, ate }
-  const artes = new Recentes(20); // artes enviadas e ainda não salvas
+  const artes = new Recentes(20); // imagens de clube enviadas e ainda não salvas
   const retorno = `${url}/voltar`;
 
   // ---------- limites ----------
@@ -129,55 +125,20 @@ export function criarPainel({ s, galeria, url, segredo, donoId, appId, buscar = 
     return a.bytes;
   };
   const imagem = (bytes, tipo = 'image/png') => ({ bytes, tipo });
-  const pequeno = async (folha) => { const c = createCanvas(256, 256); c.getContext('2d').drawImage(folha, 0, 0, 256, 256); return imagem(await c.encode('png')); };
 
   /** Cada rota: [método, caminho, função(eu, partes, req, busca)]. */
   const rotas = [
     ['GET', /^\/api\/inicio$/, async (eu) => ({ nome: eu.nome, resumo: await s.resumo() })],
-    ['GET', /^\/api\/album$/, () => s.verAlbum()],
-    ['PUT', /^\/api\/chances$/, async (eu, _p, req) => s.mudarChances(eu.id, await lerJson(req))],
-    ['POST', /^\/api\/series$/, async (eu, _p, req) => s.criarSerie(eu.id, (await lerJson(req)).nome)],
-    ['PATCH', /^\/api\/series\/(\w+)$/, async (eu, [id], req) => s.editarSerie(eu.id, id, await lerJson(req))],
-    ['POST', /^\/api\/series\/(\w+)\/mover$/, async (eu, [id], req) => s.moverSerie(eu.id, id, (await lerJson(req)).direcao)],
-    ['DELETE', /^\/api\/series\/(\w+)$/, (eu, [id]) => s.apagarSerie(eu.id, id)],
-    ['POST', /^\/api\/figurinhas$/, async (eu, _p, req) => { const d = await lerJson(req); return s.criarFigurinha(eu.id, { ...d, imagem: arteGuardada(d.arte, 'figurinha') }); }],
-    ['PATCH', /^\/api\/figurinhas\/(\w+)$/, async (eu, [id], req) => { const d = await lerJson(req); return s.editarFigurinha(eu.id, id, { ...d, imagem: arteGuardada(d.arte, 'figurinha') }); }],
-    ['POST', /^\/api\/figurinhas\/(\w+)\/mover$/, async (eu, [id], req) => s.moverFigurinha(eu.id, id, (await lerJson(req)).direcao)],
-    ['DELETE', /^\/api\/figurinhas\/(\w+)$/, async (eu, [id], req) => s.apagarFigurinha(eu.id, id, (await lerJson(req)).confirmacao)],
-    ['GET', /^\/api\/figurinhas\/(\w+)\/imagem$/, (_eu, [id], _req, busca) => galeria.comVaga(async () => {
-      if (!Object.hasOwn(FIGURINHAS, id)) throw new ErroHttp(404, 'Figurinha não encontrada.');
-      await prepararArtes([id]);
-      const outro = busca.get('acabamento');
-      if (!outro) return pequeno(adesivo(id));
-      if (!Object.hasOwn(ACABAMENTOS, outro)) throw new ErroHttp(400, 'Acabamento inválido.');
-      return pequeno(montarAdesivo(arteDa(id), outro));
-    })],
-    // Recebe o arquivo cru, prepara e guarda por um tempo. A figurinha só muda ao salvar.
-    ['POST', /^\/api\/arte\/(figurinha|foto|etiqueta)$/, async (_eu, [tipo], req, busca) => {
+    // Recebe o arquivo cru, prepara e guarda por um tempo. O clube só muda ao salvar.
+    ['POST', /^\/api\/arte\/(foto|etiqueta)$/, async (_eu, [tipo], req) => {
       const bytes = await lerCorpo(req, MAX_BYTES);
       conferirImagem(bytes, MAX_PIXELS_NO_PAINEL);
       return galeria.comVaga(async () => {
         const codigo = randomBytes(12).toString('hex');
-        const escolha = (n) => (busca.has(n) ? busca.get(n) === '1' : null);
-        if (tipo === 'figurinha') {
-          const a = await prepararArte(bytes, { fundo: escolha('fundo'), pixel: escolha('pixel'), tolerancia: Number(busca.get('tolerancia')), pronto: busca.get('pronto') === '1' });
-          artes.set(codigo, { tipo, bytes: a.png });
-          return { arte: codigo, fundo: a.fundo, pixel: a.pixel };
-        }
         artes.set(codigo, { tipo, bytes: await prepararImagem(bytes, tipo === 'foto' ? { quadrado: 256 } : { caber: [480, 120] }) });
         return { arte: codigo };
       });
     }],
-    ['GET', /^\/api\/arte\/([0-9a-f]{24})$/, (_eu, [codigo], _req, busca) => galeria.comVaga(async () => {
-      const a = artes.get(codigo);
-      if (!a) throw new ErroHttp(404, 'A imagem venceu.');
-      if (a.tipo !== 'figurinha') return imagem(a.bytes, 'image/webp');
-      const acabamento = busca.get('acabamento') ?? 'liso';
-      if (!Object.hasOwn(ACABAMENTOS, acabamento)) throw new ErroHttp(400, 'Acabamento inválido.');
-      const folha = createCanvas(256, 256);
-      folha.getContext('2d').drawImage(await loadImage(a.bytes), 0, 0);
-      return pequeno(montarAdesivo(folha, acabamento));
-    })],
     ['GET', /^\/api\/clubes$/, async (eu) => {
       const todos = [];
       for (let p = 0, paginas = 1; p < paginas; p++) { const l = await s.listarClubes(eu.id, p); paginas = l.paginas; todos.push(...l.itens); }
@@ -208,12 +169,11 @@ export function criarPainel({ s, galeria, url, segredo, donoId, appId, buscar = 
     ['POST', /^\/api\/denuncias\/(\d+)\/(removida|ignorada)$/, async (eu, [id, acao]) => { await s.resolverDenuncia(eu.id, Number(id), acao); }],
     ['PUT', /^\/api\/palavras$/, async (eu, _p, req) => s.definirPalavras(eu.id, String((await lerJson(req)).texto ?? ''))],
     ['GET', /^\/api\/membros$/, (_eu, _p, _req, busca) => s.buscarMembros(busca.get('busca') ?? '')],
-    ['POST', /^\/api\/membros\/(\d{1,20})\/(suspender|liberar|limpar|pacotes)$/, async (eu, [id, acao], req) => {
+    ['POST', /^\/api\/membros\/(\d{1,20})\/(suspender|liberar|limpar)$/, async (eu, [id, acao], req) => {
       const d = await lerJson(req);
       if (acao === 'suspender') await s.suspender(eu.id, id, d.dias, d.motivo);
       else if (acao === 'liberar') await s.liberar(eu.id, id, d.motivo);
-      else if (acao === 'limpar') await s.limparPerfil(eu.id, id);
-      else await s.darPacotes(eu.id, id, d.quantos);
+      else await s.limparPerfil(eu.id, id);
     }],
     ['GET', /^\/api\/registro$/, () => s.registroCompleto()],
   ];

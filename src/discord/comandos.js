@@ -13,7 +13,6 @@ export const COMANDOS = [
   cmd('depoimento', 'Escreve um depoimento para alguém').addUserOption((o) => pessoa(o)),
   cmd('amigos', 'Escolhe até 8 amigos para mostrar no perfil'),
   cmd('conquistas', 'Mostra as conquistas').addUserOption((o) => pessoa(o, false)),
-  cmd('album', 'Abre o álbum de figurinhas').addUserOption((o) => pessoa(o, false)),
   cmd('clubes', 'Mostra os clubes para entrar'),
   cmd('avisos', 'Mostra o que chegou para você'),
   cmd('privacidade', 'Visitantes, bloqueios e os seus dados'),

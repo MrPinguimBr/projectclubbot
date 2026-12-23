@@ -7,7 +7,6 @@ import { criarGaleria } from './discord/galeria.js';
 import { criarInteracoes } from './discord/interacoes.js';
 import { seguro } from './discord/telas.js';
 import { criarPainel } from './painel/index.js';
-import { definirLeitorDeArte } from './render/adesivo.js';
 import { carregarFontes } from './render/fontes.js';
 import { criarServicos } from './servicos/index.js';
 
@@ -25,8 +24,6 @@ export async function iniciar() {
   carregarFontes();
   const bd = await abrirBanco(config.banco);
   const s = criarServicos(bd);
-  await s.prepararAlbum();
-  definirLeitorDeArte(s.lerArte);
 
   const cliente = new Client({
     intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers],

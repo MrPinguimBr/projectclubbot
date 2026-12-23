@@ -1,10 +1,9 @@
 import { createCanvas, loadImage } from '@napi-rs/canvas';
-import { alturaTitulo, desenharAdesivo, desenharCaixa, desenharFoto, desenharFundo, desenharTitulo } from './enfeites.js';
+import { alturaTitulo, desenharCaixa, desenharFoto, desenharFundo, desenharTitulo } from './enfeites.js';
 import { carregarFontes, fonte } from './fontes.js';
 import { quebrar } from './texto.js';
 import { montar, temConteudo } from './blocos.js';
 import { BLOCOS } from './catalogo.js';
-import { prepararArtes } from './adesivo.js';
 import { desenharBanner } from './banner.js';
 import { M as M_FICHA, VAO as VAO_FICHA, desenharFicha, planejarFicha } from './ficha.js';
 import { nomeComEtiqueta } from './nome.js';
@@ -26,14 +25,13 @@ const abrir = async (bytes) => {
 
 /**
  * Desenha um perfil e devolve um PNG.
- * dados: { perfil, foto, avatar: Buffer|null, top8: [{ nome, avatar }], depoimento, clube: { nome, foto, etiqueta }|null, piclog: Buffer|null, banner: Buffer|null, conquistas: [id], visitas, contagem: { recados, depoimentos } }
+ * dados: { perfil, avatar: Buffer|null, top8: [{ nome, avatar }], depoimento, clube: { nome, foto, etiqueta }|null, piclog: Buffer|null, banner: Buffer|null, conquistas: [id], visitas, contagem: { recados, depoimentos } }
  */
 export async function desenharPerfil(dados) {
   carregarFontes();
   const p = dados.perfil;
-  await prepararArtes(p.adesivos.map((a) => a.id));
   const [foto, ...amigos] = await Promise.all([
-    abrir(dados.foto ?? dados.avatar), ...dados.top8.map((a) => abrir(a.avatar)),
+    abrir(dados.avatar), ...dados.top8.map((a) => abrir(a.avatar)),
   ]);
   const emblema = await abrir(dados.clube?.foto);
   const etiqueta = await abrir(dados.clube?.etiqueta);
@@ -77,7 +75,6 @@ export async function desenharPerfil(dados) {
   }
   c.restore();
   if (!ehFicha) rodape(c, A, dados.visitas, p);
-  for (const a of p.adesivos) desenharAdesivo(c, a, L, A, ehFicha ? 0.7 : 1);
   return tela.encode('png');
 }
 
@@ -86,8 +83,7 @@ function cabecalho(c, p, foto, clube, comBanner) {
   // Com banner, a foto sobe e fica com um pedaço por cima dele.
   desenharFoto(c, foto, MARGEM + 24, MARGEM + (comBanner ? -10 : 20), FOTO, p.nome, p);
   const x = MARGEM + 20 + FOTO + 28;
-  // Deixa livre o canto onde o adesivo do topo costuma ficar.
-  const larg = MARGEM + w - x - (p.adesivos.some((a) => a.pos === 'topo-dir') ? 62 : 24);
+  const larg = MARGEM + w - x - 24;
   c.save();
   c.textBaseline = 'middle';
   const nome = nomeComEtiqueta(c, p, clube, larg, 54);

@@ -3,8 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { exportar, restaurar } from '../src/banco/copia.js';
 import { abrirBanco } from '../src/banco/index.js';
-import { sortearFigurinha } from '../src/servicos/colecao.js';
-import { CONQUISTAS, FIGURINHAS, RARIDADES } from '../src/render/catalogo.js';
+import { CONQUISTAS } from '../src/render/catalogo.js';
 import { ANA, BIA, CAIO, DIA, STAFF, montar } from './apoio.js';
 
 const nega = (promessa, padrao) => assert.rejects(promessa, { message: padrao });
@@ -118,22 +117,22 @@ test('imagem de novato espera aprovação; o dono já vê no editor', async (t) 
   const { s, relogio } = await montar(t);
   await s.garantirMembro({ id: STAFF, nome: 'Novo', entrouEm: relogio.agora });
   const id = await s.guardarImagem(STAFF, Buffer.from([1, 2, 3]));
-  await s.editar(STAFF, (p) => ({ ...p, foto: id }));
+  await s.editar(STAFF, (p) => ({ ...p, piclog: id }));
   const novas = await s.publicar(STAFF);
   assert.deepEqual([novas.length, novas[0].status], [1, 'pendente']);
-  assert.equal((await s.dadosDoDesenho(STAFF)).foto, null);
-  assert.deepEqual([...(await s.dadosDoDesenho(STAFF, { editando: true })).foto], [1, 2, 3]);
+  assert.equal((await s.dadosDoDesenho(STAFF)).piclog, null);
+  assert.deepEqual([...(await s.dadosDoDesenho(STAFF, { editando: true })).piclog], [1, 2, 3]);
   await s.aprovarImagem(ANA, id);
-  assert.deepEqual([...(await s.dadosDoDesenho(STAFF)).foto], [1, 2, 3]);
+  assert.deepEqual([...(await s.dadosDoDesenho(STAFF)).piclog], [1, 2, 3]);
   await s.removerImagem(ANA, id);
-  assert.equal((await s.dadosDoDesenho(STAFF)).foto, null);
+  assert.equal((await s.dadosDoDesenho(STAFF)).piclog, null);
 });
 
 test('ninguém usa a imagem enviada por outra pessoa', async (t) => {
   const { s } = await montar(t);
   const id = await s.guardarImagem(ANA, Buffer.from([1]));
-  await s.editar(BIA, (p) => ({ ...p, foto: id }));
-  assert.equal((await s.dadosDoDesenho(BIA, { editando: true })).foto, null);
+  await s.editar(BIA, (p) => ({ ...p, piclog: id }));
+  assert.equal((await s.dadosDoDesenho(BIA, { editando: true })).piclog, null);
 });
 
 test('denúncia: remove, registra e não resolve duas vezes', async (t) => {
@@ -209,11 +208,45 @@ test('faxina apaga imagem solta e guarda a que está em uso', async (t) => {
   const { s, bd, relogio } = await montar(t);
   const usada = await s.guardarImagem(ANA, Buffer.from([1]));
   await s.guardarImagem(ANA, Buffer.from([2]));
-  await s.editar(ANA, (p) => ({ ...p, foto: usada }));
+  await s.editar(ANA, (p) => ({ ...p, piclog: usada }));
   await s.publicar(ANA);
   relogio.passar(2 * 3_600_000);
   await s.faxina();
   assert.deepEqual((await bd.q('select id from imagens')).map((i) => i.id), [usada]);
+});
+
+test('Piclog novo apaga o antigo ao salvar, e voltar à versão anterior não o procura', async (t) => {
+  const { s, bd } = await montar(t);
+  const ids = async () => (await bd.q('select id from imagens order by id')).map((i) => i.id);
+  const enviar = async (nome) => {
+    const id = await s.guardarImagem(ANA, Buffer.from([1]));
+    await s.editar(ANA, (p) => ({ ...p, nome, piclog: id }));
+    return id;
+  };
+  const a = await enviar('Um');
+  await s.publicar(ANA);
+  const b = await enviar('Dois');
+  assert.deepEqual(await ids(), [a, b].sort(), 'antes de salvar, a publicada continua no ar');
+  const c = await enviar('Dois');
+  assert.deepEqual(await ids(), [a, c].sort(), 'rascunho trocado some na hora');
+  await s.publicar(ANA);
+  assert.deepEqual(await ids(), [c]);
+  await s.desfazer(ANA);
+  const antes = await s.perfil(ANA);
+  assert.deepEqual([antes.nome, antes.piclog], ['Um', c], 'volta o texto e mantém a imagem atual');
+  assert.ok((await s.dadosDoDesenho(ANA)).piclog);
+  await s.editar(ANA, (x) => ({ ...x, piclog: null }));
+  await s.publicar(ANA);
+  assert.deepEqual(await ids(), [], 'tirar também apaga');
+});
+
+test('perfil antigo com foto, banner e adesivos continua abrindo, sem eles', async (t) => {
+  const { s, bd } = await montar(t);
+  await s.editar(ANA, (p) => ({ ...p, sobre: 'oi' }));
+  await s.publicar(ANA);
+  await bd.q(`update perfis set publicado = publicado || '{"foto":"x","banner":{"tipo":"imagem","imagem":"y"},"adesivos":[{"id":"cd","pos":"topo"}]}'::jsonb`);
+  const p = await s.perfil(ANA);
+  assert.deepEqual([p.sobre, p.foto, p.banner, p.adesivos], ['oi', undefined, undefined, undefined]);
 });
 
 test('resumo por mensagem: só para quem ligou, uma vez por dia, sem avisos antigos', async (t) => {
@@ -235,7 +268,7 @@ test('resumo por mensagem: só para quem ligou, uma vez por dia, sem avisos anti
 test('backup volta inteiro em um banco vazio e recusa um banco com dados', async (t) => {
   const { s, bd } = await montar(t);
   const img = await s.guardarImagem(ANA, Buffer.from([0, 255, 7]));
-  await s.editar(ANA, (p) => ({ ...p, foto: img, sobre: 'olá "mundo" 🐧\nlinha' }));
+  await s.editar(ANA, (p) => ({ ...p, piclog: img, sobre: 'olá "mundo" 🐧\nlinha' }));
   await s.publicar(ANA);
   await s.enviarRecado(ANA, BIA, 'oi');
   const copia = await exportar(bd);
@@ -246,7 +279,7 @@ test('backup volta inteiro em um banco vazio e recusa um banco com dados', async
   const { criarServicos } = await import('../src/servicos/index.js');
   const s2 = criarServicos(novo);
   assert.equal((await s2.perfil(ANA)).sobre, 'olá "mundo" 🐧\nlinha');
-  assert.deepEqual([...(await s2.dadosDoDesenho(ANA)).foto], [0, 255, 7]);
+  assert.deepEqual([...(await s2.dadosDoDesenho(ANA)).piclog], [0, 255, 7]);
   await s2.enviarRecado(ANA, CAIO, 'depois do backup');
   assert.equal((await s2.listarRecados(ANA)).total, 2);
 });
@@ -308,47 +341,13 @@ test('a atualização para um clube por pessoa mantém o primeiro', async (t) =>
   assert.deepEqual((await bd.q('select clube from clube_membros order by membro')).map((l) => l.clube), [2, 1]);
 });
 
-test('sorteio respeita as chances e alcança todas as figurinhas', () => {
-  assert.equal(Object.keys(FIGURINHAS).length, 32);
-  assert.equal(Object.values(RARIDADES).reduce((n, r) => n + r.peso, 0), 100);
-  const conta = { comum: 0, rara: 0, lendaria: 0 };
-  const vistas = new Set();
-  for (let i = 0; i < 20000; i++) { const id = sortearFigurinha(); vistas.add(id); conta[FIGURINHAS[id].raridade]++; }
-  assert.equal(vistas.size, 32);
-  for (const r of Object.keys(conta)) assert.ok(Math.abs(conta[r] / 200 - RARIDADES[r].peso) < 2.5, `${r}: ${conta[r] / 200}%`);
-});
-
-test('pacotes: um grátis por dia, sem acumular nem abrir em dobro', async (t) => {
-  const { s, bd, relogio } = await montar(t);
-  assert.equal((await s.lerAlbum(ANA)).pacotes, 2, 'o do dia e o de boas-vindas');
-  const r = await Promise.allSettled([1, 2, 3, 4].map(() => s.abrirPacote(ANA)));
-  assert.equal(r.filter((x) => x.status === 'fulfilled').length, 2);
-  assert.equal((await bd.q('select sum(quantidade)::int as n from figurinhas'))[0].n, 6);
-  await nega(s.abrirPacote(ANA), /Amanhã tem outro/);
-  relogio.passar(5 * DIA);
-  assert.equal((await s.lerAlbum(ANA)).pacotes, 1);
-});
-
-test('trocar repetidas nunca gasta a última e cobra cinco', async (t) => {
-  const { s, bd } = await montar(t);
-  await bd.q("insert into figurinhas values ($1, 'cd', 4, now()), ($1, 'tv', 2, now()), ($1, 'raio', 1, now())", [ANA]);
-  await nega(s.trocarRepetidas(ANA), /precisa de 5/);
-  await bd.q("update figurinhas set quantidade = 3 where id = 'tv'");
-  const antes = (await s.lerAlbum(ANA)).pacotes;
-  await s.trocarRepetidas(ANA);
-  const a = await s.lerAlbum(ANA);
-  assert.deepEqual([a.quantidades, a.pacotes], [{ cd: 1, tv: 1, raio: 1 }, antes + 1]);
-});
-
-test('conquistas: cada uma vale um pacote, uma vez só, e não se perde', async (t) => {
+test('conquistas: cada uma vem uma vez só e não se perde', async (t) => {
   const { s } = await montar(t);
   assert.deepEqual(await s.conferirConquistas(ANA), ['veterano']);
   const id = await s.criarClube(STAFF, 'X', Buffer.from([1]));
   await s.entrarNoClube(id, ANA);
-  const antes = (await s.lerAlbum(ANA)).pacotes;
   const r = await Promise.all([s.conferirConquistas(ANA), s.conferirConquistas(ANA)]);
   assert.equal(r.flat().length, 1);
-  assert.equal((await s.lerAlbum(ANA)).pacotes, antes + 1);
   await s.sairDoClube(id, ANA);
   await s.entrarNoClube(id, ANA);
   assert.deepEqual(await s.conferirConquistas(ANA), []);
@@ -362,7 +361,7 @@ test('conquistas: cada uma vale um pacote, uma vez só, e não se perde', async 
 });
 
 test('toda conquista é possível', () => {
-  const muito = { publicou: true, piclog: true, clube: true, recadosFeitos: 1e4, recadosRecebidos: 1e4, amigos: 8, amigoDe: 99, depoimentosFeitos: 99, depoimentosRecebidos: 99, visitas: 1e5, diasNoServidor: 999, figurinhas: 32, completou: true, lendarias: 3 };
-  const nada = { publicou: false, piclog: false, clube: false, recadosFeitos: 0, recadosRecebidos: 0, amigos: 0, amigoDe: 0, depoimentosFeitos: 0, depoimentosRecebidos: 0, visitas: 0, diasNoServidor: 0, figurinhas: 0, completou: false, lendarias: 0 };
+  const muito = { publicou: true, piclog: true, clube: true, recadosFeitos: 1e4, recadosRecebidos: 1e4, amigos: 8, amigoDe: 99, depoimentosFeitos: 99, depoimentosRecebidos: 99, visitas: 1e5, diasNoServidor: 999 };
+  const nada = { publicou: false, piclog: false, clube: false, recadosFeitos: 0, recadosRecebidos: 0, amigos: 0, amigoDe: 0, depoimentosFeitos: 0, depoimentosRecebidos: 0, visitas: 0, diasNoServidor: 0 };
   for (const [id, q] of Object.entries(CONQUISTAS)) assert.deepEqual([Boolean(q.ganhou(muito)), Boolean(q.ganhou(nada))], [true, false], id);
 });

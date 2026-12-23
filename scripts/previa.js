@@ -54,8 +54,8 @@ for (const tema of Object.keys(TEMAS)) {
   }, tema);
   const nomes = ['Bia', 'Caio', 'Duda', 'Enzo 🎮', 'Fernanda Lima', 'Gui', 'Hel', 'Ivo'];
   const png = await desenharPerfil({
-banner, conquistas: ['caranova', 'turma', 'bemfalado', 'albumcheio'], piclog, contagem: { recados: 42, depoimentos: 7 }, clube: { nome: cheio ? 'W'.repeat(32) : 'Clube do Vinil', foto: null, etiqueta },
-    perfil, foto: null, avatar: null, visitas: 128,
+banner, conquistas: ['caranova', 'turma', 'bemfalado', 'famoso'], piclog, contagem: { recados: 42, depoimentos: 7 }, clube: { nome: cheio ? 'W'.repeat(32) : 'Clube do Vinil', foto: null, etiqueta },
+    perfil, avatar: null, visitas: 128,
     top8: nomes.map((nome) => ({ nome: cheio ? nome.repeat(4) : nome, avatar: null })),
     depoimento: { autor: 'Duda', texto: cheio ? longo(500) : 'Conheço faz anos e ainda não sei como essa pessoa dorme. Gente boa demais.' },
   });

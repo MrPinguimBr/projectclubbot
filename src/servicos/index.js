@@ -2,14 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { ErroUsuario } from '../erros.js';
 import { criarColecao } from './colecao.js';
 import { criarServicosDoPainel } from './painel.js';
-import { LIMITES, limparTexto, normalizar, perfilPadrao, textosDoPerfil } from '../perfil.js';
+import { LIMITES, imagensDoPerfil, limparTexto, normalizar, perfilPadrao, textosDoPerfil } from '../perfil.js';
 
 const MIN = 60_000;
 const DIA = 24 * 60 * MIN;
 export const POR_PAGINA = 5;
 
 /** Todas as regras do bot. Não conhece o Discord. `agora` pode ser trocado nos testes. */
-export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
+export function criarServicos(bd, { agora = () => new Date() } = {}) {
   const antes = (ms) => new Date(agora().getTime() - ms);
   const um = async (q, sql, params) => (await q(sql, params))[0] ?? null;
 
@@ -78,8 +78,8 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
     q('insert into avisos (membro, texto, criado_em) values ($1, $2, $3)', [id, texto, agora()]);
 
   const hoje = () => agora().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
-  const colecao = criarColecao(bd, { agora, um, membro, exigirAtivo, avisar, hoje, sortear });
-  const painel = criarServicosDoPainel(bd, { um, agora, avisar, registrar: (...a) => registrar(...a) });
+  const colecao = criarColecao(bd, { agora, um, membro, exigirAtivo, avisar });
+  const painel = criarServicosDoPainel(bd, { um, agora });
   const guardarBanner = (id, url) => bd.q('update membros set banner_url = $2 where id = $1', [id, url ?? null]);
 
   // ---------- perfil ----------
@@ -103,6 +103,13 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
     };
   }
 
+  /** Apaga na hora as imagens que saíram do perfil, em vez de guardar versões antigas. */
+  async function apagarTrocadas(q, dono, antigos, atuais) {
+    const usadas = atuais.flatMap(imagensDoPerfil);
+    const soltas = antigos.flatMap(imagensDoPerfil).filter((id) => !usadas.includes(id));
+    if (soltas.length) await q('delete from imagens where dono = $1 and id = any($2::text[])', [dono, soltas]);
+  }
+
   /** Roda `mudar` com a linha travada, para dois cliques rápidos não apagarem um ao outro. */
   async function editar(id, mudar) {
     await exigirAtivo(id);
@@ -110,8 +117,11 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
     return bd.tx(async (q) => {
       await q('select 1 from perfis where membro = $1 for update', [id]);
       const l = await linhaPerfil(q, id);
-      const novo = normalizar(await mudar(structuredClone(rascunhoVale(l) ? normalizar(l.rascunho) : publicadoDe(l))));
+      const atual = rascunhoVale(l) ? normalizar(l.rascunho) : publicadoDe(l);
+      const novo = normalizar(await mudar(structuredClone(atual)));
       await q('update perfis set rascunho = $2, rascunho_em = $3 where membro = $1', [id, JSON.stringify(novo), agora()]);
+      // O que já está publicado só sai quando a pessoa salvar.
+      await apagarTrocadas(q, id, [atual], [novo, l.publicado, l.anterior]);
       return novo;
     });
   }
@@ -123,13 +133,14 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
     if (!mudou) throw new ErroUsuario('Não há mudanças para salvar.');
     await exigirTextoLimpo(textosDoPerfil(p));
     return bd.tx(async (q) => {
-      const feito = await q(
-        `update perfis set anterior = coalesce(publicado, $3::jsonb), publicado = $2::jsonb, rascunho = null, rascunho_em = null
-         where membro = $1 returning 1`,
-        [id, JSON.stringify(p), JSON.stringify(perfilPadrao((await linhaPerfil(q, id)).nome_discord))],
-      );
-      if (!feito.length) throw new ErroUsuario('Não há mudanças para salvar.');
-      const usadas = [p.foto, p.piclog, p.banner.imagem].filter(Boolean);
+      await q('select 1 from perfis where membro = $1 for update', [id]);
+      const l = await linhaPerfil(q, id);
+      // A versão anterior fica com as imagens atuais: as antigas são apagadas.
+      const anterior = { ...publicadoDe(l), piclog: p.piclog, legenda: p.legenda };
+      await q('update perfis set anterior = $3::jsonb, publicado = $2::jsonb, rascunho = null, rascunho_em = null where membro = $1',
+        [id, JSON.stringify(p), JSON.stringify(anterior)]);
+      await apagarTrocadas(q, id, [l.publicado, l.anterior, l.rascunho], [p]);
+      const usadas = imagensDoPerfil(p);
       return q('update imagens set avisada = true where dono = $1 and id = any($2::text[]) and not avisada returning id, status, dados', [id, usadas]);
     });
   }
@@ -198,9 +209,7 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
     return {
       perfil: p,
       avatarUrl: m.avatar_url,
-      foto: await lerImagem(id, p.foto, { comPendentes: editando }),
-      bannerUrl: p.banner.tipo === 'discord' ? m.banner_url : null,
-      banner: await lerImagem(id, p.banner.imagem, { comPendentes: editando }),
+      bannerUrl: m.banner_url,
       conquistas: (await colecao.listarConquistas(id)).destaques,
       piclog: await lerImagem(id, p.piclog, { comPendentes: editando }),
       contagem: await um(bd.q,
@@ -368,8 +377,12 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
   async function entrarNoClube(id, quem) {
     await exigirAtivo(quem);
     await lerClube(id);
-    await bd.q(`insert into clube_membros (clube, membro, entrou_em) select id, $2, $3 from clubes where id = $1
-      on conflict (membro) do update set clube = excluded.clube, entrou_em = excluded.entrou_em where clube_membros.clube <> excluded.clube`, [Number(id), quem, agora()]);
+    await bd.tx(async (q) => {
+      // Um clique por vez: dois juntos esbarrariam nas duas chaves da tabela.
+      await q('select 1 from membros where id = $1 for update', [quem]);
+      await q(`insert into clube_membros (clube, membro, entrou_em) select id, $2, $3 from clubes where id = $1
+        on conflict (membro) do update set clube = excluded.clube, entrou_em = excluded.entrou_em where clube_membros.clube <> excluded.clube`, [Number(id), quem, agora()]);
+    });
   }
   const sairDoClube = (id, quem) => bd.q('delete from clube_membros where clube = $1 and membro = $2', [Number(id) || 0, quem]);
 

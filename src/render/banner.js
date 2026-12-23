@@ -129,10 +129,9 @@ function barraDeJanela(c, x, y, w, p) {
   c.fillText('Perfil', x + 14, y + BARRA / 2 + 1);
   c.strokeStyle = cor;
   c.lineWidth = 2;
-  // Minimizar, aumentar e fechar. Dá lugar ao adesivo do canto, se houver.
-  const canto = p.adesivos.some((a) => a.pos === 'topo-dir') ? 58 : 0;
+  // Minimizar, aumentar e fechar.
   for (let i = 0; i < 3; i++) {
-    const bx = x + w - 92 - canto + i * 29;
+    const bx = x + w - 92 + i * 29;
     const by = y + 9;
     c.strokeRect(bx, by, 20, 20);
     c.beginPath();
