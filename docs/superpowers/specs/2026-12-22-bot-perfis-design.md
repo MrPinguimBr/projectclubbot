@@ -170,6 +170,12 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 - **Jukebox:** uma mensagem com a música atual, que se atualiza a cada 15 segundos e tem botões de pausar, pular, parar, fila, volume e repetir. Fonte: Audius ou MP3 enviado. YouTube fora, pelos termos deles.
 - **Níveis:** XP por mensagem (uma por minuto) e por minuto em call com companhia. O aviso de nível sai no canal onde a pessoa estava. O texto das mensagens não é lido, e quem desliga tem o XP apagado.
 
+### Cores (pedido em 23/12/2026)
+
+- `/cores` dá um cargo de cor, um por pessoa. São 5: Cereja, Tangerina, Limão, Oceano e Uva.
+- O bot cria os cargos ao ligar, sem nenhuma permissão, e refaz os que forem apagados. Eles nascem no fim da lista, e o bot não os sobe: um cargo alto atrapalharia a moderação dessa pessoa.
+- A cor vale para o nome no Discord. O perfil do Robbie continua com as cores do tema.
+
 ### Visitas
 
 - O contador soma no máximo uma visita por pessoa por dia e ignora o próprio dono.

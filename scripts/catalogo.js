@@ -1,6 +1,7 @@
 // Gera a página do catálogo do Robbie a partir do próprio código: npm run catalogo -- pasta
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
+import { CORES } from '../src/discord/cores.js';
 import { COMANDOS } from '../src/discord/comandos.js';
 import { LIMITES, aplicarTema, normalizar, perfilPadrao } from '../src/perfil.js';
 import { BLOCOS, BORDAS, CONQUISTAS, FONTES, MOLDURAS, PADROES, TEMAS, TITULOS } from '../src/render/catalogo.js';
@@ -98,6 +99,7 @@ const DETALHE = {
   amigos: 'Escolha até 8 pessoas e suba cada uma de posição.',
   conquistas: 'Mostra as que você tem e o que falta para ganhar as outras. Destaque até 4 no perfil.',
   clubes: 'Cada pessoa participa de um clube só, e entrar em outro troca. A etiqueta do clube aparece ao lado do nome no perfil. Só o dono do servidor cria, edita e apaga clubes.',
+  cores: 'Você fica com uma cor por vez. O bot cria e cuida dos cargos sozinho.',
   tocar: 'Busca no Audius, com sugestões enquanto você digita, ou toca um MP3 seu. A jukebox aparece no chat com botões de pausar, pular, parar, fila, volume e repetir.',
   jukebox: 'Útil quando o painel subiu demais na conversa.',
   nivel: 'Mensagens dão de 15 a 25 XP, uma vez por minuto. Call com companhia dá 10 XP por minuto.',
@@ -145,7 +147,7 @@ const IDEIAS = [
   ['Enquetes e quizzes', 'Criados pelos próprios membros.'], ['Desafio semanal', 'Uma atividade para o servidor inteiro.'], ['Moedas', 'Ganhas ao participar, para desbloquear temas.'],
 ];
 const hoje = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
-const cosmeticos = [TEMAS, CONQUISTAS].reduce((n, o) => n + conta(o), 0);
+const cosmeticos = [TEMAS, CORES, CONQUISTAS].reduce((n, o) => n + conta(o), 0);
 
 writeFileSync(`${pasta}/index.html`, `<!DOCTYPE html>
 <html lang=pt-BR><head><meta charset=utf-8><meta name=viewport content="width=device-width">
@@ -162,6 +164,7 @@ ul{list-style:none;margin:0;padding:0}p{margin:0}img{display:block;max-width:100
 header,nav,main,footer{padding-inline:max(16px,calc(50vw - 620px),4vw)}
 :focus-visible{outline:3px solid var(--rosa);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.amostra{display:inline-block;width:1em;height:1em;border-radius:50%;margin-right:.45em;vertical-align:-.12em}
 </style></head><body>
 <style>
 header{background:#0c6468;color:#fff;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:center;overflow:hidden;height:clamp(330px,46vw,470px)}
@@ -170,7 +173,7 @@ h1{font-size:clamp(40px,6vw,52px)}header p{margin-top:12px;max-width:36ch}
 .pilha img:nth-child(1){left:0;top:16%;transform:rotate(-6deg)}.pilha img:nth-child(2){right:0;top:12%;transform:rotate(6deg)}.pilha img:nth-child(3){left:27%;top:6%}
 @media(max-width:600px){header{height:auto;grid-template-columns:minmax(0,1fr);padding-top:28px;gap:0}.pilha{height:260px;margin-top:20px}}
 </style>
-<header><div><h1>Tudo o que o Robbie faz</h1><p>${comandos.length} comandos, ${conta(TEMAS)} temas para o perfil e ${conta(CONQUISTAS)} conquistas para colecionar.</p><p>Atualizado em ${hoje}.</p></div>
+<header><div><h1>Tudo o que o Robbie faz</h1><p>${comandos.length} comandos, ${conta(TEMAS)} temas para o perfil, ${conta(CORES)} cores para o nome e ${conta(CONQUISTAS)} conquistas para colecionar.</p><p>Atualizado em ${hoje}.</p></div>
 <div class=pilha>${['terminal', 'diario', 'zine'].map((t) => `<img src="img/tema-${t}.webp" alt="Perfil no tema ${esc(TEMAS[t].nome)}">`).join('')}</div></header>
 <style>
 nav{background:var(--sol);color:#0c2b2e;position:sticky;top:0;z-index:2;display:flex;gap:16px;align-items:center;padding-block:8px}
@@ -178,7 +181,7 @@ nav div{display:flex;gap:4px;overflow-x:auto;flex:1}nav a{color:inherit;font-wei
 #busca{flex:0 1 220px;font:inherit;height:44px;padding:0 12px;border:2px solid #0c2b2e;background:#fff;color:#0c2b2e;border-radius:0}#busca::placeholder{color:#4a6264}
 @media(max-width:600px){nav{flex-wrap:wrap;gap:4px}nav div{flex-basis:100%}#busca{flex:1 1 100%}}
 </style>
-<nav><div>${[['comandos', 'Comandos'], ['temas', 'Temas'], ['conquistas', 'Conquistas'], ['pecas', 'Peças'], ['limites', 'Limites'], ['proximos', 'Próximos']].map(([i, n]) => `<a href="#${i}">${n}</a>`).join('')}</div><input id=busca type=search placeholder="Buscar" aria-label="Buscar comando ou cosmético"></nav>
+<nav><div>${[['comandos', 'Comandos'], ['temas', 'Temas'], ['cores', 'Cores'], ['conquistas', 'Conquistas'], ['pecas', 'Peças'], ['limites', 'Limites'], ['proximos', 'Próximos']].map(([i, n]) => `<a href="#${i}">${n}</a>`).join('')}</div><input id=busca type=search placeholder="Buscar" aria-label="Buscar comando ou cosmético"></nav>
 <style>
 main{padding-block:8px 40px}section{padding-block:36px 12px}.nota{color:var(--sub);margin:6px 0 0;max-width:68ch}h2+ul,.nota+ul,.nota+dl,h2+dl{margin-top:20px}
 .lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));column-gap:40px}.lista li{padding:14px 0;border-top:2px solid var(--fio)}
@@ -195,6 +198,7 @@ footer{background:#0c6468;color:#fff;padding-block:24px}
 <p id=nada hidden>Nada com esse nome. Tente outra palavra.</p>
 ${secao('comandos', 'Comandos', 'Digite no servidor. O que aparece em rosa é o que o comando pede.', `<ul class=lista>${comandos.filter((c) => !c.staff).map(linhaComando).join('')}</ul><h3 class=sub>Só para a staff</h3><ul class=lista>${comandos.filter((c) => c.staff).map(linhaComando).join('')}</ul><h3 class=sub>Botões</h3><ul class=lista>${BOTOES.map(([a, b]) => `<li class=item data-b="botao ${esc(a + b)}"><h3>${a}</h3><p>${b}</p></li>`).join('')}</ul>`)}
 ${secao('temas', 'Temas', 'Cada tema é um pacote fechado: fundo, cores, fontes, moldura e caixas vêm juntos, e só dá para trocar o tema inteiro. Os textos e as imagens da pessoa continuam. As pessoas das imagens são exemplos.', galeria('tema', TEMAS, 'temas'))}
+${secao('cores', 'Cores', 'Mudam a cor do nome no servidor. Escolha uma em /cores.', `<ul class=lista>${Object.entries(CORES).map(([id, c]) => `<li class=item data-b="cor ${esc(`${c.nome} ${id}`)}"><h3><i class=amostra style="background:#${c.cor.toString(16)}"></i>${esc(c.nome)}</h3><p>#${c.cor.toString(16).toUpperCase()}</p></li>`).join('')}</ul>`)}
 ${secao('conquistas', 'Conquistas', 'Cada uma vem uma vez só e nunca é perdida.', `<ul class="grade mini">${Object.entries(CONQUISTAS).map(([id, q]) => `<li class=item data-b="conquista ${esc(`${q.nome} ${id} ${q.como} ${q.metal}`)}"><img src="img/conquista-${id}.webp" alt="${esc(q.nome)}" loading=lazy><b>${esc(q.nome)}</b><span>${esc(q.como)}</span><code>${id}</code></li>`).join('')}</ul>`)}
 ${secao('pecas', 'Peças para temas novos', 'Ninguém escolhe estas peças no bot. Elas servem para montar temas: use os códigos para pedir um tema novo.', `<h3 class=sub>Fontes</h3>${galeria('fonte', FONTES)}<h3 class=sub>Molduras</h3>${galeria('moldura', MOLDURAS, 'mini')}<h3 class=sub>Desenhos de fundo</h3>${galeria('padrao', PADROES)}<h3 class=sub>Bordas das caixas</h3>${galeria('borda', BORDAS)}<h3 class=sub>Títulos das caixas</h3>${galeria('titulo', TITULOS)}`)}
 ${secao('limites', 'Limites', '', `<dl>${LIM.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`)}

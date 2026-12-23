@@ -84,6 +84,8 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
   const painel = criarServicosDoPainel(bd, { um, agora });
   const projectNet = criarServicosDoProjectNet(bd, { um, agora, registrar: (...a) => registrar(...a) });
   const niveis = criarServicosDeNiveis(bd, { um, garantirMembro });
+  const lerCargosDeCor = async () => (await um(bd.q, "select valor from configuracao where chave = 'cores'"))?.valor ?? {};
+  const guardarCargosDeCor = (cargos) => bd.q("insert into configuracao (chave, valor) values ('cores', $1::jsonb) on conflict (chave) do update set valor = $1::jsonb", [JSON.stringify(cargos)]);
   const guardarBanner = (id, url) => bd.q('update membros set banner_url = $2 where id = $1', [id, url ?? null]);
 
   // ---------- perfil ----------
@@ -594,7 +596,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
   }
 
   return {
-    ...colecao, ...painel, ...projectNet, ...niveis, guardarBanner, limparPerfil,
+    ...colecao, ...painel, ...projectNet, ...niveis, lerCargosDeCor, guardarCargosDeCor, guardarBanner, limparPerfil,
     garantirMembro, atualizarMembro, saiu, exigirAtivo, perfil, rascunho, editar, publicar, descartar, desfazer, dadosDoDesenho,
     guardarImagem, aprovarImagem, removerImagem, enviarRecado, listarRecados, lerItem, apagarRecado,
     enviarDepoimento, listarDepoimentos, proximoPendente, aceitarDepoimento, apagarDepoimento, destacarDepoimento,

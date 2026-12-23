@@ -14,6 +14,7 @@ export const COMANDOS = [
   cmd('amigos', 'Escolhe até 8 amigos para mostrar no perfil'),
   cmd('conquistas', 'Mostra as conquistas').addUserOption((o) => pessoa(o, false)),
   cmd('clubes', 'Mostra os clubes para entrar'),
+  cmd('cores', 'Escolhe a cor do seu nome no servidor'),
   cmd('tocar', 'Toca uma música na sua call')
     .addStringOption((o) => o.setName('musica').setDescription('Nome da música ou link do Audius').setMaxLength(200).setAutocomplete(true))
     .addAttachmentOption((o) => o.setName('arquivo').setDescription('Ou um MP3 seu, de até 25 MB')),

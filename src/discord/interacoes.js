@@ -1,4 +1,5 @@
 import { AttachmentBuilder, MessageFlags, PermissionFlagsBits } from 'discord.js';
+import { criarCores } from './cores.js';
 import { ErroUsuario } from '../erros.js';
 import { MAX_BYTES, baixarDoDiscord, prepararImagem } from '../imagens/index.js';
 import { aplicarTema, lerLinks, moverBloco } from '../perfil.js';
@@ -10,7 +11,7 @@ const SO_EU = MessageFlags.Ephemeral;
  * Liga os cliques e comandos às regras.
  * Todo clique é tratado como pedido de quem clicou: o texto do botão nunca prova permissão.
  */
-export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, musica, buscar = fetch }) {
+export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, musica, cores = criarCores({ s }), buscar = fetch }) {
   const ficha = (membro) => ({
     id: membro.id, nome: membro.displayName, avatar: membro.displayAvatarURL({ extension: 'png', size: 256, forceStatic: true }), entrouEm: membro.joinedAt,
   });
@@ -117,6 +118,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
       await i.editReply(t.telaNivel(await s.perfil(dono), await s.verNivel(dono), { avatar, ehDono: dono === i.user.id }));
     },
     async ranking(i) { await i.deferReply(); await i.editReply(t.telaRanking(await s.ranking(), await s.verNivel(i.user.id), i.user.id)); },
+    cores: (i) => cores.abrir(i),
     ...musica?.comandos,
     async projectnet(i) {
       await i.deferReply({ flags: SO_EU });
@@ -321,6 +323,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
       destacar: async (i) => { await i.deferUpdate(); await s.destacarConquistas(eu(i), i.values); await conquistas(i, eu(i)); },
     },
     av: { abrir: async (i) => { await preparar(i); await avisos(i); } },
+    cor: { escolher: (i) => cores.escolher(i) },
     mus: musica?.rotas ?? {},
     pri: {
       xp: async (i) => { await i.deferUpdate(); await s.alternarXp(eu(i)); await privacidade(i); },

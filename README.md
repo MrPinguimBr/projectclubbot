@@ -11,9 +11,9 @@ Bot de Discord com perfis personalizados no estilo das redes sociais antigas: te
 3. Desligue **Public Bot**. O bot é só do Project Club.
 4. Convide o bot trocando `ID_DO_APP` neste endereço:
 
-   `https://discord.com/oauth2/authorize?client_id=ID_DO_APP&scope=bot%20applications.commands&permissions=35840`
+   `https://discord.com/oauth2/authorize?client_id=ID_DO_APP&scope=bot%20applications.commands&permissions=271633408`
 
-   As permissões são só ver canais, enviar mensagens e anexar arquivos.
+   As permissões são: ver canais, enviar mensagens, inserir links, anexar arquivos, conectar, falar e gerenciar cargos (só para as cores).
 5. Crie um canal privado para a staff e dê acesso ao bot. As denúncias e as imagens enviadas chegam lá.
 
 Teste primeiro em um servidor de teste, com outro aplicativo.
@@ -49,6 +49,7 @@ O banco fica na pasta `dados/`. Não precisa instalar PostgreSQL.
 | `/amigos` | Escolhe os amigos que aparecem no perfil |
 | `/conquistas` | Mostra as conquistas e destaca até 4 |
 | `/clubes` | Mostra os clubes, entra, troca e sai. O dono do servidor também cria, edita e apaga |
+| `/cores` | Escolhe a cor do nome no servidor, por cargo |
 | `/tocar` | Toca uma música na sua call: nome, link do Audius ou um MP3 |
 | `/jukebox` | Traz o painel da música para o fim do chat |
 | `/nivel` e `/ranking` | Mostram o XP |

@@ -6,6 +6,7 @@ import { COMANDOS } from './discord/comandos.js';
 import { criarGaleria } from './discord/galeria.js';
 import { criarInteracoes } from './discord/interacoes.js';
 import { seguro } from './discord/telas.js';
+import { criarCores } from './discord/cores.js';
 import { criarControleDeMusica } from './discord/jukebox.js';
 import { criarContador } from './discord/niveis.js';
 import { criarProjectNet } from './discord/projectnet.js';
@@ -50,7 +51,8 @@ export async function iniciar() {
     s, config,
     avisar: async (canal, id, nivel) => { await canal?.send(`🎉 <@${id}> subiu para o **nível ${nivel}**!`).catch(() => {}); },
   });
-  const tratar = criarInteracoes({ s, galeria, config, avisarStaff, projectNet, musica });
+  const cores = criarCores({ s });
+  const tratar = criarInteracoes({ s, galeria, config, avisarStaff, projectNet, musica, cores });
 
   const painel = criarPainel({
     s, galeria, ...config.painel,
@@ -93,6 +95,8 @@ export async function iniciar() {
       const servidor = await cliente.guilds.fetch(config.guildId);
       await servidor.commands.set(COMANDOS);
       console.log(`Pronto! ${cliente.user.tag} está em ${servidor.name}. Versão ${versao}, comandos: ${COMANDOS.map((c) => c.name).join(', ')}.`);
+      // Sem a permissão, só as cores ficam fora: o bot continua.
+      await cores.prepararCargos(servidor).then(({ mudou }) => { if (mudou) console.log('[cores] cargos prontos no servidor.'); }).catch((erro) => console.error('[cores]', erro.message));
       await rotina();
       relogio = setInterval(rotina, 60 * 60 * 1000);
       relogioDoXp = setInterval(minutoDoXp, 60 * 1000);
