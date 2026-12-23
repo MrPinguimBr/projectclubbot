@@ -1,4 +1,5 @@
-// Formato "Ficha": foto e contadores à esquerda, dados em tabela no meio, amigos à direita.
+// Formato "Ficha": foto e contadores à esquerda, dados em tabela no meio e duas colunas de cartões à direita.
+import { repartir } from './colunas.js';
 import { montar, temConteudo } from './blocos.js';
 import { BLOCOS } from './catalogo.js';
 import { alturaTitulo, desenharCaixa, desenharFoto } from './enfeites.js';
@@ -7,11 +8,11 @@ import { nomeComEtiqueta } from './nome.js';
 import { desenharBarra, desenharIcone, numero } from './progresso.js';
 import { encurtar, quebrar } from './texto.js';
 
-const L = 1000;
+export const L = 1600;
 export const M = 30;
 export const VAO = 18;
-const ESQ = 224;
-const DIR = 264;
+const ESQ = 240;
+const DIR = 360;
 const PAD = 18;
 const NA_TABELA = ['sobre', 'ouvindo', 'jogando', 'links'];
 
@@ -21,9 +22,9 @@ export function planejarFicha(regua, d, fotos, tamanho, corte) {
   const passo = Math.round(t * 1.4);
   const visiveis = p.blocos.filter((b) => b.visivel && temConteudo(b.id, d));
   const cartoes = visiveis.filter((b) => !NA_TABELA.includes(b.id));
-  const temDireita = cartoes.some((b) => b.coluna === 2);
+  const direitas = Math.min(2, cartoes.length);
   const xMeio = M + ESQ + VAO;
-  const wMeio = L - M - xMeio - (temDireita ? DIR + VAO : 0);
+  const wMeio = L - M - xMeio - direitas * (DIR + VAO);
 
   // ---------- tabela do meio ----------
   const f = fonte(p.fonteTexto, t);
@@ -53,14 +54,22 @@ export function planejarFicha(regua, d, fotos, tamanho, corte) {
 
   // ---------- cartões ----------
   const vao = VAO + (p.caixa.titulo === 'etiqueta' ? 14 : 0);
-  const y = { 1: M + hFicha + vao, 2: M + (p.caixa.titulo === 'etiqueta' ? 12 : 0) };
+  const alto = M + (p.caixa.titulo === 'etiqueta' ? 12 : 0);
+  const y = [M + hFicha + vao, alto, alto].slice(0, 1 + direitas);
+  const larguras = [wMeio, DIR, DIR].slice(0, 1 + direitas);
   const tb = Math.min(20, t);
   const topo = alturaTitulo(p.caixa, tb) + 6;
-  const blocos = cartoes.map(({ id, coluna }) => {
-    const larg = coluna === 2 ? DIR : wMeio;
-    const corpo = montar(regua, id, d, fotos, tb, larg - PAD * 2, corte);
-    const b = { ...corpo, titulo: BLOCOS[id], topo, pad: PAD, x: coluna === 2 ? L - M - DIR : xMeio, y: y[coluna], w: larg, h: Math.round(topo + corpo.altura + PAD) };
-    y[coluna] += b.h + vao;
+  const corpos = cartoes.map(({ id }) => {
+    const [meio, lado] = [wMeio, DIR].map((larg) => montar(regua, id, d, fotos, tb, larg - PAD * 2, corte));
+    return [meio, lado, lado];
+  });
+  const altura1 = (corpo) => Math.round(topo + corpo.altura + PAD);
+  const onde = repartir(cartoes.map((b, i) => ({ alturas: corpos[i].map(altura1), coluna: b.coluna })), y, 1, vao);
+  const blocos = cartoes.map(({ id }, i) => {
+    const k = onde[i];
+    const corpo = corpos[i][k];
+    const b = { ...corpo, titulo: BLOCOS[id], topo, pad: PAD, x: k ? L - M - DIR - (direitas - k) * (DIR + VAO) : xMeio, y: y[k], w: larguras[k], h: altura1(corpo) };
+    y[k] += b.h + vao;
     return b;
   });
 
@@ -69,8 +78,9 @@ export function planejarFicha(regua, d, fotos, tamanho, corte) {
   const nomeCurto = quebrar(regua, p.nome, ESQ - 32, 2);
   const hFoto = 14 + (ESQ - 28) + 14 + nomeCurto.length * 28 + 12 + 5 * 38 + (d.nivel ? 74 : 0) + 10;
 
-  const altura = Math.round(Math.max(M + hFicha, M + hFoto, cartoes.length ? Math.max(y[1], y[2]) - vao : 0) + M);
-  return { t: tb, blocos, altura, ficha: { x: xMeio, w: wMeio, h: hFicha, t, passo, status, linhas, wRotulo, topoTabela, clube: fotos.clube }, foto: { h: hFoto, nomeCurto } };
+  const altura = Math.round(Math.max(M + hFicha, M + hFoto, ...blocos.map((b) => b.y + b.h)) + M);
+  for (const b of blocos) b.y += fotos.desce;
+  return { t: tb, blocos, altura: altura + fotos.desce, ficha: { x: xMeio, w: wMeio, h: hFicha, t, passo, status, linhas, wRotulo, topoTabela, clube: fotos.clube }, foto: { h: hFoto, nomeCurto } };
 }
 
 export function desenharFicha(c, { ficha: q, foto: q2 }, d, foto) {

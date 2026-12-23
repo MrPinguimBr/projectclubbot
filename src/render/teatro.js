@@ -5,22 +5,25 @@ import { desenharBanner } from './banner.js';
 import { montar, temConteudo } from './blocos.js';
 import { BLOCOS } from './catalogo.js';
 import { fotoOuLetra } from './enfeites.js';
+import { repartir } from './colunas.js';
 import { fonte } from './fontes.js';
 import { nomeComEtiqueta } from './nome.js';
 import { ALTURA_FAIXA, desenharFaixa } from './progresso.js';
 import { quebrar } from './texto.js';
 
-const L = 1000;
-const X = 92; // as cortinas ocupam os lados
+export const L = 1800;
+const X = 104; // as cortinas ocupam os lados
 const W = L - X * 2;
 const VAO = 30;
+const COLUNA = (W - VAO * 3) / 4;
+const PLACA = COLUNA * 2 + VAO; // o nome e o nível ocupam duas das quatro colunas
 const PAD = 22;
 const SANEFA = 118;
 const Y0 = SANEFA + 44;
 const TOPO = 226;
 const FOTO = 190;
 const FAIXA = Y0 + TOPO + VAO;
-const PALCO = 250; // piso e plateia
+const PALCO = 214; // piso e plateia
 const BANNER = 200;
 export const DESCE = BANNER + 24;
 const SOMBRA = 'rgba(40,14,8,.38)';
@@ -28,22 +31,21 @@ const SOMBRA = 'rgba(40,14,8,.38)';
 export function planejarTeatro(regua, d, fotos, t, corte) {
   const p = d.perfil;
   const prontos = p.blocos.filter((b) => b.visivel && temConteudo(b.id, d));
-  if (!prontos.length) prontos.push({ id: 'vazio', coluna: 1 });
-  const repartir = corte < 1 && prontos.length > 1;
-  const duas = repartir || new Set(prontos.map((b) => b.coluna)).size === 2;
-  const w = duas ? (W - VAO) / 2 : W;
+  if (!prontos.length) prontos.push({ id: 'vazio', coluna: 2 });
   const topo = Math.round(t * 1.65 + 14);
-  const inicio = FAIXA + ALTURA_FAIXA + VAO + 14;
-  const y = { 1: inicio, 2: inicio };
+  const abaixo = FAIXA + ALTURA_FAIXA + VAO + 14 + fotos.desce;
+  const y = [abaixo, abaixo, Y0 + 6, Y0 + 6];
+  const corpos = prontos.map((b) => montar(regua, b.id, d, fotos, t, COLUNA - PAD * 2, corte));
+  const alturas = corpos.map((corpo) => Math.round(topo + corpo.altura + PAD));
+  const onde = repartir(prontos.map((b, i) => ({ alturas: y.map(() => alturas[i]), coluna: b.coluna })), y, 2, VAO + 14);
   const cartoes = prontos.map((b, i) => {
-    const col = repartir ? (y[1] <= y[2] ? 1 : 2) : duas ? b.coluna : 1;
-    const corpo = montar(regua, b.id, d, fotos, t, w - PAD * 2, corte);
-    const h = Math.round(topo + corpo.altura + PAD);
-    const feito = { corpo, topo, titulo: BLOCOS[b.id] ?? 'Sobre mim', x: X + (col === 2 ? w + VAO : 0), y: y[col], w, h, giro: [-0.008, 0.007, 0.004, -0.006][i % 4] };
-    y[col] += h + VAO + 14;
+    const k = onde[i];
+    const feito = { corpo: corpos[i], topo, titulo: BLOCOS[b.id] ?? 'Sobre mim', x: X + k * (COLUNA + VAO), y: y[k], w: COLUNA, h: alturas[i], giro: [-0.008, 0.007, 0.004, -0.006][i % 4] };
+    y[k] += alturas[i] + VAO + 14;
     return feito;
   });
-  return { t, blocos: [], cartoes, altura: Math.round(Math.max(y[1], y[2]) - 14 + PALCO) };
+  const fim = Math.max(FAIXA + ALTURA_FAIXA + fotos.desce, ...cartoes.map((b) => b.y + b.h));
+  return { t, blocos: [], cartoes, altura: Math.round(fim + PALCO) };
 }
 
 /** Papel com borda branca de recorte e sombra dura. */
@@ -70,11 +72,11 @@ export function desenharPalco(c, A, p) {
   // Cenário: sol e morros de papel
   c.save();
   c.save();
-  c.translate(790, 300);
+  c.translate(L / 2, 260);
   c.globalAlpha = 0.5;
   for (let i = 0; i < 16; i++) {
     c.rotate(Math.PI / 8);
-    c.beginPath(); c.moveTo(-34, 0); c.lineTo(34, 0); c.lineTo(150, 900); c.lineTo(-150, 900); c.closePath();
+    c.beginPath(); c.moveTo(-34, 0); c.lineTo(34, 0); c.lineTo(190, 1300); c.lineTo(-190, 1300); c.closePath();
     if (i % 2) pinta(c, '#ffe3a1');
   }
   c.restore();
@@ -92,7 +94,7 @@ export function desenharPalco(c, A, p) {
   madeira.addColorStop(0, '#d79a5b'); madeira.addColorStop(1, '#a9662f');
   c.fillStyle = madeira; c.fillRect(0, chao, L, 96);
   c.strokeStyle = 'rgba(80,38,14,.45)'; c.lineWidth = 3;
-  for (let i = -12; i <= 12; i++) { c.beginPath(); c.moveTo(L / 2 + i * 62, chao); c.lineTo(L / 2 + i * 96, chao + 96); c.stroke(); }
+  for (let i = -22; i <= 22; i++) { c.beginPath(); c.moveTo(L / 2 + i * 62, chao); c.lineTo(L / 2 + i * 96, chao + 96); c.stroke(); }
   c.fillStyle = '#6d3a1a'; c.fillRect(0, chao + 78, L, 26);
   c.fillStyle = '#ffd66b';
   for (let x = 40; x < L; x += 92) { bola(c, x, chao + 91, 7); c.fill(); }
@@ -121,7 +123,7 @@ export function desenharPalco(c, A, p) {
   c.save();
   c.shadowColor = SOMBRA; c.shadowBlur = 12; c.shadowOffsetY = 7;
   c.beginPath(); c.moveTo(-10, -20); c.lineTo(-10, 66);
-  const n = 5, passo = (L + 20) / n;
+  const n = 8, passo = (L + 20) / n;
   for (let i = 0; i < n; i++) c.quadraticCurveTo(-10 + passo * (i + 0.5), SANEFA * 1.45, -10 + passo * (i + 1), 66);
   c.lineTo(L + 10, -20); c.closePath();
   pinta(c, p.cores.destaque);
@@ -150,7 +152,7 @@ function dobras(c, de, ate, y1, y2, passo) {
 /** Plateia de recortes, sempre igual. */
 function plateia(c, A) {
   const tons = ['#4b2140', '#5d2b4c', '#3f1b38', '#6a3354'];
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i * 68 < L; i++) {
     const x = 26 + i * 68;
     const r = 27 + (i * 7) % 9;
     const y = A - 26 + (i * 5) % 12;
@@ -169,26 +171,26 @@ function plateia(c, A) {
 }
 
 export function desenharFaixaDoBanner(c, banner, p) {
-  cordas(c, X + 90, X + W - 90, Y0 + 10, '#8a5a34');
-  papel(c, X, Y0, W, BANNER - 16, p.cores.caixa);
-  desenharBanner(c, banner, X, Y0, W, BANNER - 16, p, { inteiro: true });
+  cordas(c, X + 90, X + PLACA - 90, Y0 + 10, '#8a5a34');
+  papel(c, X, Y0, PLACA, BANNER - 16, p.cores.caixa);
+  desenharBanner(c, banner, X, Y0, PLACA, BANNER - 16, p, { inteiro: true });
 }
 
-export function desenharTeatro(c, { t, cartoes }, d, foto, clube) {
+export function desenharPlaca(c, d, foto, clube) {
   const p = d.perfil;
   // Placa com o nome, pendurada nas cordas
-  cordas(c, X + 90, X + W - 90, Y0 + 12, '#8a5a34');
-  papel(c, X, Y0, W, TOPO, p.cores.caixa);
+  cordas(c, X + 90, X + PLACA - 90, Y0 + 12, '#8a5a34');
+  papel(c, X, Y0, PLACA, TOPO, p.cores.caixa);
   c.save();
   c.setLineDash([10, 9]); c.strokeStyle = p.cores.borda; c.lineWidth = 2.5;
-  cx(c, X + 10, Y0 + 10, W - 20, TOPO - 20, 8); c.stroke();
+  cx(c, X + 10, Y0 + 10, PLACA - 20, TOPO - 20, 8); c.stroke();
   c.restore();
   girar(c, X + 120, Y0 + TOPO / 2, -0.045, () => {
     papel(c, X + 32, Y0 + 24, FOTO - 12, FOTO - 12, p.cores.destaque, { raio: 10, borda: 9 });
     fotoOuLetra(c, foto, X + 32, Y0 + 24, FOTO - 12, p.nome, p.cores, 10);
   });
   const xt = X + FOTO + 58;
-  const larg = X + W - xt - 28;
+  const larg = X + PLACA - xt - 28;
   c.save();
   const nome = nomeComEtiqueta(c, p, clube, larg, 58);
   const linhas = [...(p.status ? [`“${p.status}”`] : []), ...(p.humor ? [`Humor: ${p.humor}`] : [])];
@@ -204,9 +206,11 @@ export function desenharTeatro(c, { t, cartoes }, d, foto, clube) {
   for (const l of textos) { c.fillText(l, xt, y); y += 31; }
   c.restore();
 
-  papel(c, X, FAIXA, W, ALTURA_FAIXA, p.cores.caixa);
-  desenharFaixa(c, X, FAIXA, W, p, d);
+  papel(c, X, FAIXA, PLACA, ALTURA_FAIXA, p.cores.caixa);
+  desenharFaixa(c, X, FAIXA, PLACA, p, d);
+}
 
+export function desenharCartoes(c, { t, cartoes }, p) {
   for (const b of cartoes) {
     girar(c, b.x + b.w / 2, b.y + b.h / 2, b.giro, () => {
       papel(c, b.x, b.y, b.w, b.h, p.cores.caixa);

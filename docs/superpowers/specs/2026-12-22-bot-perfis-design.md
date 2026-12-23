@@ -90,7 +90,8 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 ### Piclog e formatos (pedido em 22/12/2026)
 
 - **Piclog:** uma imagem com legenda de até 80 caracteres, mostrada inteira em um bloco do perfil. Segue as mesmas regras das outras imagens enviadas. Uma nova substitui a anterior.
-- **Formatos de página:** Clássico (cabeçalho e até duas colunas), Ficha (três colunas: foto e contadores, dados em tabela, amigos) e Mensageiro (janela de conversa: amigos, clube, conquistas e links na lista à esquerda; textos, Piclog e depoimento como mensagens à direita). O formato faz parte do tema.
+- **Páginas deitadas (pedido em 23/12/2026):** o Discord encolhe imagem alta, então os cartões vão para os lados. O bot reparte os cartões para a página ficar baixa. O lado escolhido em "Trocar de coluna" vale, menos quando deixaria a página bem mais alta (ver `src/render/colunas.js`).
+- **Formatos de página:** Clássico (nome e nível em duas colunas, e mais duas ao lado), Ficha (foto e contadores, dados em tabela e duas colunas de cartões), Mensageiro (amigos, clube e links à esquerda; textos e depoimento como conversa no meio; Piclog e conquistas à direita) e Teatro (quatro colunas em um palco). O formato faz parte do tema.
 - Os amigos aparecem sempre 4 por fileira, em até duas fileiras, em todos os formatos (pedido em 23/12/2026).
 - O tema Mensageiro (pedido em 23/12/2026) lembra os programas de conversa dos anos 2000, também com desenho próprio e sem marcas.
 - O tema Rede 2005 lembra as redes sociais dos anos 2000 com desenho próprio, sem nome, logotipo nem telas de redes reais.

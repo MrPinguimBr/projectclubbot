@@ -5,16 +5,21 @@ import { quebrar } from './texto.js';
 import { montar, temConteudo } from './blocos.js';
 import { BLOCOS } from './catalogo.js';
 import { desenharBanner } from './banner.js';
-import { M as M_FICHA, VAO as VAO_FICHA, desenharFicha, planejarFicha } from './ficha.js';
-import { BANNER as BANNER_JANELA, desenharJanela, desenharMensageiro, planejarMensageiro } from './mensageiro.js';
-import { DESCE as DESCE_TEATRO, desenharFaixaDoBanner, desenharPalco, desenharPlateia, desenharTeatro, planejarTeatro } from './teatro.js';
+import { repartir } from './colunas.js';
+import { L as LARGURA_FICHA, M as M_FICHA, VAO as VAO_FICHA, desenharFicha, planejarFicha } from './ficha.js';
+import { BANNER as BANNER_JANELA, L as LARGURA_JANELA, desenharJanela, desenharMensageiro, planejarMensageiro } from './mensageiro.js';
+import { DESCE as DESCE_TEATRO, L as LARGURA_TEATRO, desenharFaixaDoBanner, desenharPalco, desenharCartoes, desenharPlaca, desenharPlateia, planejarTeatro } from './teatro.js';
 import { ALTURA_FAIXA, desenharFaixa } from './progresso.js';
 import { nomeComEtiqueta } from './nome.js';
 
-const L = 1000;
-const MARGEM = 44;
+// Páginas deitadas: o Discord encolhe imagem alta até ela virar uma tira.
+const LARGURA = { classico: 1900, ficha: LARGURA_FICHA, mensageiro: LARGURA_JANELA, teatro: LARGURA_TEATRO };
+const L = LARGURA.classico;
+const MARGEM = 40;
 const VAO = 26;
-const ALTURA_MAX = 2000;
+const COLUNA = (L - MARGEM * 2 - VAO * 3) / 4;
+const CABECALHO = COLUNA * 2 + VAO; // foto, nome e nível ocupam duas das quatro colunas
+const ALTURA_MAX = 1400;
 const BANNER = 206; // quanto o banner empurra o resto para baixo
 const FOTO = 196;
 const FAIXA = MARGEM + 236 + VAO;
@@ -52,13 +57,14 @@ export async function desenharPerfil(dados) {
   let plano;
   // Primeiro diminui a letra; só depois corta linhas. "Ver em texto" mostra tudo.
   for (const [t, corte] of [[25, 1], [23, 1], [21, 1], [19, 1], [17, 1], [15, 1], [17, 0.99], [15, 0.99], [15, 0.6], [15, 0.4], [15, 0.25]]) {
-    plano = planejarFormato(regua, dados, { amigos, emblema, piclog, clube }, t, corte);
+    plano = planejarFormato(regua, dados, { amigos, emblema, piclog, clube, desce }, t, corte);
     if (plano.altura <= ALTURA_MAX) break;
   }
-  const A = Math.min(ALTURA_MAX, plano.altura) + desce;
-  const tela = createCanvas(L, A);
+  const A = Math.min(ALTURA_MAX, plano.altura);
+  const W = plano.largura ?? LARGURA[p.formato];
+  const tela = createCanvas(W, A);
   const c = tela.getContext('2d');
-  desenharFundo(c, L, A, p.fundo);
+  desenharFundo(c, W, A, p.fundo);
   if (ehTeatro) {
     desenharPalco(c, A, p);
     if (banner) desenharFaixaDoBanner(c, banner, p);
@@ -70,23 +76,24 @@ export async function desenharPerfil(dados) {
       desenharBanner(c, banner, x, y, w, h, p, { inteiro: true });
     }
   } else if (ehFicha && banner) {
-    desenharCaixa(c, M_FICHA, M_FICHA, L - M_FICHA * 2, BANNER, p);
-    desenharBanner(c, banner, M_FICHA, M_FICHA, L - M_FICHA * 2, BANNER, p, { inteiro: true });
+    desenharCaixa(c, M_FICHA, M_FICHA, W - M_FICHA * 2, BANNER, p);
+    desenharBanner(c, banner, M_FICHA, M_FICHA, W - M_FICHA * 2, BANNER, p, { inteiro: true });
   } else if (!ehFicha) {
     // Banner e nome dividem o mesmo cartão.
-    desenharCaixa(c, MARGEM, MARGEM, L - MARGEM * 2, 236 + desce, p);
-    if (banner) desenharBanner(c, banner, MARGEM, MARGEM, L - MARGEM * 2, desce + 22, p);
+    desenharCaixa(c, MARGEM, MARGEM, CABECALHO, 236 + desce, p);
+    if (banner) desenharBanner(c, banner, MARGEM, MARGEM, CABECALHO, desce + 22, p);
   }
   c.save();
   c.translate(0, desce);
-  if (ehTeatro) desenharTeatro(c, plano, dados, foto, clube);
+  if (ehTeatro) desenharPlaca(c, dados, foto, clube);
   else if (ehJanela) desenharMensageiro(c, plano, dados, foto);
   else if (ehFicha) desenharFicha(c, plano, dados, foto);
   else {
     cabecalho(c, p, foto, clube, Boolean(banner));
-    desenharCaixa(c, MARGEM, FAIXA, L - MARGEM * 2, ALTURA_FAIXA, p);
-    desenharFaixa(c, MARGEM, FAIXA, L - MARGEM * 2, p, dados);
+    desenharCaixa(c, MARGEM, FAIXA, CABECALHO, ALTURA_FAIXA, p);
+    desenharFaixa(c, MARGEM, FAIXA, CABECALHO, p, dados);
   }
+  c.restore();
   for (const b of plano.blocos) {
     desenharCaixa(c, b.x, b.y, b.w, b.h, p);
     desenharTitulo(c, b.x, b.y, b.w, b.titulo, plano.t, p);
@@ -96,14 +103,14 @@ export async function desenharPerfil(dados) {
     b.desenhar(c, b.x + (b.pad ?? PAD), b.y + b.topo);
     c.restore();
   }
-  c.restore();
+  if (ehTeatro) desenharCartoes(c, plano, p);
   if (ehTeatro) desenharPlateia(c, A, dados.visitas, p);
-  else if (!ehFicha && !ehJanela) rodape(c, A, dados.visitas, p);
+  else if (!ehFicha && !ehJanela) rodape(c, W, A, dados.visitas, p);
   return tela.encode('png');
 }
 
 function cabecalho(c, p, foto, clube, comBanner) {
-  const w = L - MARGEM * 2;
+  const w = CABECALHO;
   // Com banner, a foto sobe e fica com um pedaço por cima dele.
   desenharFoto(c, foto, MARGEM + 24, MARGEM + (comBanner ? -10 : 20), FOTO, p.nome, p);
   const x = MARGEM + 20 + FOTO + 28;
@@ -130,31 +137,34 @@ function cabecalho(c, p, foto, clube, comBanner) {
 function planejar(regua, dados, fotos, t, corte) {
   const p = dados.perfil;
   const prontos = p.blocos.filter((b) => b.visivel && temConteudo(b.id, dados));
-  if (!prontos.length) prontos.push({ id: 'vazio', coluna: 1 });
-  // Se uma coluna ficou comprida demais, reparte os blocos antes de cortar texto.
-  const repartir = corte < 1 && prontos.length > 1;
-  const duas = repartir || new Set(prontos.map((b) => b.coluna)).size === 2;
-  const larg = duas ? (L - MARGEM * 2 - VAO) / 2 : L - MARGEM * 2;
-  const vao = VAO + (p.caixa.titulo === 'etiqueta' ? 12 : 0);
+  if (!prontos.length) prontos.push({ id: 'vazio', coluna: 2 });
+  const etiqueta = p.caixa.titulo === 'etiqueta';
+  const vao = VAO + (etiqueta ? 12 : 0);
   const topo = alturaTitulo(p.caixa, t) + 6;
-  const y = { 1: TOPO, 2: TOPO };
-  if (p.caixa.titulo === 'etiqueta') y[1] = y[2] = TOPO + 8;
-  const blocos = prontos.map((b) => {
-    const col = repartir ? (y[1] <= y[2] ? 1 : 2) : duas ? b.coluna : 1;
-    const corpo = montar(regua, b.id, dados, fotos, t, larg - PAD * 2, corte);
-    const h = Math.round(topo + corpo.altura + PAD);
-    const feito = { ...corpo, titulo: BLOCOS[b.id] ?? 'Sobre mim', topo, x: MARGEM + (col === 2 ? larg + VAO : 0), y: y[col], w: larg, h };
-    y[col] += h + vao;
+  const abaixo = TOPO + fotos.desce + (etiqueta ? 8 : 0);
+  // As duas da direita começam no alto, ao lado do cabeçalho.
+  const alto = MARGEM + (etiqueta ? 10 : 0);
+  const y = [abaixo, abaixo, alto, alto];
+  const corpos = prontos.map((b) => montar(regua, b.id, dados, fotos, t, COLUNA - PAD * 2, corte));
+  const alturas = corpos.map((corpo) => Math.round(topo + corpo.altura + PAD));
+  const onde = repartir(prontos.map((b, i) => ({ alturas: y.map(() => alturas[i]), coluna: b.coluna })), y, 2, vao);
+  const blocos = prontos.map((b, i) => {
+    const k = onde[i];
+    const feito = { ...corpos[i], titulo: BLOCOS[b.id] ?? 'Sobre mim', topo, x: MARGEM + k * (COLUNA + VAO), y: y[k], w: COLUNA, h: alturas[i] };
+    y[k] += alturas[i] + vao;
     return feito;
   });
-  return { t, blocos, altura: Math.round(Math.max(y[1], y[2]) - vao + RODAPE) };
+  const fim = Math.max(TOPO + fotos.desce - VAO, ...blocos.map((b) => b.y + b.h));
+  // Com um cartão só, a quarta coluna ficaria vazia: a página termina antes.
+  const largura = onde.includes(3) ? L : Math.round(MARGEM * 2 + COLUNA * 3 + VAO * 2);
+  return { t, blocos, largura, altura: Math.round(fim + RODAPE) };
 }
 
 /** Contador de visitas de página antiga: um dígito por quadradinho. */
-function rodape(c, A, visitas, p) {
+function rodape(c, W, A, visitas, p) {
   const digitos = String(visitas).padStart(5, '0');
   const w = digitos.length * 26;
-  const x = (L - w) / 2;
+  const x = (W - w) / 2;
   const y = A - 62;
   c.save();
   c.font = fonte('inter', 18, true);

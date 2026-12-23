@@ -3,6 +3,7 @@ import test from 'node:test';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { baixarDoDiscord, inspecionar, prepararImagem } from '../src/imagens/index.js';
 import { aplicarTema, avisoDeLeitura, lerLinks, limparTexto, moverBloco, normalizar, perfilPadrao } from '../src/perfil.js';
+import { repartir } from '../src/render/colunas.js';
 import { FONTES, MOLDURAS, PADROES, TEMAS } from '../src/render/catalogo.js';
 import { desenharPerfil } from '../src/render/index.js';
 
@@ -66,8 +67,8 @@ test('desenha todas as opções, sempre dentro da altura máxima', async () => {
     };
     const png = await desenharPerfil({ ...vazio, perfil, visitas: 1234567, piclog: alta, banner: alta, conquistas: ['caranova', 'turma', 'querido', 'famoso'], clube: { nome: texto(32), foto: null }, top8: Array(8).fill({ nome: texto(32), avatar: null }), depoimento: { autor: texto(32), texto: texto(500) } });
     const img = await loadImage(png);
-    assert.equal(img.width, 1000);
-    assert.ok(img.height < 2224, `${fontes[i]}: ${img.height}, o conteúdo não pode ser cortado embaixo`);
+    assert.ok(img.width > img.height);
+    assert.ok(img.height < 1400, `${fontes[i]}: ${img.height}, o conteúdo não pode ser cortado embaixo`);
   }
 });
 
@@ -101,7 +102,7 @@ test('etiqueta aparece ao lado do nome, em qualquer formato e com nome longo', a
       const { data } = x.getImageData(0, 0, img.width, 280);
       let menor = 9999, maior = 0;
       for (let i = 0; i < data.length; i += 4) if (data[i] < 60 && data[i + 1] > 200 && data[i + 2] < 60) { const px = (i / 4) % img.width; menor = Math.min(menor, px); maior = Math.max(maior, px); }
-      assert.ok(menor > 285 && maior > menor && maior < 960, `${formato}, ${nome.length} letras, ${w}x${h}: ${menor} a ${maior}`);
+      assert.ok(menor > 285 && maior > menor && maior < img.width - 40, `${formato}, ${nome.length} letras, ${w}x${h}: ${menor} a ${maior}`);
     }
   }
 });
@@ -143,4 +144,12 @@ test('banner funciona em todos os temas, com imagens de qualquer formato', async
       assert.ok(com.height > sem.height + 150, tema);
     }
   }
+});
+
+test('os cartões vão para os lados, e o lado escolhido vale quando não estica a página', () => {
+  const c = (h, coluna) => ({ alturas: [h, h, h], coluna });
+  assert.deepEqual(repartir([c(100, 1), c(100, 1), c(600, 2)], [500, 500, 0], 2, 10), [0, 1, 2]);
+  assert.deepEqual(repartir([c(400, 1)], [500, 500, 0], 2, 10), [2], 'sozinho, sobe para o lado do nome');
+  const muitos = repartir(Array(9).fill(c(200, 1)), [500, 500, 0], 2, 10);
+  assert.ok(muitos.filter((k) => k === 2).length >= 4, 'reparte mesmo que tudo esteja na coluna 1');
 });

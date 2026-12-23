@@ -1,4 +1,4 @@
-// Formato "Mensageiro": uma janela de conversa, com a lista de contatos à esquerda e as mensagens à direita.
+// Formato "Mensageiro": uma janela de conversa, com a lista de contatos à esquerda, as mensagens no meio e as imagens à direita.
 import { corSobre } from '../perfil.js';
 import { bola, cx, pinta } from './artes.js';
 import { montar, temConteudo } from './blocos.js';
@@ -9,13 +9,15 @@ import { nomeComEtiqueta } from './nome.js';
 import { ALTURA_FAIXA, desenharFaixa } from './progresso.js';
 import { encurtar, quebrar } from './texto.js';
 
-const L = 1000;
+export const L = 1600;
 const M = 24; // da imagem até a janela
 const W = L - M * 2;
 const PAD = 20; // da janela até o conteúdo
 const TITULO = 52;
 const FOTO = 168;
-const LISTA = 316;
+const LISTA = 336;
+const LADO = 368;
+const NIVEL = 690;
 const VAO = 16;
 const X = M + PAD;
 const DENTRO = W - PAD * 2;
@@ -23,8 +25,9 @@ const Y0 = M + TITULO + PAD;
 const DICA = 40;
 const RESPOSTA = 78;
 const RODAPE = 48;
-const NA_LISTA = ['top8', 'clubes', 'conquistas', 'links'];
-const NA_CONVERSA = ['sobre', 'jogando', 'piclog', 'depoimento'];
+const NA_LISTA = ['top8', 'clubes', 'links'];
+const NO_LADO = ['conquistas', 'piclog'];
+const NA_CONVERSA = ['sobre', 'jogando', 'depoimento'];
 export const BANNER = { x: X, y: Y0, w: DENTRO, h: 190, desce: 190 + VAO };
 
 export function planejarMensageiro(regua, d, fotos, t, corte) {
@@ -38,7 +41,7 @@ export function planejarMensageiro(regua, d, fotos, t, corte) {
   };
 
   // ---------- topo: foto, nome e recado pessoal ----------
-  const wTopo = DENTRO - FOTO - 28;
+  const wTopo = DENTRO - FOTO - 28 - NIVEL - 28;
   const nome = nomeComEtiqueta(regua, p, fotos.clube, wTopo, 46);
   const linhas = [
     ...(p.status ? texto(p.status, 23, wTopo, 2).map((s) => ({ s })) : []),
@@ -47,22 +50,28 @@ export function planejarMensageiro(regua, d, fotos, t, corte) {
   ];
   const hTexto = nome.t * 1.3 + linhas.length * 31;
   const hTopo = Math.max(FOTO, Math.ceil(hTexto) + 8);
-  const yFaixa = Y0 + hTopo + VAO;
-  const yCorpo = yFaixa + ALTURA_FAIXA + VAO;
+  const yFaixa = Y0 + (hTopo - ALTURA_FAIXA) / 2;
+  const yCorpo = Y0 + hTopo + VAO;
 
-  // ---------- lista de contatos ----------
-  const grupos = [];
+  // ---------- lista de contatos e imagens ----------
   const tl = Math.min(19, t);
-  let y = 12;
-  for (const id of visiveis.filter((b) => NA_LISTA.includes(b))) {
-    const corpo = montar(regua, id, d, fotos, tl, LISTA - 36, corte);
-    grupos.push({ y, titulo: id === 'top8' ? `${BLOCOS.top8} (${d.top8.length})` : BLOCOS[id], corpo });
-    y += 40 + corpo.altura + 20;
-  }
-  const hLista = y;
+  const coluna = (ids, w) => {
+    const grupos = [];
+    let y = 12;
+    for (const id of visiveis.filter((b) => ids.includes(b))) {
+      const corpo = montar(regua, id, d, fotos, tl, w - 36, corte);
+      grupos.push({ y, titulo: id === 'top8' ? `${BLOCOS.top8} (${d.top8.length})` : BLOCOS[id], corpo });
+      y += 40 + corpo.altura + 20;
+    }
+    return { grupos, w, h: y };
+  };
+  const lista = coluna(NA_LISTA, LISTA);
+  const lado = coluna(NO_LADO, LADO);
 
   // ---------- conversa ----------
-  const wConversa = grupos.length ? DENTRO - LISTA - VAO : DENTRO;
+  const espaco = (x) => (x.grupos.length ? x.w + VAO : 0);
+  const wConversa = DENTRO - espaco(lista) - espaco(lado);
+  let y;
   const wMsg = wConversa - 36 - 18;
   const falas = [];
   y = DICA + 18;
@@ -83,16 +92,15 @@ export function planejarMensageiro(regua, d, fotos, t, corte) {
   for (const id of visiveis.filter((b) => NA_CONVERSA.includes(b))) {
     if (id === 'sobre') falar([p.nome, 'diz:'], mensagem(p.sobre, Math.round(18 * corte)));
     else if (id === 'jogando') falar([p.nome, 'está jogando:'], mensagem(p.jogando, 3));
-    else if (id === 'piclog') falar([p.nome, 'enviou uma imagem:'], montar(regua, id, d, fotos, tm, wMsg, corte));
     else falar([d.depoimento.autor, 'diz:'], mensagem(d.depoimento.texto, Math.round(16 * corte)));
   }
   if (!falas.length) falar(['Robbie', 'diz:'], mensagem('Ninguém escreveu nada por aqui ainda. Para mudar o perfil, use /editar.', 4));
   const hMensagens = y;
 
-  const h = Math.max(hLista, hMensagens + VAO + RESPOSTA);
+  const h = Math.max(lista.h, lado.h, 300, hMensagens + VAO + RESPOSTA);
   return {
-    t, blocos: [], altura: Math.round(yCorpo + h + VAO + RODAPE + M),
-    janela: { linhas, hTexto, hTopo, yFaixa, yCorpo, grupos, falas, h, wConversa, tm, passo, clube: fotos.clube },
+    t, blocos: [], altura: Math.round(yCorpo + h + VAO + RODAPE + M) + fotos.desce,
+    janela: { linhas, hTexto, hTopo, yFaixa, yCorpo, lista, lado, xConversa: X + espaco(lista), falas, h, wConversa, tm, passo, clube: fotos.clube },
   };
 }
 
@@ -149,7 +157,7 @@ export function desenharMensageiro(c, { janela: q }, d, foto) {
   // ---------- topo ----------
   desenharFoto(c, foto, X, Y0, FOTO, p.nome, p);
   const xt = X + FOTO + 28;
-  const nome = nomeComEtiqueta(c, p, q.clube, DENTRO - FOTO - 28, 46);
+  const nome = nomeComEtiqueta(c, p, q.clube, DENTRO - FOTO - 28 - NIVEL - 28, 46);
   let y = Y0 + (q.hTopo - q.hTexto) / 2 + nome.t * 0.6;
   nome.desenhar(xt, y);
   y += nome.t * 0.7 + 15;
@@ -163,30 +171,32 @@ export function desenharMensageiro(c, { janela: q }, d, foto) {
   }
 
   // ---------- nível, moedas e gemas ----------
-  painel(c, X, q.yFaixa, DENTRO, ALTURA_FAIXA, p, p.cores.caixa);
-  desenharFaixa(c, X, q.yFaixa, DENTRO, p, d);
+  const xn = X + DENTRO - NIVEL;
+  painel(c, xn, q.yFaixa, NIVEL, ALTURA_FAIXA, p, p.cores.caixa);
+  desenharFaixa(c, xn, q.yFaixa, NIVEL, p, d);
 
-  // ---------- lista de contatos ----------
-  if (q.grupos.length) {
-    painel(c, X, q.yCorpo, LISTA, q.h, p, p.cores.caixa);
-    for (const g of q.grupos) {
+  // ---------- lista de contatos e imagens ----------
+  for (const [x, { grupos, w }] of [[X, q.lista], [X + DENTRO - LADO, q.lado]]) {
+    if (!grupos.length) continue;
+    painel(c, x, q.yCorpo, w, q.h, p, p.cores.caixa);
+    for (const g of grupos) {
       const gy = q.yCorpo + g.y;
-      c.fillStyle = '#dcebfa'; c.fillRect(X + 1, gy, LISTA - 2, 32);
+      c.fillStyle = '#dcebfa'; c.fillRect(x + 1, gy, w - 2, 32);
       c.fillStyle = p.cores.titulo;
-      c.beginPath(); c.moveTo(X + 16, gy + 12); c.lineTo(X + 28, gy + 12); c.lineTo(X + 22, gy + 21); c.fill();
+      c.beginPath(); c.moveTo(x + 16, gy + 12); c.lineTo(x + 28, gy + 12); c.lineTo(x + 22, gy + 21); c.fill();
       c.textBaseline = 'middle';
       c.font = fonte(p.fonteTexto, 19, true);
-      c.fillText(g.titulo, X + 38, gy + 17);
+      c.fillText(g.titulo, x + 38, gy + 17);
       c.save();
       c.textBaseline = 'alphabetic';
       c.fillStyle = p.cores.texto;
-      g.corpo.desenhar(c, X + 18, gy + 44);
+      g.corpo.desenhar(c, x + 18, gy + 44);
       c.restore();
     }
   }
 
   // ---------- conversa ----------
-  const xc = X + DENTRO - q.wConversa;
+  const xc = q.xConversa;
   const hMsg = q.h - RESPOSTA - VAO;
   painel(c, xc, q.yCorpo, q.wConversa, hMsg, p, p.cores.caixa);
   c.save();

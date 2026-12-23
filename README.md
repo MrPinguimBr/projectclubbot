@@ -2,7 +2,7 @@
 
 Bot de Discord com perfis personalizados no estilo das redes sociais antigas: temas prontos, banner, Piclog, recados, depoimentos, amigos, clubes, conquistas, níveis e uma jukebox para as calls.
 
-![Os seis temas prontos](docs/imagens/temas.jpg)
+![Os doze temas](docs/imagens/temas.jpg)
 
 ## 1. Criar o bot no Discord
 

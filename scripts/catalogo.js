@@ -64,7 +64,7 @@ for (const id of Object.keys(TEMAS)) {
     depoimento: { autor: 'Duda', texto: 'Gente boa demais.' },
   });
   const img = await loadImage(png);
-  const c = createCanvas(700, Math.round(img.height * 0.7));
+  const c = createCanvas(1000, Math.round((img.height * 1000) / img.width));
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   writeFileSync(`${pasta}/img/tema-${id}.webp`, await c.encode('webp', 86));
 }
@@ -171,8 +171,8 @@ header,nav,main,footer{padding-inline:max(16px,calc(50vw - 620px),4vw)}
 <style>
 header{background:#0c6468;color:#fff;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:center;overflow:hidden;height:clamp(330px,46vw,470px)}
 h1{font-size:clamp(40px,6vw,52px)}header p{margin-top:12px;max-width:36ch}
-.pilha{position:relative;height:100%}.pilha img{position:absolute;width:46%;box-shadow:0 10px 0 #07484b;border:4px solid #fff}
-.pilha img:nth-child(1){left:0;top:16%;transform:rotate(-6deg)}.pilha img:nth-child(2){right:0;top:12%;transform:rotate(6deg)}.pilha img:nth-child(3){left:27%;top:6%}
+.pilha{position:relative;height:100%}.pilha img{position:absolute;width:62%;box-shadow:0 10px 0 #07484b;border:4px solid #fff}
+.pilha img:nth-child(1){left:0;top:8%;transform:rotate(-6deg)}.pilha img:nth-child(2){right:0;top:16%;transform:rotate(6deg)}.pilha img:nth-child(3){left:19%;top:40%}
 @media(max-width:600px){header{height:auto;grid-template-columns:minmax(0,1fr);padding-top:28px;gap:0}.pilha{height:260px;margin-top:20px}}
 </style>
 <header><div><h1>Tudo o que o Robbie faz</h1><p>${comandos.length} comandos, ${conta(TEMAS)} temas para o perfil, ${conta(CORES)} cores para o nome e ${conta(CONQUISTAS)} conquistas para colecionar.</p><p>Atualizado em ${hoje}.</p></div>
@@ -190,7 +190,7 @@ main{padding-block:8px 40px}section{padding-block:36px 12px}.nota{color:var(--su
 .lista i{font-style:normal;font-weight:400;color:var(--rosa)}.lista p{color:var(--sub)}.lista p b{color:var(--ink);display:block}
 .sub{font-size:20px;margin:28px 0 12px}
 .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,190px),1fr));gap:20px 16px}.grade li{display:grid;align-content:start}.grade img{width:100%;margin-bottom:8px;border:1px solid var(--fio)}
-.grade code{font-size:14px;color:var(--sub)}.temas{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}.mini{grid-template-columns:repeat(auto-fill,minmax(min(30%,140px),1fr))}
+.grade code{font-size:14px;color:var(--sub)}.temas{grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr))}.mini{grid-template-columns:repeat(auto-fill,minmax(min(30%,140px),1fr))}
 .faixa{display:flex;height:72px;margin-bottom:8px;border:1px solid var(--fio)}.faixa span{flex:1}
 dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);margin:0}dt,dd{margin:0;padding:12px 0;border-top:2px solid var(--fio)}dt{font-weight:700;padding-right:16px}
 [hidden]{display:none!important}#nada{padding:40px 0;font-size:18px}
