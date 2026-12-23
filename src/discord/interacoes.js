@@ -294,7 +294,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, b
       async criar(i) {
         exigirClubes(i);
         await i.deferUpdate();
-        const foto = await lerEnvio(i, { quadrado: 256 });
+        const foto = await lerEnvio(i, { caber: [256, 256] });
         if (!foto) throw new ErroUsuario('Envie uma foto para o clube.');
         await clube(i, await s.criarClube(eu(i), texto(i, 'nome'), foto, await lerEtiqueta(i)), 'Clube criado! O pessoal entra por /clubes.');
       },
@@ -302,7 +302,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, b
       async salvar(i, id) {
         exigirClubes(i);
         await i.deferUpdate();
-        await s.editarClube(eu(i), id, texto(i, 'nome'), await lerEnvio(i, { quadrado: 256 }), await lerEtiqueta(i));
+        await s.editarClube(eu(i), id, texto(i, 'nome'), await lerEnvio(i, { caber: [256, 256] }), await lerEtiqueta(i));
         await clube(i, id, 'Clube atualizado.');
       },
       apagar: async (i, id) => { exigirClubes(i); await i.deferUpdate(); await i.editReply({ ...t.telaApagarClube(await s.lerClube(id)), files: [], attachments: [] }); },

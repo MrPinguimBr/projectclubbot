@@ -56,16 +56,10 @@ export function conferirImagem(bytes, maxPixels = MAX_PIXELS) {
 }
 
 /** Confere, reduz e regrava. Regravar descarta localização e outros dados escondidos na foto. */
-export async function prepararImagem(bytes, { quadrado, caber } = {}) {
+export async function prepararImagem(bytes, { caber } = {}) {
   conferirImagem(bytes);
   try {
     const img = await loadImage(bytes);
-    if (quadrado) {
-      const lado = Math.min(img.width, img.height);
-      const q = createCanvas(quadrado, quadrado);
-      q.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, quadrado, quadrado);
-      return await q.encode('webp', 88);
-    }
     // "caber" é [largura, altura]: reduz sem cortar e mantém a transparência.
     const escala = caber ? Math.min(1, caber[0] / img.width, caber[1] / img.height) : Math.min(1, MAX_LADO / Math.max(img.width, img.height));
     const c = createCanvas(Math.max(1, Math.round(img.width * escala)), Math.max(1, Math.round(img.height * escala)));

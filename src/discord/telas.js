@@ -130,7 +130,7 @@ export const FORMS_EDITOR = {
 // ---------- clubes ----------
 export const formClube = (clube) => new ModalBuilder().setCustomId(clube ? `clu:salvar:${clube.id}` : 'clu:criar').setTitle(clube ? 'Editar clube' : 'Criar clube').addLabelComponents(
   campo('nome', 'Nome do clube', { max: LIMITES.clube, valor: clube?.nome, obrigatorio: true }),
-  new LabelBuilder().setLabel(clube ? 'Foto nova (opcional)' : 'Foto do clube').setDescription('PNG, JPG ou WebP, até 8 MB. Ela é cortada em um círculo.')
+  new LabelBuilder().setLabel(clube ? 'Foto nova (opcional)' : 'Foto do clube').setDescription('PNG, JPG ou WebP, até 8 MB. Aparece inteira, sem corte.')
     .setFileUploadComponent(new FileUploadBuilder().setCustomId('arquivo').setMinValues(clube ? 0 : 1).setMaxValues(1).setRequired(!clube)),
   new LabelBuilder().setLabel(clube ? 'Etiqueta nova (opcional)' : 'Etiqueta (opcional)').setDescription('Aparece ao lado do nome de quem participa. PNG sem fundo, mais larga que alta.')
     .setFileUploadComponent(new FileUploadBuilder().setCustomId('etiqueta').setMinValues(0).setMaxValues(1).setRequired(false)));

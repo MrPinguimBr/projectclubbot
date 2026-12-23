@@ -135,7 +135,7 @@ export function criarPainel({ s, galeria, url, segredo, donoId, appId, buscar = 
       conferirImagem(bytes, MAX_PIXELS_NO_PAINEL);
       return galeria.comVaga(async () => {
         const codigo = randomBytes(12).toString('hex');
-        artes.set(codigo, { tipo, bytes: await prepararImagem(bytes, tipo === 'foto' ? { quadrado: 256 } : { caber: [480, 120] }) });
+        artes.set(codigo, { tipo, bytes: await prepararImagem(bytes, { caber: tipo === 'foto' ? [256, 256] : [480, 120] }) });
         return { arte: codigo };
       });
     }],

@@ -119,6 +119,12 @@ export function fotoOuLetra(c, img, x, y, t, nome, cores, raio) {
   c.restore();
 }
 
+/** Imagem inteira, no formato original: sem corte, sem borda, só reduzida para caber. */
+export function encaixe(img, larg, alt) {
+  const k = Math.min(larg / img.width, alt / img.height);
+  return { w: img.width * k, h: img.height * k };
+}
+
 export function desenharFoto(c, img, x, y, t, nome, { moldura, cores }) {
   c.save();
   const f = (dx = 0, dy = 0, tam = t, raio = 0) => fotoOuLetra(c, img, x + dx, y + dy, tam, nome, cores, raio);

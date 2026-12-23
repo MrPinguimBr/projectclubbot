@@ -1,7 +1,7 @@
 // O conteúdo de cada bloco do perfil. Serve para todos os formatos de página.
 import { CONQUISTAS } from './catalogo.js';
 import { desenharMedalha } from './colecao.js';
-import { fotoOuLetra } from './enfeites.js';
+import { encaixe, fotoOuLetra } from './enfeites.js';
 import { fonte } from './fontes.js';
 import { encurtar, quebrar } from './texto.js';
 
@@ -56,17 +56,17 @@ export function montar(regua, id, d, { amigos, emblema, piclog }, t, w, corte) {
   }
   if (id === 'clubes') {
     const lado = 72;
+    const icone = emblema ? encaixe(emblema, Math.min(130, w * 0.4), lado) : { w: lado, h: lado };
+    const recuo = icone.w + 18;
     return {
       altura: lado,
       desenhar(c, x, y) {
         c.font = f;
-        const linhas = quebrar(c, d.clube.nome, w - lado - 18, 2);
+        const linhas = quebrar(c, d.clube.nome, w - recuo, 2);
         c.textBaseline = 'middle';
-        linhas.forEach((l, i) => c.fillText(l, x + lado + 18, y + lado / 2 + (i - (linhas.length - 1) / 2) * passo));
-        fotoOuLetra(c, emblema, x, y, lado, d.clube.nome, p.cores, lado / 2);
-        c.strokeStyle = p.cores.borda;
-        c.lineWidth = 3;
-        c.beginPath(); c.arc(x + lado / 2, y + lado / 2, lado / 2 - 1.5, 0, Math.PI * 2); c.stroke();
+        linhas.forEach((l, i) => c.fillText(l, x + recuo, y + lado / 2 + (i - (linhas.length - 1) / 2) * passo));
+        if (emblema) c.drawImage(emblema, x, y + (lado - icone.h) / 2, icone.w, icone.h);
+        else fotoOuLetra(c, null, x, y, lado, d.clube.nome, p.cores, 0);
       },
     };
   }
