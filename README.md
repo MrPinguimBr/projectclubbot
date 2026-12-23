@@ -1,6 +1,6 @@
 # Project Club Bot
 
-Bot de Discord com perfis personalizados no estilo das redes sociais antigas: temas prontos, banner, Piclog, recados, depoimentos, amigos, clubes e conquistas.
+Bot de Discord com perfis personalizados no estilo das redes sociais antigas: temas prontos, banner, Piclog, recados, depoimentos, amigos, clubes, conquistas, níveis e uma jukebox para as calls.
 
 ![Os seis temas prontos](docs/imagens/temas.jpg)
 
@@ -49,6 +49,9 @@ O banco fica na pasta `dados/`. Não precisa instalar PostgreSQL.
 | `/amigos` | Escolhe os amigos que aparecem no perfil |
 | `/conquistas` | Mostra as conquistas e destaca até 4 |
 | `/clubes` | Mostra os clubes, entra, troca e sai. O dono do servidor também cria, edita e apaga |
+| `/tocar` | Toca uma música na sua call: nome, link do Audius ou um MP3 |
+| `/jukebox` | Traz o painel da música para o fim do chat |
+| `/nivel` e `/ranking` | Mostram o XP |
 | `/avisos` | Recados novos e depoimentos para aceitar |
 | `/privacidade` | Visitantes, bloqueios, baixar ou apagar os dados |
 | `/mod` | Suspender, liberar, palavras proibidas e registro da staff |
@@ -81,6 +84,12 @@ No PC, use `PAINEL_URL=http://localhost:3000` e adicione `http://localhost:3000/
 
 São 402 desenhos, guardados em `src/projectnet` e vistos um a um antes de entrar. Quando acabam, a lista recomeça. Os créditos estão em `src/projectnet/CREDITOS.txt`. O bot precisa da permissão **Inserir links** no canal.
 
+## 6. Música e níveis
+
+**Música:** o bot precisa de **Conectar** e **Falar** na call, e de **Inserir links** no chat. As músicas vêm do [Audius](https://audius.co), que libera o uso em outros aplicativos, ou de um MP3 de até 25 MB enviado no comando. O YouTube e o YouTube Music não entram: os termos deles não permitem. Só quem está na call controla a música. O bot sai 1 minuto depois de ficar sozinho, ou 3 minutos depois de a fila acabar.
+
+**XP:** de 15 a 25 por mensagem, no máximo uma vez por minuto, e 10 por minuto em call. A call só conta com outra pessoa junto, com o som ligado e fora do canal de ausentes. O bot conta as mensagens sem receber o texto delas. Cada pessoa pode desligar em `/privacidade`.
+
 ## Backup
 
 ```bash
@@ -102,6 +111,7 @@ npm run previa    # desenha os temas na pasta previas/
 | `src/servicos` | Regras do bot, sem nada do Discord |
 | `src/render` | Desenho do perfil; `catalogo.js` tem os temas e as peças para criar outros |
 | `src/discord` | Comandos, telas e cliques |
+| `src/musica` | Catálogo, conversão do som e fila da jukebox |
 | `src/painel` | Site do dono: servidor e página |
 | `src/imagens` | Confere e regrava as imagens enviadas |
 | `src/banco` | Tabelas, migrações e backup |

@@ -6,6 +6,8 @@ import { COMANDOS } from './discord/comandos.js';
 import { criarGaleria } from './discord/galeria.js';
 import { criarInteracoes } from './discord/interacoes.js';
 import { seguro } from './discord/telas.js';
+import { criarControleDeMusica } from './discord/jukebox.js';
+import { criarContador } from './discord/niveis.js';
 import { criarProjectNet } from './discord/projectnet.js';
 import { criarPainel } from './painel/index.js';
 import { carregarFontes } from './render/fontes.js';
@@ -27,7 +29,7 @@ export async function iniciar() {
   const s = criarServicos(bd);
 
   const cliente = new Client({
-    intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers],
+    intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildVoiceStates],
     // Nada escrito por membros consegue marcar alguém.
     allowedMentions: { parse: [] },
   });
@@ -43,7 +45,12 @@ export async function iniciar() {
 
   const galeria = criarGaleria(s);
   const projectNet = criarProjectNet({ s, acharCanal: (id) => cliente.channels.fetch(id) });
-  const tratar = criarInteracoes({ s, galeria, config, avisarStaff, projectNet });
+  const musica = criarControleDeMusica({ s });
+  const contador = criarContador({
+    s, config,
+    avisar: async (canal, id, nivel) => { await canal?.send(`🎉 <@${id}> subiu para o **nível ${nivel}**!`).catch(() => {}); },
+  });
+  const tratar = criarInteracoes({ s, galeria, config, avisarStaff, projectNet, musica });
 
   const painel = criarPainel({
     s, galeria, ...config.painel,
@@ -59,6 +66,8 @@ export async function iniciar() {
   const ficha = (m) => ({ id: m.id, nome: m.displayName, avatar: m.displayAvatarURL({ extension: 'png', size: 256, forceStatic: true }) });
 
   cliente.on(Events.InteractionCreate, tratar);
+  cliente.on(Events.MessageCreate, (m) => contador.mensagem(m));
+  cliente.on(Events.VoiceStateUpdate, (_, v) => { if (v.guild.id === config.guildId) musica.conferirSala(v.guild.members.me?.voice.channel ?? null); });
   cliente.on(Events.GuildMemberRemove, seguroDeErro('saída', async (m) => { if (doServidor(m)) await s.saiu(m.id); }));
   cliente.on(Events.GuildMemberAdd, seguroDeErro('entrada', async (m) => { if (doServidor(m)) await s.atualizarMembro(ficha(m)); }));
   cliente.on(Events.GuildMemberUpdate, seguroDeErro('mudança', async (_, m) => { if (doServidor(m)) await s.atualizarMembro(ficha(m)); }));
@@ -73,9 +82,11 @@ export async function iniciar() {
       await cliente.users.send(id, { content: `**Novidades no Project Club**\n${mostrados}${resto}\n\nPara parar: /privacidade no servidor.`.slice(0, 2000) }).catch(() => {});
     }
   });
+  const minutoDoXp = seguroDeErro('xp', () => contador.gravar(cliente.guilds.cache.get(config.guildId)));
   const horaDoDesenho = seguroDeErro('project net', () => projectNet.conferirHora());
   let relogio;
   let relogioDoDesenho;
+  let relogioDoXp;
 
   cliente.once(Events.ClientReady, async () => {
     try {
@@ -84,6 +95,7 @@ export async function iniciar() {
       console.log(`Pronto! ${cliente.user.tag} está em ${servidor.name}. Versão ${versao}, comandos: ${COMANDOS.map((c) => c.name).join(', ')}.`);
       await rotina();
       relogio = setInterval(rotina, 60 * 60 * 1000);
+      relogioDoXp = setInterval(minutoDoXp, 60 * 1000);
       relogioDoDesenho = setInterval(horaDoDesenho, 60 * 1000);
     } catch (erro) {
       console.error('Não consegui preparar o servidor. Confira o GUILD_ID e se o bot foi convidado:', erro.message);
@@ -97,6 +109,9 @@ export async function iniciar() {
     parando = true;
     clearInterval(relogio);
     clearInterval(relogioDoDesenho);
+    clearInterval(relogioDoXp);
+    musica.parar();
+    await contador.gravar().catch(() => {}); // o último minuto
     painel.close();
     painel.closeAllConnections();
     await cliente.destroy();

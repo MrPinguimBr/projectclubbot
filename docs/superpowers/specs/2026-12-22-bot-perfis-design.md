@@ -165,6 +165,11 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 - O Archiverse não aceita leitura automática e o Internet Archive não atendeu o bot, então os 402 desenhos vão dentro do código. Vêm de uma cópia pública do Miiverse no GitHub e foram revisados um a um.
 - A hora do último e a posição na lista ficam no banco, para um reinício não repetir nem adiantar.
 
+### Jukebox e níveis (pedido em 23/12/2026)
+
+- **Jukebox:** uma mensagem com a música atual, que se atualiza a cada 15 segundos e tem botões de pausar, pular, parar, fila, volume e repetir. Fonte: Audius ou MP3 enviado. YouTube fora, pelos termos deles.
+- **Níveis:** XP por mensagem (uma por minuto) e por minuto em call com companhia. O aviso de nível sai no canal onde a pessoa estava. O texto das mensagens não é lido, e quem desliga tem o XP apagado.
+
 ### Visitas
 
 - O contador soma no máximo uma visita por pessoa por dia e ignora o próprio dono.

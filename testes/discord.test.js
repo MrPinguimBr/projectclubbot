@@ -61,7 +61,7 @@ const ehPremio = (r) => r.content?.startsWith('🏅');
 const ultimo = (s) => s.filter((r) => !ehPremio(r)).at(-1);
 
 test('os comandos são válidos e sem nomes repetidos', () => {
-  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 12);
+  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 16);
 });
 
 test('texto de membro não vira link disfarçado nem marcação', () => {
@@ -294,4 +294,16 @@ test('projectnet: só a staff liga, e o primeiro sai na hora', async (t) => {
   falha = new ErroUsuario('Não encontrei o canal.');
   assert.match(ultimo(await agir(STAFF, { comando: 'projectnet', sub: 'ligar', opcoes: { canal } })).content, /ligado em[^]*ainda não saiu/);
   assert.match(ultimo(await agir(STAFF, { comando: 'projectnet', sub: 'desligar' })).content, /desligado/);
+});
+
+test('nível, ranking e desligar o XP pela privacidade', async (t) => {
+  const { agir, s } = await palco(t);
+  assert.match(ultimo(await agir(ANA, { comando: 'ranking' })).embeds[0].toJSON().description, /Ninguém tem XP/);
+  await s.somarXp([{ ficha: { id: ANA, nome: 'Ana', avatar: null }, xp: 300, mensagens: 20, minutos: 75 }]);
+  const n = ultimo(await agir(BIA, { comando: 'nivel', membro: ANA })).embeds[0].toJSON();
+  assert.deepEqual(n.fields.map((f) => f.value.split('\n')[0]).slice(0, 5), ['2', '300', '1º', '20', '1 h 15 min']);
+  assert.match(ultimo(await agir(BIA, { comando: 'ranking' })).embeds[0].toJSON().description, /🥇 \*\*Ana\*\* · nível 2/);
+  assert.match(ultimo(await agir(ANA, { id: 'pri:xp' })).content, /Níveis e XP:\*\* desligado/);
+  assert.match(ultimo(await agir(ANA, { comando: 'nivel' })).content, /desligado/);
+  assert.match(ultimo(await agir(ANA, { id: 'pri:xp' })).content, /Níveis e XP:\*\* ligado/);
 });

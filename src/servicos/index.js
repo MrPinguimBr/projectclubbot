@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { ErroUsuario } from '../erros.js';
 import { criarColecao } from './colecao.js';
+import { criarServicosDeNiveis } from './niveis.js';
 import { criarServicosDoPainel } from './painel.js';
 import { criarServicosDoProjectNet } from './projectnet.js';
 import { LIMITES, imagensDoPerfil, limparTexto, normalizar, perfilPadrao, textosDoPerfil } from '../perfil.js';
@@ -82,6 +83,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
   const colecao = criarColecao(bd, { agora, um, membro, exigirAtivo, avisar });
   const painel = criarServicosDoPainel(bd, { um, agora });
   const projectNet = criarServicosDoProjectNet(bd, { um, agora, registrar: (...a) => registrar(...a) });
+  const niveis = criarServicosDeNiveis(bd, { um, garantirMembro });
   const guardarBanner = (id, url) => bd.q('update membros set banner_url = $2 where id = $1', [id, url ?? null]);
 
   // ---------- perfil ----------
@@ -474,6 +476,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
       depoimentosRecebidos: await t('select d.autor, m.nome as autor_nome, d.texto, d.aceito, d.criado_em from depoimentos d join membros m on m.id = d.autor where d.dono = $1'),
       depoimentosEscritos: await t('select dono, texto, aceito, criado_em from depoimentos where autor = $1'),
       conquistas: await t('select id, destaque, ganha_em from conquistas where membro = $1 order by ganha_em'),
+      nivel: (await t('select xp, mensagens, minutos from niveis where membro = $1'))[0] ?? null,
       figurinhas: await t('select id, quantidade, primeira_em from figurinhas where membro = $1 order by id'),
       amigos: await t('select amigo, posicao from top8 where dono = $1 order by posicao'),
       clube: await t('select c.nome, m.entrou_em from clube_membros m join clubes c on c.id = m.clube where m.membro = $1'),
@@ -591,7 +594,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
   }
 
   return {
-    ...colecao, ...painel, ...projectNet, guardarBanner, limparPerfil,
+    ...colecao, ...painel, ...projectNet, ...niveis, guardarBanner, limparPerfil,
     garantirMembro, atualizarMembro, saiu, exigirAtivo, perfil, rascunho, editar, publicar, descartar, desfazer, dadosDoDesenho,
     guardarImagem, aprovarImagem, removerImagem, enviarRecado, listarRecados, lerItem, apagarRecado,
     enviarDepoimento, listarDepoimentos, proximoPendente, aceitarDepoimento, apagarDepoimento, destacarDepoimento,

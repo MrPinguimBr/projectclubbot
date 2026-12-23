@@ -178,7 +178,7 @@ async function verMembros() {
         el('p', { className: 'fraco', textContent: [m.clube, plural(m.conquistas, 'conquista', 'conquistas'), plural(m.visitas, 'visita', 'visitas')].filter(Boolean).join(', ') })),
       m.suspenso ? botao('Liberar', () => liberar(m)) : botao('Suspender', () => suspender(m)),
       botao('Limpar perfil', () => confirmar('Limpar perfil', `O perfil de ${m.nome} volta ao início e a pessoa recebe um aviso. Não dá para desfazer.`, 'Limpar', async () => { await pedir('POST', `membros/${m.id}/limpar`); await feito('Perfil limpo.'); }), 'perigo'))))
-      : vazio(busca ? 'Ninguém com esse nome.' : 'Só aparece aqui quem já usou o bot.'),
+      : vazio(busca ? 'Ninguém com esse nome.' : 'Só aparece aqui quem já usou o bot ou ganhou XP.'),
     lista.length === 40 && vazio('Mostrando os 40 primeiros. Use a busca para achar o resto.'));
 }
 

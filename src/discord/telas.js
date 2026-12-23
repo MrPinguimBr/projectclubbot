@@ -1,6 +1,6 @@
 // Monta o que aparece na tela. Não lê o banco nem decide permissões.
 import {
-  ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, FileUploadBuilder, LabelBuilder, ModalBuilder,
+  ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, FileUploadBuilder, LabelBuilder, ModalBuilder,
   StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, UserSelectMenuBuilder, escapeMarkdown,
 } from 'discord.js';
 import { LIMITES } from '../perfil.js';
@@ -247,26 +247,49 @@ export function telaAvisos(avisos, pendente) {
   };
 }
 
-export function telaPrivacidade(m, bloqueados) {
+// ---------- níveis ----------
+const tempo = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`);
+
+export function telaNivel(perfil, n, { avatar, ehDono }) {
+  if (!n.ligado) return { content: ehDono ? 'Seu XP está desligado. Ligue em /privacidade.' : `**${seguro(perfil.nome)}** não participa dos níveis.` };
+  const cheio = Math.min(20, Math.floor((n.noNivel / n.precisa) * 20));
+  const e = new EmbedBuilder().setColor(0x8a2be2).setTitle(`⭐ | ${seguro(perfil.nome)}`).addFields(
+    { name: '🏆 | Nível', value: String(n.nivel), inline: true },
+    { name: '✨ | XP total', value: n.xp.toLocaleString('pt-BR'), inline: true },
+    { name: '📈 | Posição', value: n.posicao ? `${n.posicao}º` : 'Sem posição', inline: true },
+    { name: '💬 | Mensagens', value: n.mensagens.toLocaleString('pt-BR'), inline: true },
+    { name: '🎙️ | Em call', value: tempo(n.minutos), inline: true },
+    { name: '📊 | Próximo nível', value: `${'▰'.repeat(cheio)}${'▱'.repeat(20 - cheio)}\n${n.noNivel} de ${n.precisa} XP` });
+  return { embeds: [/^https:/.test(avatar ?? '') ? e.setThumbnail(avatar) : e] };
+}
+
+export function telaRanking(lista, eu, id) {
+  const linhas = lista.map((l, i) => `${['🥇', '🥈', '🥉'][i] ?? `${i + 1}.`} **${seguro(l.nome)}** · nível ${l.nivel} · ${l.xp.toLocaleString('pt-BR')} XP`);
+  if (eu.posicao && !lista.some((l) => l.id === id)) linhas.push(`\nVocê está em ${eu.posicao}º, no nível ${eu.nivel}.`);
+  return { embeds: [new EmbedBuilder().setColor(0x8a2be2).setTitle('🏆 | Ranking do Project Club').setDescription(linhas.join('\n') || 'Ninguém tem XP ainda. Converse no chat ou entre em uma call!')] };
+}
+
+export function telaPrivacidade(m, bloqueados, xpLigado = true) {
   return {
     content: [
       '**Privacidade**',
       `**Visitantes recentes:** ${m.visitantes_ligado ? 'ligado. Você vê quem passou e aparece para quem também ligou.' : 'desligado. Ninguém sabe que você visitou.'}`,
       `**Resumo por mensagem direta:** ${m.dm_ligada ? 'ligado, no máximo um por dia.' : 'desligado.'}`,
+      `**Níveis e XP:** ${xpLigado ? 'ligado. Conto quantas mensagens você manda e seus minutos em call.' : 'desligado. Não conto nada seu.'}`,
       '',
-      'Eu guardo seu ID, nome, perfil, imagens, recados, depoimentos, amigos, clube, conquistas, bloqueios, visitas (30 dias) e avisos (60 dias). Não leio as conversas do servidor. Se você sair, seu perfil some na hora e é apagado em 30 dias.',
+      'Eu guardo seu ID, nome, perfil, imagens, recados, depoimentos, amigos, clube, conquistas, XP, bloqueios, visitas (30 dias) e avisos (60 dias). Não leio o texto das conversas. Se você sair, seu perfil some na hora e é apagado em 30 dias.',
       'Denúncias e ações da staff ficam por 180 dias, mesmo que você apague os seus dados.',
     ].join('\n'),
     components: [
       linha(botao('pri:alternar:visitantes', m.visitantes_ligado ? 'Desligar visitantes' : 'Ligar visitantes'), botao('pri:visitantes', 'Quem passou por aqui', undefined, !m.visitantes_ligado), botao('pri:alternar:dm', m.dm_ligada ? 'Desligar mensagens' : 'Ligar mensagens')),
       ...(bloqueados.length ? [linha(menu('pri:desbloquear', 'Desbloquear alguém', bloqueados.map((b) => [b.id, b.nome])))] : []),
-      linha(botao('pri:baixar', 'Baixar meus dados'), botao('pri:apagar', 'Apagar meus dados', Danger)),
+      linha(botao('pri:xp', xpLigado ? 'Desligar XP e apagar o meu' : 'Ligar XP'), botao('pri:baixar', 'Baixar meus dados'), botao('pri:apagar', 'Apagar meus dados', Danger)),
     ],
   };
 }
 
 export const telaConfirmarApagar = () => ({
-  content: '**Apagar tudo?** Seu perfil, suas imagens, os recados e depoimentos que você recebeu e os que escreveu em outros perfis somem. Não dá para desfazer.',
+  content: '**Apagar tudo?** Seu perfil, suas imagens, os recados e depoimentos que você recebeu e os que escreveu em outros perfis somem. Não dá para desfazer.\nSe você continuar conversando aqui, o XP volta a contar do zero. Para evitar isso, volte e desligue o XP antes.',
   components: [linha(botao('pri:confirmar', 'Apagar tudo', Danger), botao('pri:abrir', 'Voltar'))],
 });
 

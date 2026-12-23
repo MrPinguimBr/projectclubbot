@@ -10,7 +10,7 @@ const SO_EU = MessageFlags.Ephemeral;
  * Liga os cliques e comandos às regras.
  * Todo clique é tratado como pedido de quem clicou: o texto do botão nunca prova permissão.
  */
-export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, buscar = fetch }) {
+export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, musica, buscar = fetch }) {
   const ficha = (membro) => ({
     id: membro.id, nome: membro.displayName, avatar: membro.displayAvatarURL({ extension: 'png', size: 256, forceStatic: true }), entrouEm: membro.joinedAt,
   });
@@ -87,7 +87,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, b
   }
   const avisos = async (i) => i.editReply(t.telaAvisos(await s.listarAvisos(i.user.id), await s.proximoPendente(i.user.id)));
   const top8 = async (i) => i.editReply(t.telaTop8(await s.listarTop8(i.user.id)));
-  const privacidade = async (i) => i.editReply(t.telaPrivacidade(await s.preferencias(i.user.id), await s.listarBloqueados(i.user.id)));
+  const privacidade = async (i) => i.editReply(t.telaPrivacidade(await s.preferencias(i.user.id), await s.listarBloqueados(i.user.id), (await s.verNivel(i.user.id)).ligado));
 
   /** Botões em mensagens públicas abrem uma resposta só para quem clicou; nas privadas, atualizam a tela. */
   const preparar = (i) => (i.message?.flags.has(SO_EU) ? i.deferUpdate() : i.deferReply({ flags: SO_EU }));
@@ -110,6 +110,14 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, b
     clubes: async (i) => { await i.deferReply({ flags: SO_EU }); await clubes(i); },
     avisos: async (i) => { await i.deferReply({ flags: SO_EU }); await avisos(i); },
     privacidade: async (i) => { await i.deferReply({ flags: SO_EU }); await privacidade(i); },
+    async nivel(i) {
+      await i.deferReply();
+      const dono = await alvo(i, { obrigatorio: false });
+      const { avatar_url: avatar } = await s.preferencias(dono);
+      await i.editReply(t.telaNivel(await s.perfil(dono), await s.verNivel(dono), { avatar, ehDono: dono === i.user.id }));
+    },
+    async ranking(i) { await i.deferReply(); await i.editReply(t.telaRanking(await s.ranking(), await s.verNivel(i.user.id), i.user.id)); },
+    ...musica?.comandos,
     async projectnet(i) {
       await i.deferReply({ flags: SO_EU });
       exigirStaff(i);
@@ -313,7 +321,9 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, b
       destacar: async (i) => { await i.deferUpdate(); await s.destacarConquistas(eu(i), i.values); await conquistas(i, eu(i)); },
     },
     av: { abrir: async (i) => { await preparar(i); await avisos(i); } },
+    mus: musica?.rotas ?? {},
     pri: {
+      xp: async (i) => { await i.deferUpdate(); await s.alternarXp(eu(i)); await privacidade(i); },
       abrir: async (i) => { await preparar(i); await privacidade(i); },
       alternar: async (i, qual) => { await i.deferUpdate(); await s.alternar(eu(i), qual); await privacidade(i); },
       visitantes: async (i) => { await i.deferUpdate(); await i.editReply(t.telaVisitantes(await s.visitantes(eu(i)))); },
@@ -357,6 +367,10 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, b
 
   // ---------- entrada única ----------
   return async function tratar(i) {
+    if (i.isAutocomplete?.()) {
+      if (i.guildId === config.guildId) await musica?.sugerir(i).catch((erro) => console.error('[sugestões]', erro.message));
+      return;
+    }
     try {
       if (!i.inCachedGuild() || i.guildId !== config.guildId) {
         if (i.isRepliable()) await i.reply({ content: 'Eu só funciono dentro do Project Club.', flags: SO_EU });
