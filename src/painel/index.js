@@ -169,10 +169,11 @@ export function criarPainel({ s, galeria, url, segredo, donoId, appId, buscar = 
     ['POST', /^\/api\/denuncias\/(\d+)\/(removida|ignorada)$/, async (eu, [id, acao]) => { await s.resolverDenuncia(eu.id, Number(id), acao); }],
     ['PUT', /^\/api\/palavras$/, async (eu, _p, req) => s.definirPalavras(eu.id, String((await lerJson(req)).texto ?? ''))],
     ['GET', /^\/api\/membros$/, (_eu, _p, _req, busca) => s.buscarMembros(busca.get('busca') ?? '')],
-    ['POST', /^\/api\/membros\/(\d{1,20})\/(suspender|liberar|limpar)$/, async (eu, [id, acao], req) => {
+    ['POST', /^\/api\/membros\/(\d{1,20})\/(suspender|liberar|limpar|carteira)$/, async (eu, [id, acao], req) => {
       const d = await lerJson(req);
       if (acao === 'suspender') await s.suspender(eu.id, id, d.dias, d.motivo);
       else if (acao === 'liberar') await s.liberar(eu.id, id, d.motivo);
+      else if (acao === 'carteira') await s.mudarCarteira(eu.id, id, d);
       else await s.limparPerfil(eu.id, id);
     }],
     ['GET', /^\/api\/registro$/, () => s.registroCompleto()],

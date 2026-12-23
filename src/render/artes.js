@@ -90,6 +90,4 @@ export const ARTES = {
     cx(c, -46, -24, 92, 62, 9); pinta(c, '#2d3a4a'); c.fillStyle = '#c9d1dc'; c.fillRect(-46, -10, 92, 10); cx(c, -18, -38, 36, 18, 5); pinta(c, '#2d3a4a');
     bola(c, 0, 8, 24); pinta(c, '#ffffff'); bola(c, 0, 8, 19); pinta(c, '#3f8fc4'); bola(c, -6, 2, 6); pinta(c, '#d6f1ff'); bola(c, 34, -16, 5); pinta(c, '#ffd23f');
   },
-
-  // ---------- Criaturas de Fita: bichos inventados para o Robbie ----------
 };

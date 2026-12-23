@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { ErroUsuario } from '../erros.js';
 import { criarColecao } from './colecao.js';
+import { criarServicosDaCarteira } from './carteira.js';
 import { criarServicosDeNiveis } from './niveis.js';
 import { criarServicosDoPainel } from './painel.js';
 import { criarServicosDoProjectNet } from './projectnet.js';
@@ -84,6 +85,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
   const painel = criarServicosDoPainel(bd, { um, agora });
   const projectNet = criarServicosDoProjectNet(bd, { um, agora, registrar: (...a) => registrar(...a) });
   const niveis = criarServicosDeNiveis(bd, { um, garantirMembro });
+  const carteira = criarServicosDaCarteira(bd, { um, membro, avisar, registrar: (...a) => registrar(...a) });
   const lerCargosDeCor = async () => (await um(bd.q, "select valor from configuracao where chave = 'cores'"))?.valor ?? {};
   const guardarCargosDeCor = (cargos) => bd.q("insert into configuracao (chave, valor) values ('cores', $1::jsonb) on conflict (chave) do update set valor = $1::jsonb", [JSON.stringify(cargos)]);
   const guardarBanner = (id, url) => bd.q('update membros set banner_url = $2 where id = $1', [id, url ?? null]);
@@ -209,6 +211,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
     const m = await membro(id);
     const p = editando ? (await rascunho(id)).perfil : await perfil(id);
     const amigos = await listarTop8(id);
+    const n = await niveis.verNivel(id);
     const dep = await um(bd.q,
       `select d.texto, m.nome as autor from depoimentos d join membros m on m.id = d.autor
        where d.dono = $1 and d.aceito and m.saiu_em is null order by d.destaque desc, d.id desc limit 1`, [id]);
@@ -225,6 +228,8 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
       depoimento: dep,
       clube: await clubeDe(id),
       visitas: m.visitas_total,
+      nivel: n.ligado ? { nivel: n.nivel, noNivel: n.noNivel, precisa: n.precisa } : null,
+      carteira: await carteira.verCarteira(id),
     };
   }
 
@@ -479,6 +484,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
       depoimentosEscritos: await t('select dono, texto, aceito, criado_em from depoimentos where autor = $1'),
       conquistas: await t('select id, destaque, ganha_em from conquistas where membro = $1 order by ganha_em'),
       nivel: (await t('select xp, mensagens, minutos from niveis where membro = $1'))[0] ?? null,
+      carteira: await carteira.verCarteira(id),
       figurinhas: await t('select id, quantidade, primeira_em from figurinhas where membro = $1 order by id'),
       amigos: await t('select amigo, posicao from top8 where dono = $1 order by posicao'),
       clube: await t('select c.nome, m.entrou_em from clube_membros m join clubes c on c.id = m.clube where m.membro = $1'),
@@ -596,7 +602,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
   }
 
   return {
-    ...colecao, ...painel, ...projectNet, ...niveis, lerCargosDeCor, guardarCargosDeCor, guardarBanner, limparPerfil,
+    ...colecao, ...painel, ...projectNet, ...niveis, ...carteira, lerCargosDeCor, guardarCargosDeCor, guardarBanner, limparPerfil,
     garantirMembro, atualizarMembro, saiu, exigirAtivo, perfil, rascunho, editar, publicar, descartar, desfazer, dadosDoDesenho,
     guardarImagem, aprovarImagem, removerImagem, enviarRecado, listarRecados, lerItem, apagarRecado,
     enviarDepoimento, listarDepoimentos, proximoPendente, aceitarDepoimento, apagarDepoimento, destacarDepoimento,

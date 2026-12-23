@@ -52,7 +52,7 @@ O banco fica na pasta `dados/`. Não precisa instalar PostgreSQL.
 | `/cores` | Escolhe a cor do nome no servidor, por cargo |
 | `/tocar` | Toca uma música na sua call: nome, link do Audius ou um MP3 |
 | `/jukebox` | Traz o painel da música para o fim do chat |
-| `/nivel` e `/ranking` | Mostram o XP |
+| `/ranking` | Mostra quem tem mais XP |
 | `/avisos` | Recados novos e depoimentos para aceitar |
 | `/privacidade` | Visitantes, bloqueios, baixar ou apagar os dados |
 | `/mod` | Suspender, liberar, palavras proibidas e registro da staff |
@@ -89,7 +89,9 @@ São 402 desenhos, guardados em `src/projectnet` e vistos um a um antes de entra
 
 **Música:** o bot precisa de **Conectar** e **Falar** na call, e de **Inserir links** no chat. As músicas vêm do [Audius](https://audius.co), que libera o uso em outros aplicativos, ou de um MP3 de até 25 MB enviado no comando. O YouTube e o YouTube Music não entram: os termos deles não permitem. Só quem está na call controla a música. O bot sai 1 minuto depois de ficar sozinho, ou 3 minutos depois de a fila acabar.
 
-**XP:** de 15 a 25 por mensagem, no máximo uma vez por minuto, e 10 por minuto em call. A call só conta com outra pessoa junto, com o som ligado e fora do canal de ausentes. O bot conta as mensagens sem receber o texto delas. Cada pessoa pode desligar em `/privacidade`.
+**XP:** de 15 a 25 por mensagem, no máximo uma vez por minuto, e 10 por minuto em call. A call só conta com outra pessoa junto, com o som ligado e fora do canal de ausentes. O bot conta as mensagens sem receber o texto delas. O nível e a barra aparecem no perfil. Cada pessoa pode desligar em `/privacidade`.
+
+**Moedas e gemas:** aparecem no perfil. Por enquanto, só o dono dá ou tira, no painel web, em **Membros**.
 
 ## Backup
 

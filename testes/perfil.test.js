@@ -6,7 +6,7 @@ import { aplicarTema, avisoDeLeitura, lerLinks, limparTexto, moverBloco, normali
 import { FONTES, MOLDURAS, PADROES, TEMAS } from '../src/render/catalogo.js';
 import { desenharPerfil } from '../src/render/index.js';
 
-const vazio = { avatar: null, top8: [], depoimento: null, clube: null, piclog: null, banner: null, conquistas: [], visitas: 0, contagem: { recados: 0, depoimentos: 0 } };
+const vazio = { nivel: null, carteira: { moedas: 0, gemas: 0 }, avatar: null, top8: [], depoimento: null, clube: null, piclog: null, banner: null, conquistas: [], visitas: 0, contagem: { recados: 0, depoimentos: 0 } };
 
 test('normalizar aceita lixo e devolve um perfil válido', () => {
   for (const lixo of [undefined, {}, { tema: '__proto__', cores: 'x', blocos: 'y', caixa: { opacidade: NaN }, links: [null] }]) {

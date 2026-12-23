@@ -58,7 +58,7 @@ const chao = (x, w, h, cor = '#cfe9e6') => { x.fillStyle = cor; x.fillRect(0, 0,
 for (const id of Object.keys(TEMAS)) {
   const png = await desenharPerfil({
     perfil: normalizar(aplicarTema({ ...base, status: 'online até o modem cair', humor: 'nostálgico 📼', sobre: 'Coleciono consoles esquecidos e aceito indicação de banda que ninguém conhece.', ouvindo: 'uma demo gravada em garagem', jogando: 'um RPG de 1998', piclog: 'exemplo', legenda: 'fim de tarde na serra' }, id)),
-    avatar: null, visitas: 128, top8: ['Bia', 'Caio', 'Duda', 'Enzo', 'Fê', 'Gui', 'Hel', 'Ivo'].map((nome) => ({ nome, avatar: null })),
+    avatar: null, visitas: 128, nivel: { nivel: 12, noNivel: 340, precisa: 1420 }, carteira: { moedas: 1250, gemas: 18 }, top8: ['Bia', 'Caio', 'Duda', 'Enzo', 'Fê', 'Gui', 'Hel', 'Ivo'].map((nome) => ({ nome, avatar: null })),
     banner, conquistas: ['caranova', 'turma', 'bemfalado', 'famoso'], piclog, contagem: { recados: 42, depoimentos: 7 }, clube: { nome: 'Clube do Vinil', foto: null, etiqueta },
     depoimento: { autor: 'Duda', texto: 'Gente boa demais.' },
   });
@@ -102,8 +102,7 @@ const DETALHE = {
   cores: 'Você fica com uma cor por vez. O bot cria e cuida dos cargos sozinho.',
   tocar: 'Busca no Audius, com sugestões enquanto você digita, ou toca um MP3 seu. A jukebox aparece no chat com botões de pausar, pular, parar, fila, volume e repetir.',
   jukebox: 'Útil quando o painel subiu demais na conversa.',
-  nivel: 'Mensagens dão de 15 a 25 XP, uma vez por minuto. Call com companhia dá 10 XP por minuto.',
-  ranking: 'As 10 pessoas com mais XP, e a sua posição.',
+  ranking: 'As 10 pessoas com mais XP, e a sua posição. O seu nível e a barra de XP ficam no perfil. Mensagens dão de 15 a 25 XP, uma vez por minuto, e call com companhia dá 10 por minuto.',
   avisos: 'Recados novos, conquistas, quem colocou você nos amigos e depoimentos para aceitar ou recusar.',
   privacidade: 'Liga visitantes recentes e resumo por mensagem, desbloqueia pessoas, baixa ou apaga os seus dados.',
   'Ver perfil': 'Clique com o botão direito em alguém e abra Apps.',

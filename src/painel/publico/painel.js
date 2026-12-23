@@ -171,11 +171,18 @@ async function verMembros() {
       texto: 'Suspender', classe: 'perigo', salvar: async () => { await pedir('POST', `membros/${m.id}/suspender`, { dias: Number(dias.value), motivo: motivo.value }); await feito('Pessoa suspensa.'); },
     });
   };
+  const carteira = (m) => {
+    const [moedas, gemas] = ['moedas', 'gemas'].map(() => el('input', { type: 'number', min: -100000, max: 100000, step: 1, value: 0, required: true }));
+    abrirJanela(`Carteira de ${m.nome}`, el('div', { className: 'campo' }, el('p', { className: 'ajuda', textContent: `Tem ${plural(m.moedas, 'moeda', 'moedas')} e ${plural(m.gemas, 'gema', 'gemas')}. Para tirar, use um número negativo.` }), campo('Somar moedas', moedas), campo('Somar gemas', gemas)), {
+      salvar: async () => { await pedir('POST', `membros/${m.id}/carteira`, { moedas: Number(moedas.value), gemas: Number(gemas.value) }); await feito('Carteira atualizada.'); },
+    });
+  };
   return el('section', { className: 'folha' }, el('h2', { textContent: 'Membros' }),
     el('form', { className: 'barra', onsubmit: (e) => { e.preventDefault(); busca = texto.value; mostrar(); } }, el('div', { className: 'largo' }, texto), el('button', { className: 'botao forte', textContent: 'Buscar' })),
     lista.length ? el('ul', { className: 'lista' }, lista.map((m) => el('li', {},
       el('div', { className: 'largo' }, el('strong', { textContent: m.nome }), m.suspenso && el('span', { className: 'erro', textContent: ' suspenso' }),
-        el('p', { className: 'fraco', textContent: [m.clube, plural(m.conquistas, 'conquista', 'conquistas'), plural(m.visitas, 'visita', 'visitas')].filter(Boolean).join(', ') })),
+        el('p', { className: 'fraco', textContent: [m.clube, plural(m.moedas, 'moeda', 'moedas'), plural(m.gemas, 'gema', 'gemas'), plural(m.conquistas, 'conquista', 'conquistas'), plural(m.visitas, 'visita', 'visitas')].filter(Boolean).join(', ') })),
+      botao('Moedas e gemas', () => carteira(m)),
       m.suspenso ? botao('Liberar', () => liberar(m)) : botao('Suspender', () => suspender(m)),
       botao('Limpar perfil', () => confirmar('Limpar perfil', `O perfil de ${m.nome} volta ao início e a pessoa recebe um aviso. Não dá para desfazer.`, 'Limpar', async () => { await pedir('POST', `membros/${m.id}/limpar`); await feito('Perfil limpo.'); }), 'perigo'))))
       : vazio(busca ? 'Ninguém com esse nome.' : 'Só aparece aqui quem já usou o bot ou ganhou XP.'),

@@ -25,8 +25,9 @@ export function criarServicosDoPainel(bd, { um, agora }) {
     const t = limparTexto(texto, 40).replace(/[\\%_]/g, '\\$&');
     return bd.q(`select m.id, m.nome, m.avatar_url, m.visitas_total as visitas, c.nome as clube,
         (select count(*)::int from conquistas where membro = m.id) as conquistas,
+        coalesce(w.moedas, 0) as moedas, coalesce(w.gemas, 0) as gemas,
         exists (select 1 from suspensoes s where s.membro = m.id and (s.ate is null or s.ate > $2)) as suspenso
-      from membros m left join clube_membros x on x.membro = m.id left join clubes c on c.id = x.clube
+      from membros m left join clube_membros x on x.membro = m.id left join clubes c on c.id = x.clube left join carteiras w on w.membro = m.id
       where m.saiu_em is null and ($1 = '' or m.nome ilike '%' || $1 || '%' or m.id = $1) order by lower(m.nome) limit 40`, [t, agora()]);
   };
 

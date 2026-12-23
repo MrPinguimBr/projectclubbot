@@ -4,6 +4,7 @@ import { BLOCOS } from './catalogo.js';
 import { alturaTitulo, desenharCaixa, desenharFoto } from './enfeites.js';
 import { fonte } from './fontes.js';
 import { nomeComEtiqueta } from './nome.js';
+import { desenharBarra, desenharIcone, numero } from './progresso.js';
 import { encurtar, quebrar } from './texto.js';
 
 const L = 1000;
@@ -66,7 +67,7 @@ export function planejarFicha(regua, d, fotos, tamanho, corte) {
   // ---------- cartão da foto ----------
   regua.font = fonte(p.fonteTitulo, 22, true);
   const nomeCurto = quebrar(regua, p.nome, ESQ - 32, 2);
-  const hFoto = 14 + (ESQ - 28) + 14 + nomeCurto.length * 28 + 12 + 3 * 38 + 10;
+  const hFoto = 14 + (ESQ - 28) + 14 + nomeCurto.length * 28 + 12 + 5 * 38 + (d.nivel ? 74 : 0) + 10;
 
   const altura = Math.round(Math.max(M + hFicha, M + hFoto, cartoes.length ? Math.max(y[1], y[2]) - vao : 0) + M);
   return { t: tb, blocos, altura, ficha: { x: xMeio, w: wMeio, h: hFicha, t, passo, status, linhas, wRotulo, topoTabela, clube: fotos.clube }, foto: { h: hFoto, nomeCurto } };
@@ -84,18 +85,31 @@ export function desenharFicha(c, { ficha: q, foto: q2 }, d, foto) {
   c.font = fonte(p.fonteTitulo, 22, true);
   let y = M + 14 + (ESQ - 28) + 14 + 14;
   for (const l of q2.nomeCurto) { c.fillText(l, M + ESQ / 2, y); y += 28; }
+  if (d.nivel) {
+    c.textAlign = 'left';
+    c.font = fonte(p.fonteTitulo, 20, true);
+    c.fillText(`Nível ${d.nivel.nivel}`, M + 18, y + 8);
+    desenharBarra(c, M + 18, y + 24, ESQ - 36, 14, d.nivel, p);
+    c.textAlign = 'right';
+    c.fillStyle = p.cores.texto;
+    c.font = fonte(p.fonteTexto, 15);
+    c.fillText(`${numero(d.nivel.noNivel)} de ${numero(d.nivel.precisa)} XP`, M + ESQ - 18, y + 52);
+    y += 74;
+  }
   y += 14;
-  for (const [rotulo, n] of [['recados', d.contagem.recados], ['depoimentos', d.contagem.depoimentos], ['visitas', d.visitas]]) {
+  for (const [rotulo, n] of [['recados', d.contagem.recados], ['depoimentos', d.contagem.depoimentos], ['visitas', d.visitas], ['moedas', d.carteira.moedas], ['gemas', d.carteira.gemas]]) {
+    const icone = Object.hasOwn(d.carteira, rotulo);
     c.fillStyle = p.cores.borda;
     c.fillRect(M + 16, y - 16, ESQ - 32, 1.5);
     c.fillStyle = p.cores.texto;
     c.textAlign = 'left';
     c.font = fonte(p.fonteTexto, 18);
-    c.fillText(rotulo, M + 18, y + 4);
+    if (icone) desenharIcone(c, rotulo, M + 28, y + 4, 22);
+    c.fillText(rotulo, M + (icone ? 46 : 18), y + 4);
     c.textAlign = 'right';
     c.fillStyle = p.cores.titulo;
     c.font = fonte(p.fonteTexto, 20, true);
-    c.fillText(encurtar(c, n.toLocaleString('pt-BR'), 90), M + ESQ - 18, y + 4);
+    c.fillText(encurtar(c, numero(n), 90), M + ESQ - 18, y + 4);
     y += 38;
   }
 

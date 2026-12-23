@@ -6,6 +6,7 @@ import { montar, temConteudo } from './blocos.js';
 import { BLOCOS } from './catalogo.js';
 import { desenharBanner } from './banner.js';
 import { M as M_FICHA, VAO as VAO_FICHA, desenharFicha, planejarFicha } from './ficha.js';
+import { ALTURA_FAIXA, desenharFaixa } from './progresso.js';
 import { nomeComEtiqueta } from './nome.js';
 
 const L = 1000;
@@ -14,7 +15,8 @@ const VAO = 26;
 const ALTURA_MAX = 2000;
 const BANNER = 206; // quanto o banner empurra o resto para baixo
 const FOTO = 196;
-const TOPO = MARGEM + 236 + VAO;
+const FAIXA = MARGEM + 236 + VAO;
+const TOPO = FAIXA + ALTURA_FAIXA + VAO;
 const RODAPE = 92;
 const PAD = 22;
 
@@ -25,7 +27,7 @@ const abrir = async (bytes) => {
 
 /**
  * Desenha um perfil e devolve um PNG.
- * dados: { perfil, avatar: Buffer|null, top8: [{ nome, avatar }], depoimento, clube: { nome, foto, etiqueta }|null, piclog: Buffer|null, banner: Buffer|null, conquistas: [id], visitas, contagem: { recados, depoimentos } }
+ * dados: { perfil, avatar: Buffer|null, top8: [{ nome, avatar }], depoimento, clube: { nome, foto, etiqueta }|null, piclog: Buffer|null, banner: Buffer|null, conquistas: [id], visitas, contagem: { recados, depoimentos }, nivel: { nivel, noNivel, precisa }|null, carteira: { moedas, gemas } }
  */
 export async function desenharPerfil(dados) {
   carregarFontes();
@@ -63,7 +65,11 @@ export async function desenharPerfil(dados) {
   c.save();
   c.translate(0, desce);
   if (ehFicha) desenharFicha(c, plano, dados, foto);
-  else cabecalho(c, p, foto, clube, Boolean(banner));
+  else {
+    cabecalho(c, p, foto, clube, Boolean(banner));
+    desenharCaixa(c, MARGEM, FAIXA, L - MARGEM * 2, ALTURA_FAIXA, p);
+    desenharFaixa(c, MARGEM, FAIXA, L - MARGEM * 2, p, dados);
+  }
   for (const b of plano.blocos) {
     desenharCaixa(c, b.x, b.y, b.w, b.h, p);
     desenharTitulo(c, b.x, b.y, b.w, b.titulo, plano.t, p);

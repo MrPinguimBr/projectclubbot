@@ -111,12 +111,6 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
     clubes: async (i) => { await i.deferReply({ flags: SO_EU }); await clubes(i); },
     avisos: async (i) => { await i.deferReply({ flags: SO_EU }); await avisos(i); },
     privacidade: async (i) => { await i.deferReply({ flags: SO_EU }); await privacidade(i); },
-    async nivel(i) {
-      await i.deferReply();
-      const dono = await alvo(i, { obrigatorio: false });
-      const { avatar_url: avatar } = await s.preferencias(dono);
-      await i.editReply(t.telaNivel(await s.perfil(dono), await s.verNivel(dono), { avatar, ehDono: dono === i.user.id }));
-    },
     async ranking(i) { await i.deferReply(); await i.editReply(t.telaRanking(await s.ranking(), await s.verNivel(i.user.id), i.user.id)); },
     cores: (i) => cores.abrir(i),
     ...musica?.comandos,

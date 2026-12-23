@@ -122,6 +122,11 @@ test('clubes, moderação e membros pelo painel', async (t) => {
 
   assert.deepEqual((await p.api('GET', 'membros?busca=bi')).corpo.map((x) => x.nome), ['Bia']);
   assert.deepEqual((await p.api('GET', 'membros?busca=%25')).corpo, [], '% é texto, não curinga');
+  assert.equal((await p.api('POST', `membros/${BIA}/carteira`, { moedas: 50, gemas: 2 })).status, 200);
+  assert.equal((await p.api('POST', `membros/${BIA}/carteira`, { moedas: -80 })).status, 200);
+  const { moedas, gemas } = (await p.api('GET', 'membros?busca=Bia')).corpo[0];
+  assert.deepEqual([moedas, gemas], [0, 2], 'não fica negativo');
+  for (const d of [{}, { moedas: 1.5 }, { moedas: '5' }, { gemas: 1e6 }]) assert.equal((await p.api('POST', `membros/${BIA}/carteira`, d)).status, 400);
   assert.equal((await p.api('POST', `membros/${BIA}/suspender`, { dias: 7, motivo: 'teste' })).status, 200);
   assert.equal((await p.api('GET', 'membros?busca=Bia')).corpo[0].suspenso, true);
   assert.equal((await p.api('POST', `membros/${BIA}/liberar`, { motivo: 'ok' })).status, 200);

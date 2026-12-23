@@ -38,8 +38,10 @@ export function telaPerfil(dono, perfil, png) {
   };
 }
 
-export function telaTexto(perfil, { top8, depoimento, clube, conquistas, visitas }) {
+export function telaTexto(perfil, { top8, depoimento, clube, conquistas, visitas, nivel, carteira }) {
   const partes = [`**${seguro(perfil.nome)}**${clube ? ` · ${seguro(clube.nome)}` : ''}`];
+  if (nivel) partes.push(`**Nível ${nivel.nivel}:** ${nivel.noNivel} de ${nivel.precisa} XP`);
+  partes.push(`**Moedas:** ${carteira.moedas.toLocaleString('pt-BR')} · **Gemas:** ${carteira.gemas.toLocaleString('pt-BR')}`);
   if (perfil.status) partes.push(`“${seguro(perfil.status)}”`);
   for (const [k, r] of [['humor', 'Humor'], ['ouvindo', 'Ouvindo'], ['jogando', 'Jogando'], ['sobre', 'Sobre mim']]) {
     const visivel = perfil.blocos.find((b) => b.id === k)?.visivel ?? true;
@@ -248,21 +250,6 @@ export function telaAvisos(avisos, pendente) {
 }
 
 // ---------- níveis ----------
-const tempo = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`);
-
-export function telaNivel(perfil, n, { avatar, ehDono }) {
-  if (!n.ligado) return { content: ehDono ? 'Seu XP está desligado. Ligue em /privacidade.' : `**${seguro(perfil.nome)}** não participa dos níveis.` };
-  const cheio = Math.min(20, Math.floor((n.noNivel / n.precisa) * 20));
-  const e = new EmbedBuilder().setColor(0x8a2be2).setTitle(`⭐ | ${seguro(perfil.nome)}`).addFields(
-    { name: '🏆 | Nível', value: String(n.nivel), inline: true },
-    { name: '✨ | XP total', value: n.xp.toLocaleString('pt-BR'), inline: true },
-    { name: '📈 | Posição', value: n.posicao ? `${n.posicao}º` : 'Sem posição', inline: true },
-    { name: '💬 | Mensagens', value: n.mensagens.toLocaleString('pt-BR'), inline: true },
-    { name: '🎙️ | Em call', value: tempo(n.minutos), inline: true },
-    { name: '📊 | Próximo nível', value: `${'▰'.repeat(cheio)}${'▱'.repeat(20 - cheio)}\n${n.noNivel} de ${n.precisa} XP` });
-  return { embeds: [/^https:/.test(avatar ?? '') ? e.setThumbnail(avatar) : e] };
-}
-
 export function telaRanking(lista, eu, id) {
   const linhas = lista.map((l, i) => `${['🥇', '🥈', '🥉'][i] ?? `${i + 1}.`} **${seguro(l.nome)}** · nível ${l.nivel} · ${l.xp.toLocaleString('pt-BR')} XP`);
   if (eu.posicao && !lista.some((l) => l.id === id)) linhas.push(`\nVocê está em ${eu.posicao}º, no nível ${eu.nivel}.`);
@@ -277,7 +264,7 @@ export function telaPrivacidade(m, bloqueados, xpLigado = true) {
       `**Resumo por mensagem direta:** ${m.dm_ligada ? 'ligado, no máximo um por dia.' : 'desligado.'}`,
       `**Níveis e XP:** ${xpLigado ? 'ligado. Conto quantas mensagens você manda e seus minutos em call.' : 'desligado. Não conto nada seu.'}`,
       '',
-      'Eu guardo seu ID, nome, perfil, imagens, recados, depoimentos, amigos, clube, conquistas, XP, bloqueios, visitas (30 dias) e avisos (60 dias). Não leio o texto das conversas. Se você sair, seu perfil some na hora e é apagado em 30 dias.',
+      'Eu guardo seu ID, nome, perfil, imagens, recados, depoimentos, amigos, clube, conquistas, XP, moedas, gemas, bloqueios, visitas (30 dias) e avisos (60 dias). Não leio o texto das conversas. Se você sair, seu perfil some na hora e é apagado em 30 dias.',
       'Denúncias e ações da staff ficam por 180 dias, mesmo que você apague os seus dados.',
     ].join('\n'),
     components: [

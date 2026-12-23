@@ -45,7 +45,7 @@ export function criarGaleria(servicos, { buscar = fetch, desenhar = desenharPerf
         const banner = await avatar(d.bannerUrl, 6 * 1024 * 1024);
         const [proprio, ...amigos] = await Promise.all([avatar(d.avatarUrl), ...d.top8.map((a) => avatar(a.avatarUrl))]);
         const chave = createHash('sha256').update(JSON.stringify([
-          d.perfil, d.avatarUrl, d.top8, d.depoimento, d.visitas, d.clube && [d.clube.id, d.clube.versao, d.clube.nome], d.contagem, d.conquistas, d.bannerUrl, Boolean(banner), Boolean(d.piclog), Boolean(proprio), amigos.map(Boolean),
+          d.perfil, d.avatarUrl, d.top8, d.depoimento, d.visitas, d.clube && [d.clube.id, d.clube.versao, d.clube.nome], d.contagem, d.conquistas, d.nivel, d.carteira, d.bannerUrl, Boolean(banner), Boolean(d.piclog), Boolean(proprio), amigos.map(Boolean),
         ])).digest('hex');
         const guardado = prontos.get(chave);
         if (guardado) return guardado;

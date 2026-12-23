@@ -176,6 +176,12 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 - O bot cria os cargos ao ligar, sem nenhuma permissão, e refaz os que forem apagados. Eles nascem no fim da lista, e o bot não os sobe: um cargo alto atrapalharia a moderação dessa pessoa.
 - A cor vale para o nome no Discord. O perfil do Robbie continua com as cores do tema.
 
+### Nível, moedas e gemas no perfil (pedido em 23/12/2026)
+
+- O nível, a barra de XP, as moedas e as gemas ficam no perfil, em uma faixa abaixo do nome. No tema Rede 2005, ficam abaixo da foto. Não há comando de nível.
+- Quem desliga o XP não mostra o nível.
+- O dono dá moedas e gemas pelo painel. Falta decidir como as pessoas ganham e no que gastam.
+
 ### Visitas
 
 - O contador soma no máximo uma visita por pessoa por dia e ignora o próprio dono.
