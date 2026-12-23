@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { baixarDoDiscord, inspecionar, prepararImagem } from '../src/imagens/index.js';
-import { aplicarTema, avisoDeLeitura, lerCor, lerLinks, limparTexto, moverBloco, normalizar, perfilPadrao } from '../src/perfil.js';
+import { aplicarTema, avisoDeLeitura, lerLinks, limparTexto, moverBloco, normalizar, perfilPadrao } from '../src/perfil.js';
 import { ADESIVOS, FONTES, MOLDURAS, PADROES, POSICOES, TEMAS } from '../src/render/catalogo.js';
 import { desenharPerfil } from '../src/render/index.js';
 
-const vazio = { foto: null, fundo: null, avatar: null, top8: [], depoimento: null, clube: null, piclog: null, banner: null, conquistas: [], visitas: 0, contagem: { recados: 0, depoimentos: 0 } };
+const vazio = { foto: null, avatar: null, top8: [], depoimento: null, clube: null, piclog: null, banner: null, conquistas: [], visitas: 0, contagem: { recados: 0, depoimentos: 0 } };
 
 test('normalizar aceita lixo e devolve um perfil válido', () => {
   for (const lixo of [undefined, {}, { tema: '__proto__', cores: 'x', blocos: 'y', adesivos: [null, { id: 'constructor', pos: 'topo' }], caixa: { opacidade: NaN }, links: [null] }]) {
@@ -20,12 +20,18 @@ test('normalizar aceita lixo e devolve um perfil válido', () => {
 test('textos, cores e links', () => {
   assert.equal(limparTexto('a\u202eb\u0000c', 10), 'ab c');
   assert.equal([...limparTexto('🐧'.repeat(50), 32)].length, 32);
-  assert.equal(lerCor('F6C'), '#ff66cc');
-  assert.throws(() => lerCor('rosa'), /não é uma cor/);
   assert.deepEqual(lerLinks('Canal | https://youtube.com/@x\nhttps://example.com'), [
     { rotulo: 'Canal', url: 'https://youtube.com/@x' }, { rotulo: 'example.com', url: 'https://example.com/' }]);
   for (const ruim of ['x | http://a.com', 'x | javascript:alert(1)', 'x | https://discord.com@mal.com', 'x']) assert.throws(() => lerLinks(ruim), /https/);
   assert.throws(() => lerLinks('https://a.co\n'.repeat(4)), /no máximo 3/);
+});
+
+test('trocar de tema mantém os adesivos que a pessoa colou', () => {
+  const p = perfilPadrao('Ana');
+  assert.deepEqual(aplicarTema(p, 'terminal').adesivos, TEMAS.terminal.adesivos);
+  const meus = [{ id: 'gato', pos: 'meio' }];
+  assert.deepEqual(aplicarTema({ ...p, adesivos: meus }, 'terminal').adesivos, meus);
+  assert.deepEqual(aplicarTema({ ...p, adesivos: [] }, 'terminal').adesivos, []);
 });
 
 test('trocar de tema mantém textos, blocos e foto', () => {
@@ -46,7 +52,7 @@ test('os temas são legíveis e o editor avisa quando não é', () => {
   for (const tema of Object.keys(TEMAS)) assert.equal(avisoDeLeitura(normalizar(aplicarTema(perfilPadrao('A'), tema))), null, tema);
   const p = perfilPadrao('A');
   assert.match(avisoDeLeitura({ ...p, cores: { ...p.cores, texto: p.cores.caixa } }), /quase da cor/);
-  assert.match(avisoDeLeitura({ ...p, caixa: { ...p.caixa, opacidade: 0 }, fundo: { ...p.fundo, tipo: 'imagem' } }), /menos transparente/);
+  assert.match(avisoDeLeitura({ ...p, caixa: { ...p.caixa, opacidade: 0 }, fundo: { tipo: 'cor', cor: '#1c2733' } }), /menos transparente/);
 });
 
 test('desenha todas as opções, sempre dentro da altura máxima', async () => {
@@ -55,13 +61,17 @@ test('desenha todas as opções, sempre dentro da altura máxima', async () => {
   for (let n = 0; n < 20; n++) {
     const i = n % 10;
     const texto = (n) => ['Coração 🐧 ', 'W', 'a\n', '你好 '][i % 4].repeat(n).slice(0, n);
-    const perfil = normalizar({
-      ...perfilPadrao(texto(32)), fonteTitulo: fontes[i], fonteTexto: fontes[i], moldura: molduras[i % 8], fundo: { tipo: 'padrao', padrao: padroes[i % 6] },
-      sobre: texto(500), status: texto(80), humor: texto(80), ouvindo: texto(80), jogando: texto(80), links: [1, 2, 3].map(() => ({ rotulo: texto(30), url: 'https://a.co' })),
-      formato: n < 10 ? 'classico' : 'ficha', piclog: 'x', legenda: texto(80), caixa: { titulo: 'etiqueta', borda: 'sombra' }, adesivos: [{ id: adesivos[i], pos: posicoes[i % 9] }],
-      // O pior caso: quase tudo em uma coluna estreita só.
-      blocos: ['sobre', 'piclog', 'conquistas', 'top8', 'depoimento', 'clubes', 'jogando', 'links', 'ouvindo'].map((id) => ({ id, coluna: id === 'ouvindo' ? 2 : 1 })),
-    });
+    const perfil = {
+      ...normalizar({
+        ...perfilPadrao(texto(32)), sobre: texto(500), status: texto(80), humor: texto(80), ouvindo: texto(80), jogando: texto(80), piclog: 'x', legenda: texto(80),
+        links: [1, 2, 3].map(() => ({ rotulo: texto(30), url: 'https://a.co' })), adesivos: [{ id: adesivos[i], pos: posicoes[i % 9] }],
+        // O pior caso: quase tudo em uma coluna estreita só.
+        blocos: ['sobre', 'piclog', 'conquistas', 'top8', 'depoimento', 'clubes', 'jogando', 'links', 'ouvindo'].map((id) => ({ id, coluna: id === 'ouvindo' ? 2 : 1 })),
+      }),
+      // As peças entram direto no desenho: um tema novo pode usar qualquer uma.
+      fonteTitulo: fontes[i], fonteTexto: fontes[i], moldura: molduras[i % 8], formato: n < 10 ? 'classico' : 'ficha',
+      fundo: { tipo: 'padrao', padrao: padroes[i % 6], cor: '#dddddd', cor2: '#bbbbbb' }, caixa: { opacidade: 1, raio: 8, titulo: 'etiqueta', borda: 'sombra' },
+    };
     const png = await desenharPerfil({ ...vazio, perfil, visitas: 1234567, piclog: alta, banner: alta, conquistas: ['caranova', 'turma', 'colecionador', 'albumcheio'], clube: { nome: texto(32), foto: null }, top8: Array(8).fill({ nome: texto(32), avatar: null }), depoimento: { autor: texto(32), texto: texto(500) } });
     const img = await loadImage(png);
     assert.equal(img.width, 1000);
@@ -72,8 +82,7 @@ test('desenha todas as opções, sempre dentro da altura máxima', async () => {
 test('imagem quebrada não derruba o desenho', async () => {
   const lixo = Buffer.from('nada disso é imagem');
   const p = perfilPadrao('Ana');
-  p.fundo.tipo = 'imagem';
-  assert.ok((await desenharPerfil({ ...vazio, perfil: p, foto: lixo, fundo: lixo, avatar: lixo })).length > 1000);
+  assert.ok((await desenharPerfil({ ...vazio, perfil: p, foto: lixo, avatar: lixo })).length > 1000);
 });
 
 test('etiqueta reduz sem cortar e mantém a transparência', async () => {

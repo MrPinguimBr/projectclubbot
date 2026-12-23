@@ -82,15 +82,22 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 - Se o texto ficar ilegível sobre o fundo, o editor avisa e sugere aumentar a opacidade da caixa. Ele não impede a escolha.
 - Quem nunca editou recebe um perfil pronto com o tema padrão, a foto e o nome do Discord.
 
+### Tema fechado (pedido em 22/12/2026, vale no lugar da tabela acima)
+
+- O tema é um pacote só: fundo, cores, fontes, moldura, caixas e formato da página. A pessoa escolhe o tema inteiro e não troca as peças.
+- Continua sendo da pessoa: foto, banner, textos, Piclog, ordem e visibilidade dos blocos, e adesivos.
+- Trocar de tema mantém os adesivos que a pessoa colou.
+- Peças soltas salvas por versões anteriores são ignoradas.
+
 ### Piclog e formatos (pedido em 22/12/2026)
 
 - **Piclog:** uma imagem com legenda de até 80 caracteres, mostrada inteira em um bloco do perfil. Segue as mesmas regras das outras imagens enviadas. Uma nova substitui a anterior.
-- **Formatos de página:** Clássico (cabeçalho e até duas colunas) e Ficha (três colunas: foto e contadores, dados em tabela, amigos). Qualquer tema funciona nos dois.
+- **Formatos de página:** Clássico (cabeçalho e até duas colunas) e Ficha (três colunas: foto e contadores, dados em tabela, amigos). O formato faz parte do tema.
 - O tema Rede 2005 lembra as redes sociais dos anos 2000 com desenho próprio, sem nome, logotipo nem telas de redes reais.
 
 ### Editor
 
-`/editar` abre um painel que só o dono vê, com a prévia e um menu: **Tema, Fundo, Cores, Caixas, Fontes, Foto, Piclog, Textos, Blocos, Adesivos**.
+`/editar` abre um painel que só o dono vê, com a prévia e um menu: **Tema, Foto, Banner, Piclog, Textos, Blocos, Adesivos**.
 
 - Cada mudança atualiza a prévia como rascunho.
 - O perfil público só muda em **Salvar**. **Descartar** volta ao que estava.

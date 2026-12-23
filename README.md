@@ -1,6 +1,6 @@
 # Project Club Bot
 
-Bot de Discord com perfis personalizados no estilo das redes sociais antigas: fundo, cores, fontes, molduras, adesivos, banner, Piclog, recados, depoimentos, amigos, clubes, conquistas e álbum de figurinhas.
+Bot de Discord com perfis personalizados no estilo das redes sociais antigas: temas prontos, adesivos, banner, Piclog, recados, depoimentos, amigos, clubes, conquistas e álbum de figurinhas.
 
 ![Os seis temas prontos](docs/imagens/temas.jpg)
 
@@ -82,7 +82,7 @@ npm run previa    # desenha os temas na pasta previas/
 | Pasta | O que tem |
 |---|---|
 | `src/servicos` | Regras do bot, sem nada do Discord |
-| `src/render` | Desenho do perfil; `catalogo.js` tem temas, fontes e adesivos |
+| `src/render` | Desenho do perfil; `catalogo.js` tem os temas e as peças para criar outros |
 | `src/discord` | Comandos, telas e cliques |
 | `src/imagens` | Confere e regrava as imagens enviadas |
 | `src/banco` | Tabelas, migrações e backup |

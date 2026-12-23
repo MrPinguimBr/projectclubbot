@@ -83,24 +83,18 @@ test('ver perfil conta a visita, e Mais muda para o dono', async (t) => {
 test('todas as abas e formulários do editor abrem', async (t) => {
   const { agir } = await palco(t);
   assert.match(ultimo(await agir(ANA, { comando: 'editar' })).content, /seu perfil agora/);
-  for (const aba of ['tema', 'fundo', 'cores', 'caixas', 'fontes', 'foto', 'banner', 'piclog', 'textos', 'blocos', 'adesivos']) assert.equal(ultimo(await agir(ANA, { id: 'ed:aba', valores: [aba] })).tipo, 'edit', aba);
-  for (const f of ['frases', 'sobre', 'cores', 'corfundo', 'fundo', 'foto', 'banner', 'piclog']) assert.equal(ultimo(await agir(ANA, { id: `ed:form:${f}` })).tipo, 'form', f);
+  for (const aba of ['tema', 'foto', 'banner', 'piclog', 'textos', 'blocos', 'adesivos']) assert.equal(ultimo(await agir(ANA, { id: 'ed:aba', valores: [aba] })).tipo, 'edit', aba);
+  for (const f of ['frases', 'sobre', 'foto', 'banner', 'piclog']) assert.equal(ultimo(await agir(ANA, { id: `ed:form:${f}` })).tipo, 'form', f);
 });
 
 test('cada controle do editor muda o rascunho certo', async (t) => {
   const { agir, s } = await palco(t);
   const casos = [
-    [{ id: 'ed:tema', valores: ['zine'] }, (p) => p.tema, 'zine'], [{ id: 'ed:banner:nenhum' }, (p) => p.banner.tipo, 'nenhum'], [{ id: 'ed:formato', valores: ['ficha'] }, (p) => p.formato, 'ficha'], [{ id: 'ed:fundo', valores: ['p-listras'] }, (p) => p.fundo.padrao, 'listras'],
-    [{ id: 'ed:fundo', valores: ['cor'] }, (p) => p.fundo.tipo, 'cor'], [{ id: 'ed:paleta', valores: ['uva'] }, (p) => p.cores.caixa, '#2a1546'],
-    [{ id: 'ed:opacidade', valores: ['0.6'] }, (p) => p.caixa.opacidade, 0.6], [{ id: 'ed:borda', valores: ['dupla-14'] }, (p) => `${p.caixa.borda}${p.caixa.raio}`, 'dupla14'],
-    [{ id: 'ed:titulo', valores: ['barra'] }, (p) => p.caixa.titulo, 'barra'], [{ id: 'ed:fontetitulo', valores: ['arcade'] }, (p) => p.fonteTitulo, 'arcade'],
-    [{ id: 'ed:fontetexto', valores: ['lora'] }, (p) => p.fonteTexto, 'lora'], [{ id: 'ed:moldura', valores: ['selo'] }, (p) => p.moldura, 'selo'],
+    [{ id: 'ed:tema', valores: ['zine'] }, (p) => p.tema, 'zine'], [{ id: 'ed:banner:nenhum' }, (p) => p.banner.tipo, 'nenhum'],
     [{ id: 'ed:mostrar:links' }, (p) => p.blocos.find((b) => b.id === 'links').visivel, false], [{ id: 'ed:coluna:sobre' }, (p) => p.blocos.find((b) => b.id === 'sobre').coluna, 2],
     [{ id: 'ed:mover:jogando:-1' }, (p) => p.blocos.findIndex((b) => b.id === 'jogando') < p.blocos.findIndex((b) => b.id === 'ouvindo'), true],
     [{ id: 'ed:adesivo:meio', valores: ['cd'] }, (p) => p.adesivos.find((a) => a.pos === 'meio')?.id, 'cd'], [{ id: 'ed:adesivo:meio', valores: ['nenhum'] }, (p) => p.adesivos.some((a) => a.pos === 'meio'), false],
     [{ id: 'ed:salvarfrases', campos: { nome: 'Nova', humor: 'ok' } }, (p) => p.nome + p.humor, 'Novaok'], [{ id: 'ed:salvarsobre', campos: { sobre: 'a\nb', links: 'X | https://a.co' } }, (p) => p.sobre + p.links[0].rotulo, 'a\nbX'],
-    [{ id: 'ed:salvarcores', campos: { texto: '#111', titulo: '#222222', caixa: 'fff', borda: '#000', destaque: '#f00' } }, (p) => p.cores.caixa, '#ffffff'],
-    [{ id: 'ed:salvarcorfundo', campos: { cor: '#123456', cor2: '#654321' } }, (p) => p.fundo.cor, '#123456'],
   ];
   for (const [acao, ler, esperado] of casos) {
     const r = ultimo(await agir(ANA, acao));
@@ -113,9 +107,9 @@ test('cada controle do editor muda o rascunho certo', async (t) => {
 
 test('erro no formulário avisa sem estragar o rascunho', async (t) => {
   const { agir, s } = await palco(t);
-  const r = await agir(ANA, { id: 'ed:salvarcores', campos: { texto: 'azul' } });
+  const r = await agir(ANA, { id: 'ed:salvarsobre', campos: { sobre: 'x', links: 'sem endereço' } });
   assert.deepEqual([r.length, r[0].tipo], [1, 'extra']);
-  assert.match(r[0].content, /não é uma cor/);
+  assert.match(r[0].content, /https/);
   assert.equal((await s.rascunho(ANA)).mudou, false);
 });
 
@@ -294,4 +288,17 @@ test('álbum: abre pacote, mostra o dos outros e libera o adesivo', async (t) =>
   assert.equal(ultimo(await agir(BIA, { id: `alb:ver:${ANA}:constructor` })).tipo, 'extra');
   await bd.q("insert into figurinhas select $1, x, 9, now() from unnest($2::text[]) x on conflict (membro, id) do update set quantidade = 9", [ANA, Object.keys(FIGURINHAS)]);
   assert.equal(ultimo(await agir(ANA, { id: 'ed:aba', valores: ['adesivos'] })).components[3].components[0].options.length, 22, 'cabe no limite do Discord com o álbum cheio');
+});
+
+test('peças do tema não mudam sozinhas, nem por botões de telas antigas', async (t) => {
+  const { agir, s, bd } = await palco(t);
+  for (const acao of [{ id: 'ed:fundo', valores: ['cor'] }, { id: 'ed:moldura', valores: ['selo'] }, { id: 'ed:fontetitulo', valores: ['arcade'] }, { id: 'ed:form:cores' }, { id: 'ed:aba', valores: ['fontes'] }, { id: 'ed:salvarcores', campos: { texto: '#fff' } }]) {
+    assert.match((await agir(ANA, acao))[0].content, /versão antiga|saiu do editor/, acao.id);
+  }
+  await agir(ANA, { id: 'ed:tema', valores: ['zine'] });
+  await agir(ANA, { id: 'ed:salvar' });
+  // Perfil personalizado antes desta versão, com peças soltas guardadas no banco.
+  await bd.q(`update perfis set publicado = publicado || '{"moldura":"selo","fonteTexto":"arcade","formato":"ficha","fundo":{"tipo":"cor","cor":"#000000"}}'::jsonb`);
+  const p = await s.perfil(ANA);
+  assert.deepEqual([p.tema, p.moldura, p.fonteTexto, p.formato, p.fundo.padrao], ['zine', 'fita', 'maquina', 'classico', 'xadrez']);
 });

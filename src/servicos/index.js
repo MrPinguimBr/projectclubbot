@@ -127,7 +127,7 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
         [id, JSON.stringify(p), JSON.stringify(perfilPadrao((await linhaPerfil(q, id)).nome_discord))],
       );
       if (!feito.length) throw new ErroUsuario('Não há mudanças para salvar.');
-      const usadas = [p.foto, p.piclog, p.banner.imagem, p.fundo.tipo === 'imagem' ? p.fundo.imagem : null].filter(Boolean);
+      const usadas = [p.foto, p.piclog, p.banner.imagem].filter(Boolean);
       return q('update imagens set avisada = true where dono = $1 and id = any($2::text[]) and not avisada returning id, status, dados', [id, usadas]);
     });
   }
@@ -197,7 +197,6 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
       perfil: p,
       avatarUrl: m.avatar_url,
       foto: await lerImagem(id, p.foto, { comPendentes: editando }),
-      fundo: p.fundo.tipo === 'imagem' ? await lerImagem(id, p.fundo.imagem, { comPendentes: editando }) : null,
       bannerUrl: p.banner.tipo === 'discord' ? m.banner_url : null,
       banner: await lerImagem(id, p.banner.imagem, { comPendentes: editando }),
       conquistas: (await colecao.listarConquistas(id)).destaques,

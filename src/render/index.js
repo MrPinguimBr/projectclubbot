@@ -24,13 +24,13 @@ const abrir = async (bytes) => {
 
 /**
  * Desenha um perfil e devolve um PNG.
- * dados: { perfil, foto, fundo, avatar: Buffer|null, top8: [{ nome, avatar }], depoimento, clube: { nome, foto, etiqueta }|null, piclog: Buffer|null, banner: Buffer|null, conquistas: [id], visitas, contagem: { recados, depoimentos } }
+ * dados: { perfil, foto, avatar: Buffer|null, top8: [{ nome, avatar }], depoimento, clube: { nome, foto, etiqueta }|null, piclog: Buffer|null, banner: Buffer|null, conquistas: [id], visitas, contagem: { recados, depoimentos } }
  */
 export async function desenharPerfil(dados) {
   carregarFontes();
   const p = dados.perfil;
-  const [foto, fundo, ...amigos] = await Promise.all([
-    abrir(dados.foto ?? dados.avatar), abrir(dados.fundo), ...dados.top8.map((a) => abrir(a.avatar)),
+  const [foto, ...amigos] = await Promise.all([
+    abrir(dados.foto ?? dados.avatar), ...dados.top8.map((a) => abrir(a.avatar)),
   ]);
   const emblema = await abrir(dados.clube?.foto);
   const etiqueta = await abrir(dados.clube?.etiqueta);
@@ -50,7 +50,7 @@ export async function desenharPerfil(dados) {
   const A = Math.min(ALTURA_MAX, plano.altura) + desce;
   const tela = createCanvas(L, A);
   const c = tela.getContext('2d');
-  desenharFundo(c, L, A, p.fundo, fundo);
+  desenharFundo(c, L, A, p.fundo);
   if (banner) desenharBanner(c, banner, desce + (ehFicha ? 76 : 100), p);
   c.save();
   c.translate(0, desce);

@@ -115,12 +115,12 @@ function desenharFigurinha(c, id, x, y, w, h, n, p, { nova = false } = {}) {
   c.restore();
 }
 
-/** Página com o fundo e a caixa do perfil da pessoa. */
-function pagina(p, fundo, w, h, titulo, direita) {
+/** Página com o tema da pessoa. */
+function pagina(p, w, h, titulo, direita) {
   carregarFontes();
   const tela = createCanvas(w, h);
   const c = tela.getContext('2d');
-  desenharFundo(c, w, h, p.fundo, fundo);
+  desenharFundo(c, w, h, p.fundo);
   desenharCaixa(c, 28, 28, w - 56, h - 56, { ...p, caixa: { ...p.caixa, opacidade: Math.max(0.9, p.caixa.opacidade) } });
   c.textBaseline = 'middle';
   c.textAlign = 'right';
@@ -138,24 +138,24 @@ function pagina(p, fundo, w, h, titulo, direita) {
 }
 
 /** quantidades: { idDaFigurinha: quantas } */
-export function desenharAlbum({ perfil: p, fundo = null, serie, quantidades }) {
+export function desenharAlbum({ perfil: p, serie, quantidades }) {
   const { nome, itens } = SERIES[serie];
   const tem = itens.filter((i) => quantidades[i.id]).length;
-  const { tela, c } = pagina(p, fundo, 1000, 660, nome, `${tem} de ${itens.length}`);
+  const { tela, c } = pagina(p, 1000, 660, nome, `${tem} de ${itens.length}`);
   itens.forEach((i, k) => desenharFigurinha(c, i.id, 62 + (k % 4) * 224, 132 + Math.floor(k / 4) * 242, 204, 222, quantidades[i.id] ?? 0, p));
   return tela.encode('png');
 }
 
-export function desenharPacote({ perfil: p, fundo = null, figurinhas }) {
-  const { tela, c } = pagina(p, fundo, 1000, 470, 'Pacote aberto', `${figurinhas.length} figurinhas`);
+export function desenharPacote({ perfil: p, figurinhas }) {
+  const { tela, c } = pagina(p, 1000, 470, 'Pacote aberto', `${figurinhas.length} figurinhas`);
   figurinhas.forEach((f, k) => desenharFigurinha(c, f.id, 108 + k * 272, 142, 240, 270, 1, p, { nova: f.nova }));
   return tela.encode('png');
 }
 
-export function desenharConquistas({ perfil: p, fundo = null, ganhas }) {
+export function desenharConquistas({ perfil: p, ganhas }) {
   const ids = Object.keys(CONQUISTAS);
   const linhas = Math.ceil(ids.length / 4);
-  const { tela, c } = pagina(p, fundo, 1000, 152 + linhas * 196, 'Conquistas', `${ganhas.length} de ${ids.length}`);
+  const { tela, c } = pagina(p, 1000, 152 + linhas * 196, 'Conquistas', `${ganhas.length} de ${ids.length}`);
   ids.forEach((id, k) => {
     const x = 170 + (k % 4) * 220;
     const y = 192 + Math.floor(k / 4) * 196;

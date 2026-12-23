@@ -1,8 +1,8 @@
 import { AttachmentBuilder, MessageFlags, PermissionFlagsBits } from 'discord.js';
 import { ErroUsuario } from '../erros.js';
 import { MAX_BYTES, baixarDoDiscord, prepararImagem } from '../imagens/index.js';
-import { aplicarTema, lerCor, lerLinks, moverBloco } from '../perfil.js';
-import { ADESIVOS, FIGURINHAS, PADROES, PALETAS, SERIES } from '../render/catalogo.js';
+import { aplicarTema, lerLinks, moverBloco } from '../perfil.js';
+import { ADESIVOS, FIGURINHAS, SERIES } from '../render/catalogo.js';
 import * as t from './telas.js';
 
 const SO_EU = MessageFlags.Ephemeral;
@@ -166,18 +166,13 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
 
   const ed = {
     abrir: async (i) => { await preparar(i); await s.exigirAtivo(eu(i)); await atualizarBanner(i, eu(i)); await editor(i); },
-    aba: async (i) => { await i.deferUpdate(); await editor(i, { aba: i.values[0] }); },
-    form: async (i, qual) => i.showModal(t.FORMS_EDITOR[qual]((await s.rascunho(eu(i))).perfil)),
+    aba: async (i) => { await i.deferUpdate(); if (!Object.hasOwn(t.ABAS, i.values[0])) throw new ErroUsuario('Essa opção saiu do editor. Abra /editar de novo.');
+      await editor(i, { aba: i.values[0] }); },
+    form: async (i, qual) => {
+      if (!Object.hasOwn(t.FORMS_EDITOR, qual)) throw new ErroUsuario('Essa opção saiu do editor. Abra /editar de novo.');
+      await i.showModal(t.FORMS_EDITOR[qual]((await s.rascunho(eu(i))).perfil));
+    },
     tema: mudar('tema', (p, v) => aplicarTema(p, v)),
-    formato: mudar('tema', (p, v) => ({ ...p, formato: v })),
-    fundo: mudar('fundo', (p, v) => ({ ...p, fundo: v.startsWith('p-') && Object.hasOwn(PADROES, v.slice(2)) ? { ...p.fundo, tipo: 'padrao', padrao: v.slice(2) } : { ...p.fundo, tipo: v } })),
-    paleta: mudar('cores', (p, v) => ({ ...p, cores: PALETAS[v].cores })),
-    opacidade: mudar('caixas', (p, v) => ({ ...p, caixa: { ...p.caixa, opacidade: Number(v) } })),
-    borda: mudar('caixas', (p, v) => { const [borda, raio] = v.split('-'); return { ...p, caixa: { ...p.caixa, borda, raio: Number(raio) } }; }),
-    titulo: mudar('caixas', (p, v) => ({ ...p, caixa: { ...p.caixa, titulo: v } })),
-    fontetitulo: mudar('fontes', (p, v) => ({ ...p, fonteTitulo: v })),
-    fontetexto: mudar('fontes', (p, v) => ({ ...p, fonteTexto: v })),
-    moldura: mudar('foto', (p, v) => ({ ...p, moldura: v })),
     banner: mudar('banner', (p, _v, _x, tipo) => ({ ...p, banner: { tipo } })),
     enviarbanner: (i) => receberImagem(i, 'banner', (p, id) => ({ ...p, banner: { tipo: 'imagem', imagem: id } })),
     fotodiscord: mudar('foto', (p) => ({ ...p, foto: null })),
@@ -200,8 +195,6 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
     },
     salvarfrases: mudarForm('textos', (p, i) => ({ ...p, ...Object.fromEntries(['nome', 'status', 'humor', 'ouvindo', 'jogando'].map((k) => [k, texto(i, k)])) })),
     salvarsobre: mudarForm('textos', (p, i) => ({ ...p, sobre: texto(i, 'sobre'), links: lerLinks(texto(i, 'links')) })),
-    salvarcores: mudarForm('cores', (p, i) => ({ ...p, cores: Object.fromEntries(Object.keys(p.cores).map((k) => [k, lerCor(texto(i, k))])) })),
-    salvarcorfundo: mudarForm('fundo', (p, i) => ({ ...p, fundo: { ...p.fundo, tipo: p.fundo.tipo === 'imagem' ? 'degrade' : p.fundo.tipo, cor: lerCor(texto(i, 'cor')), cor2: lerCor(texto(i, 'cor2')) } })),
     enviarfoto: (i) => receberImagem(i, 'foto', (p, id) => ({ ...p, foto: id })),
     async enviarpiclog(i) {
       await i.deferUpdate();
@@ -216,7 +209,6 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, buscar = fetc
       await editor(i, { aba: 'piclog' });
     },
     tirarpiclog: mudar('piclog', (p) => ({ ...p, piclog: null, legenda: '' })),
-    enviarfundo: (i) => receberImagem(i, 'fundo', (p, id) => ({ ...p, fundo: { ...p.fundo, tipo: 'imagem', imagem: id } })),
     async salvar(i) {
       await i.deferUpdate();
       const novas = await s.publicar(eu(i));

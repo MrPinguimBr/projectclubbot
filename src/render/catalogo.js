@@ -1,4 +1,5 @@
-// Tudo o que uma pessoa pode escolher. O editor e o desenho leem daqui.
+// Peças e temas do perfil, figurinhas e conquistas.
+// Fontes, padrões, molduras, bordas e títulos são peças para montar temas; só os temas aparecem no editor.
 
 export const FONTES = {
   inter: { nome: 'Limpa', pacote: 'inter', peso: 700, escala: 0.94 },
@@ -87,9 +88,11 @@ export const BLOCOS = {
   depoimento: 'Depoimento', clubes: 'Clube', links: 'Links',
 };
 
-export const FORMATOS = { classico: 'Clássico', ficha: 'Ficha' };
-
-/** Só aparência: trocar de tema nunca mexe nos textos, nos blocos nem na foto enviada. */
+/**
+ * Cada tema é um pacote fechado: quem usa escolhe o tema inteiro, nunca uma peça.
+ * formato: 'classico' (padrão) ou 'ficha' (três colunas).
+ * Trocar de tema não mexe nos textos, nos blocos nem nas imagens da pessoa.
+ */
 export const TEMAS = {
   janela: {
     nome: 'Janela 2002',
@@ -148,13 +151,4 @@ export const TEMAS = {
     fonteTitulo: 'inter', fonteTexto: 'inter', moldura: 'simples',
     adesivos: [{ id: 'flor', pos: 'topo-dir' }],
   },
-};
-
-export const PALETAS = {
-  oceano: { nome: 'Oceano', cores: { texto: '#12303f', titulo: '#075a77', caixa: '#effafc', borda: '#69b7c9', destaque: '#0b7a94' } },
-  uva: { nome: 'Uva', cores: { texto: '#f3eaff', titulo: '#d6b3ff', caixa: '#2a1546', borda: '#8a5cc7', destaque: '#a45cff' } },
-  tangerina: { nome: 'Tangerina', cores: { texto: '#40210c', titulo: '#b13f00', caixa: '#fff4e6', borda: '#ef9a4d', destaque: '#d95a00' } },
-  musgo: { nome: 'Musgo', cores: { texto: '#e7f0d8', titulo: '#c3dc8a', caixa: '#1f2b18', borda: '#66804a', destaque: '#8fb04c' } },
-  chiclete: { nome: 'Chiclete', cores: { texto: '#4a1238', titulo: '#c0127c', caixa: '#fff0f8', borda: '#f08cc6', destaque: '#d81b8c' } },
-  carvao: { nome: 'Carvão', cores: { texto: '#f2f2f2', titulo: '#ffffff', caixa: '#1b1b1d', borda: '#5b5b60', destaque: '#e0453a' } },
 };

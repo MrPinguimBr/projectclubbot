@@ -5,12 +5,7 @@ import { fonte } from './fontes.js';
 
 
 // ---------- fundo ----------
-export function desenharFundo(c, L, A, fundo, imagem) {
-  if (fundo.tipo === 'imagem' && imagem) {
-    const e = Math.max(L / imagem.width, A / imagem.height);
-    c.drawImage(imagem, (L - imagem.width * e) / 2, (A - imagem.height * e) / 2, imagem.width * e, imagem.height * e);
-    return;
-  }
+export function desenharFundo(c, L, A, fundo) {
   c.fillStyle = fundo.cor;
   if (fundo.tipo === 'degrade') {
     const g = c.createLinearGradient(0, 0, 0, A);

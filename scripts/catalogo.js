@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { COMANDOS } from '../src/discord/comandos.js';
 import { LIMITES, aplicarTema, normalizar, perfilPadrao } from '../src/perfil.js';
-import { ADESIVOS, BLOCOS, BORDAS, CONQUISTAS, FIGURINHAS, FONTES, MAX_ADESIVOS, MOLDURAS, PADROES, PALETAS, POSICOES, RARIDADES, SERIES, TEMAS, TITULOS } from '../src/render/catalogo.js';
+import { ADESIVOS, BLOCOS, BORDAS, CONQUISTAS, FIGURINHAS, FONTES, MAX_ADESIVOS, MOLDURAS, PADROES, POSICOES, RARIDADES, SERIES, TEMAS, TITULOS } from '../src/render/catalogo.js';
 import { desenharMedalha } from '../src/render/colecao.js';
 import { desenharAdesivo, desenharCaixa, desenharFoto, desenharFundo, desenharTitulo } from '../src/render/enfeites.js';
 import { carregarFontes, fonte } from '../src/render/fontes.js';
@@ -57,7 +57,7 @@ const chao = (x, w, h, cor = '#cfe9e6') => { x.fillStyle = cor; x.fillRect(0, 0,
 for (const id of Object.keys(TEMAS)) {
   const png = await desenharPerfil({
     perfil: normalizar(aplicarTema({ ...base, status: 'online até o modem cair', humor: 'nostálgico 📼', sobre: 'Coleciono consoles esquecidos e aceito indicação de banda que ninguém conhece.', ouvindo: 'uma demo gravada em garagem', jogando: 'um RPG de 1998', piclog: 'exemplo', legenda: 'fim de tarde na serra' }, id)),
-    foto: null, fundo: null, avatar: null, visitas: 128, top8: ['Bia', 'Caio', 'Duda', 'Enzo', 'Fê', 'Gui', 'Hel', 'Ivo'].map((nome) => ({ nome, avatar: null })),
+    foto: null, avatar: null, visitas: 128, top8: ['Bia', 'Caio', 'Duda', 'Enzo', 'Fê', 'Gui', 'Hel', 'Ivo'].map((nome) => ({ nome, avatar: null })),
     banner, conquistas: ['caranova', 'turma', 'bemfalado', 'albumcheio'], piclog, contagem: { recados: 42, depoimentos: 7 }, clube: { nome: 'Clube do Vinil', foto: null, etiqueta },
     depoimento: { autor: 'Duda', texto: 'Gente boa demais.' },
   });
@@ -102,7 +102,7 @@ for (const id of Object.keys(CONQUISTAS)) await peca(`conquista-${id}`, 150, 150
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const DETALHE = {
   perfil: 'Sem escolher ninguém, mostra o seu. Conta uma visita por pessoa por dia.',
-  editar: 'Só você vê o editor. Tem abas para tema, fundo, cores, caixas, fontes, foto, banner, Piclog, textos, blocos e adesivos. Nada é publicado antes de Salvar, e dá para voltar à versão anterior.',
+  editar: 'Só você vê o editor. Tem abas para tema, foto, banner, Piclog, textos, blocos e adesivos. Nada é publicado antes de Salvar, e dá para voltar à versão anterior.',
   recado: `Até ${LIMITES.recado} caracteres, público. Um por minuto no mesmo perfil e 5 a cada 10 minutos.`,
   depoimento: `Até ${LIMITES.depoimento} caracteres. Só aparece se a pessoa aceitar.`,
   amigos: 'Escolha até 8 pessoas e suba cada uma de posição.',
@@ -146,15 +146,15 @@ const LIM = [
 ];
 const IDEIAS = [
   ['Clubes criados pelos membros', 'Hoje só o dono do servidor cria.'], ['Cutucadas', 'Um oi rápido no perfil de alguém.'], ['Sorte do dia', 'Uma frase nova por dia.'],
-  ['Enquetes e quizzes', 'Criados pelos próprios membros.'], ['Desafio semanal', 'Uma atividade para o servidor inteiro.'], ['Troca de figurinhas', 'Entre duas pessoas, com as duas confirmando.'], ['Moedas', 'Ganhas ao participar, para desbloquear molduras e temas.'],
+  ['Enquetes e quizzes', 'Criados pelos próprios membros.'], ['Desafio semanal', 'Uma atividade para o servidor inteiro.'], ['Troca de figurinhas', 'Entre duas pessoas, com as duas confirmando.'], ['Moedas', 'Ganhas ao participar, para desbloquear temas.'],
 ];
 const hoje = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
-const cosmeticos = [TEMAS, PALETAS, FONTES, MOLDURAS, ADESIVOS, PADROES, BORDAS, TITULOS].reduce((n, o) => n + conta(o), 0);
+const cosmeticos = [TEMAS, ADESIVOS].reduce((n, o) => n + conta(o), 0);
 
 writeFileSync(`${pasta}/index.html`, `<!DOCTYPE html>
 <html lang=pt-BR><head><meta charset=utf-8><meta name=viewport content="width=device-width">
 <title>Catálogo do Robbie</title>
-<meta name="claude:search" content="Catálogo do Robbie, um bot de Discord com perfis no estilo das redes sociais antigas. Lista comandos, botões e limites e mostra desenhados os temas, paletas, fontes, molduras, adesivos, fundos, caixas, figurinhas do álbum e conquistas. Tem busca por nome. Visual azul-petróleo, amarelo e rosa. Também chamado de lista de comandos ou wiki do bot.">
+<meta name="claude:search" content="Catálogo do Robbie, um bot de Discord com perfis no estilo das redes sociais antigas. Lista comandos, botões e limites e mostra desenhados os temas, os adesivos, as figurinhas do álbum, as conquistas e as peças usadas para montar temas. Tem busca por nome. Visual azul-petróleo, amarelo e rosa. Também chamado de lista de comandos ou wiki do bot.">
 <link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#071f21);--ink:light-dark(#0c2b2e,#e4f6f4);--sub:light-dark(#3d5f62,#a5c9c7);--sol:light-dark(#ffd23f,#ffd23f);--rosa:light-dark(#c01f64,#ff86b7);--fio:light-dark(#bcd9d7,#1f4a4d)}
@@ -174,7 +174,7 @@ h1{font-size:clamp(40px,6vw,52px)}header p{margin-top:12px;max-width:36ch}
 .pilha img:nth-child(1){left:0;top:16%;transform:rotate(-6deg)}.pilha img:nth-child(2){right:0;top:12%;transform:rotate(6deg)}.pilha img:nth-child(3){left:27%;top:6%}
 @media(max-width:600px){header{height:auto;grid-template-columns:minmax(0,1fr);padding-top:28px;gap:0}.pilha{height:260px;margin-top:20px}}
 </style>
-<header><div><h1>Tudo o que o Robbie faz</h1><p>${comandos.length} comandos e ${cosmeticos} cosméticos para deixar cada perfil com a cara do dono, mais ${conta(FIGURINHAS)} figurinhas e ${conta(CONQUISTAS)} conquistas para colecionar.</p><p>Atualizado em ${hoje}.</p></div>
+<header><div><h1>Tudo o que o Robbie faz</h1><p>${comandos.length} comandos, ${conta(TEMAS)} temas e ${conta(ADESIVOS)} adesivos para o perfil, mais ${conta(FIGURINHAS)} figurinhas e ${conta(CONQUISTAS)} conquistas para colecionar.</p><p>Atualizado em ${hoje}.</p></div>
 <div class=pilha>${['terminal', 'diario', 'zine'].map((t) => `<img src="img/tema-${t}.webp" alt="Perfil no tema ${esc(TEMAS[t].nome)}">`).join('')}</div></header>
 <style>
 nav{background:var(--sol);color:#0c2b2e;position:sticky;top:0;z-index:2;display:flex;gap:16px;align-items:center;padding-block:8px}
@@ -182,7 +182,7 @@ nav div{display:flex;gap:4px;overflow-x:auto;flex:1}nav a{color:inherit;font-wei
 #busca{flex:0 1 220px;font:inherit;height:44px;padding:0 12px;border:2px solid #0c2b2e;background:#fff;color:#0c2b2e;border-radius:0}#busca::placeholder{color:#4a6264}
 @media(max-width:600px){nav{flex-wrap:wrap;gap:4px}nav div{flex-basis:100%}#busca{flex:1 1 100%}}
 </style>
-<nav><div>${[['comandos', 'Comandos'], ['temas', 'Temas'], ['cores', 'Cores'], ['fontes', 'Fontes'], ['molduras', 'Molduras'], ['adesivos', 'Adesivos'], ['figurinhas', 'Figurinhas'], ['conquistas', 'Conquistas'], ['fundos', 'Fundos'], ['caixas', 'Caixas'], ['limites', 'Limites'], ['proximos', 'Próximos']].map(([i, n]) => `<a href="#${i}">${n}</a>`).join('')}</div><input id=busca type=search placeholder="Buscar" aria-label="Buscar comando ou cosmético"></nav>
+<nav><div>${[['comandos', 'Comandos'], ['temas', 'Temas'], ['adesivos', 'Adesivos'], ['figurinhas', 'Figurinhas'], ['conquistas', 'Conquistas'], ['pecas', 'Peças'], ['limites', 'Limites'], ['proximos', 'Próximos']].map(([i, n]) => `<a href="#${i}">${n}</a>`).join('')}</div><input id=busca type=search placeholder="Buscar" aria-label="Buscar comando ou cosmético"></nav>
 <style>
 main{padding-block:8px 40px}section{padding-block:36px 12px}.nota{color:var(--sub);margin:6px 0 0;max-width:68ch}h2+ul,.nota+ul,.nota+dl,h2+dl{margin-top:20px}
 .lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));column-gap:40px}.lista li{padding:14px 0;border-top:2px solid var(--fio)}
@@ -198,15 +198,11 @@ footer{background:#0c6468;color:#fff;padding-block:24px}
 <main>
 <p id=nada hidden>Nada com esse nome. Tente outra palavra.</p>
 ${secao('comandos', 'Comandos', 'Digite no servidor. O que aparece em rosa é o que o comando pede.', `<ul class=lista>${comandos.filter((c) => !c.staff).map(linhaComando).join('')}</ul><h3 class=sub>Só para a staff</h3><ul class=lista>${comandos.filter((c) => c.staff).map(linhaComando).join('')}</ul><h3 class=sub>Botões</h3><ul class=lista>${BOTOES.map(([a, b]) => `<li class=item data-b="botao ${esc(a + b)}"><h3>${a}</h3><p>${b}</p></li>`).join('')}</ul>`)}
-${secao('temas', 'Temas', 'Um ponto de partida: trocar de tema muda só a aparência, nunca os textos nem as fotos. O tema <code>rede2005</code> usa o formato Ficha, em três colunas; os outros usam o Clássico. Dá para combinar qualquer tema com qualquer formato. As pessoas das imagens são exemplos.', galeria('tema', TEMAS, 'temas'))}
-${secao('cores', 'Paletas de cores', 'Também dá para escolher cada cor por código, como #ff66cc.', `<ul class=grade>${Object.entries(PALETAS).map(([id, p]) => `<li class=item data-b="paleta cores ${esc(p.nome)}"><div class=faixa>${Object.values(p.cores).map((c) => `<span style="background:${c}"></span>`).join('')}</div><b>${p.nome}</b><code>${id}</code></li>`).join('')}</ul>`)}
-${secao('fontes', 'Fontes', 'Uma para os títulos e outra para os textos.', galeria('fonte', FONTES))}
-${secao('molduras', 'Molduras da foto', '', galeria('moldura', MOLDURAS, 'mini'))}
+${secao('temas', 'Temas', 'Cada tema é um pacote fechado: fundo, cores, fontes, moldura e caixas vêm juntos, e só dá para trocar o tema inteiro. Os textos, as fotos e os adesivos da pessoa continuam. As pessoas das imagens são exemplos.', galeria('tema', TEMAS, 'temas'))}
 ${secao('adesivos', 'Adesivos', `Até ${MAX_ADESIVOS} por perfil, um em cada posição: ${Object.values(POSICOES).map((p) => p.toLowerCase()).join('; ')}.`, galeria('adesivo', ADESIVOS, 'mini'))}
 ${secao('figurinhas', 'Álbum de figurinhas', `As raras têm borda holográfica e as lendárias são inteiras em foil. Chance de cada figurinha do pacote: ${Object.values(RARIDADES).map((r) => `${r.nome.toLowerCase()} ${r.peso}%`).join(', ')}. As que a pessoa tem também servem de adesivo no perfil.`, Object.values(SERIES).map((s) => `<h3 class=sub>${esc(s.nome)}</h3><ul class="grade mini">${s.itens.map((i) => `<li class=item data-b="figurinha ${esc(`${i.nome} ${i.id} ${RARIDADES[i.raridade].nome} ${s.nome}`)}"><img src="img/figurinha-${i.id}.webp" alt="${esc(i.nome)}" loading=lazy><b>${esc(i.nome)}</b><span>${RARIDADES[i.raridade].nome}</span><code>${i.id}</code></li>`).join('')}</ul>`).join(''))}
 ${secao('conquistas', 'Conquistas', 'Cada uma dá um pacote de figurinhas, uma vez só, e nunca é perdida.', `<ul class="grade mini">${Object.entries(CONQUISTAS).map(([id, q]) => `<li class=item data-b="conquista ${esc(`${q.nome} ${id} ${q.como} ${q.metal}`)}"><img src="img/conquista-${id}.webp" alt="${esc(q.nome)}" loading=lazy><b>${esc(q.nome)}</b><span>${esc(q.como)}</span><code>${id}</code></li>`).join('')}</ul>`)}
-${secao('fundos', 'Desenhos de fundo', 'As duas cores são livres. O fundo também pode ser cor lisa, degradê ou uma imagem enviada.', galeria('padrao', PADROES))}
-${secao('caixas', 'Caixas', 'Bordas com canto reto ou redondo, e transparência de caixa cheia até sem caixa.', `${galeria('borda', BORDAS)}<h3 class=sub>Título da caixa</h3>${galeria('titulo', TITULOS)}`)}
+${secao('pecas', 'Peças para temas novos', 'Ninguém escolhe estas peças no bot. Elas servem para montar temas: use os códigos para pedir um tema novo.', `<h3 class=sub>Fontes</h3>${galeria('fonte', FONTES)}<h3 class=sub>Molduras</h3>${galeria('moldura', MOLDURAS, 'mini')}<h3 class=sub>Desenhos de fundo</h3>${galeria('padrao', PADROES)}<h3 class=sub>Bordas das caixas</h3>${galeria('borda', BORDAS)}<h3 class=sub>Títulos das caixas</h3>${galeria('titulo', TITULOS)}`)}
 ${secao('limites', 'Limites', '', `<dl>${LIM.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`)}
 ${secao('proximos', 'Próximos', 'Ainda não existem no bot. São as ideias do projeto para as próximas versões.', `<ul class=lista>${IDEIAS.map(([a, b]) => `<li class=item data-b="${esc(a + b)}"><h3>${a}</h3><p>${b}</p></li>`).join('')}</ul>`)}
 </main>

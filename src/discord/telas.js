@@ -3,8 +3,8 @@ import {
   ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, FileUploadBuilder, LabelBuilder, ModalBuilder,
   StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, UserSelectMenuBuilder, escapeMarkdown,
 } from 'discord.js';
-import { LIMITES, avisoDeLeitura } from '../perfil.js';
-import { ADESIVOS, BLOCOS, CONQUISTAS, FIGURINHAS, BORDAS, FONTES, FORMATOS, MOLDURAS, PADROES, PALETAS, POSICOES, RARIDADES, SERIES, TEMAS, TITULOS } from '../render/catalogo.js';
+import { LIMITES } from '../perfil.js';
+import { ADESIVOS, BLOCOS, CONQUISTAS, FIGURINHAS, FONTES, MOLDURAS, POSICOES, RARIDADES, SERIES, TEMAS } from '../render/catalogo.js';
 
 /** Texto de membro mostrado como foi escrito, sem virar link disfarçado nem formatação. */
 export const seguro = (t) => escapeMarkdown(String(t), { maskedLink: true, heading: true, bulletedList: true, numberedList: true })
@@ -122,12 +122,6 @@ export const FORMS_EDITOR = {
   sobre: (p) => formulario('ed:salvarsobre', 'Sobre mim e links',
     campo('sobre', 'Sobre mim', { max: LIMITES.sobre, longo: true, valor: p.sobre }),
     campo('links', 'Links, um por linha (até 3)', { max: 750, longo: true, valor: p.links.map((l) => `${l.rotulo} | ${l.url}`).join('\n'), dica: 'Exemplo: Meu canal | https://youtube.com/@canal' })),
-  cores: (p) => formulario('ed:salvarcores', 'Cores do perfil',
-    ...[['texto', 'Texto'], ['titulo', 'Títulos'], ['caixa', 'Caixas'], ['borda', 'Bordas'], ['destaque', 'Destaque']]
-      .map(([id, r]) => campo(id, r, { max: 7, valor: p.cores[id], obrigatorio: true }))),
-  corfundo: (p) => formulario('ed:salvarcorfundo', 'Cores do fundo',
-    campo('cor', 'Cor principal', { max: 7, valor: p.fundo.cor, obrigatorio: true }), campo('cor2', 'Segunda cor (degradê ou desenho)', { max: 7, valor: p.fundo.cor2, obrigatorio: true })),
-  fundo: () => formImagem('fundo', 'Imagem de fundo'),
   foto: () => formImagem('foto', 'Foto do perfil'),
   banner: () => formImagem('banner', 'Banner do perfil'),
   piclog: (p) => new ModalBuilder().setCustomId('ed:enviarpiclog').setTitle('Piclog').addLabelComponents(
@@ -240,28 +234,12 @@ export function telaPacote(dono, saiu, a, png) {
 export const textoConquistaNova = (ids) => `🏅 **Conquista nova: ${ids.map((id) => CONQUISTAS[id].nome).join(', ')}!** Você ganhou ${ids.length === 1 ? 'um pacote' : `${ids.length} pacotes`} de figurinhas. Abra em /album e destaque em /conquistas.`;
 
 // ---------- editor ----------
-export const ABAS = { tema: 'Tema', fundo: 'Fundo', cores: 'Cores', caixas: 'Caixas', fontes: 'Fontes', foto: 'Foto', banner: 'Banner', piclog: 'Piclog', textos: 'Textos', blocos: 'Blocos', adesivos: 'Adesivos' };
+export const ABAS = { tema: 'Tema', foto: 'Foto', banner: 'Banner', piclog: 'Piclog', textos: 'Textos', blocos: 'Blocos', adesivos: 'Adesivos' };
 
 export function telaEditor({ perfil: p, mudou, podeDesfazer }, png, { aba = 'tema', sel, nota, figurinhas = [] } = {}) {
   const meio = {
-    tema: () => [linha(menu('ed:tema', 'Escolha um tema', nomes(TEMAS), p.tema)), linha(menu('ed:formato', 'Formato da página', nomes(FORMATOS).map(([id, n]) => [id, `Formato: ${n}`, id === 'ficha' ? 'Três colunas, com os dados em tabela' : 'Cabeçalho e blocos em até duas colunas']), p.formato))],
-    fundo: () => [
-      linha(menu('ed:fundo', 'Tipo de fundo', [['cor', 'Cor lisa'], ['degrade', 'Degradê'], ...nomes(PADROES).map(([id, n]) => [`p-${id}`, `Desenho: ${n}`]), ...(p.fundo.imagem ? [['imagem', 'Minha imagem']] : [])],
-        p.fundo.tipo === 'padrao' ? `p-${p.fundo.padrao}` : p.fundo.tipo)),
-      linha(botao('ed:form:fundo', 'Enviar imagem'), botao('ed:form:corfundo', 'Mudar cores do fundo')),
-    ],
-    cores: () => [linha(menu('ed:paleta', 'Usar uma paleta pronta', nomes(PALETAS))), linha(botao('ed:form:cores', 'Escolher cada cor'))],
-    caixas: () => [
-      linha(menu('ed:opacidade', 'Transparência', [[1, 'Caixa cheia'], [0.92, 'Quase cheia'], [0.8, 'Um pouco transparente'], [0.6, 'Transparente'], [0.35, 'Bem transparente'], [0, 'Sem caixa']], p.caixa.opacidade)),
-      linha(menu('ed:borda', 'Borda', nomes(BORDAS).flatMap(([id, n]) => [[`${id}-0`, `${n}, canto reto`], [`${id}-14`, `${n}, canto redondo`]]), `${p.caixa.borda}-${p.caixa.raio > 5 ? 14 : 0}`)),
-      linha(menu('ed:titulo', 'Título das caixas', nomes(TITULOS).map(([id, n]) => [id, `Título em ${n.toLowerCase()}`]), p.caixa.titulo)),
-    ],
-    fontes: () => [
-      linha(menu('ed:fontetitulo', 'Fonte dos títulos', nomes(FONTES).map(([id, n]) => [id, `Títulos: ${n}`]), p.fonteTitulo)),
-      linha(menu('ed:fontetexto', 'Fonte dos textos', nomes(FONTES).map(([id, n]) => [id, `Textos: ${n}`]), p.fonteTexto)),
-    ],
+    tema: () => [linha(menu('ed:tema', 'Escolha um tema', Object.entries(TEMAS).map(([id, x]) => [id, x.nome, `Fonte ${FONTES[x.fonteTexto].nome.toLowerCase()}, moldura ${MOLDURAS[x.moldura].toLowerCase()}`]), p.tema))],
     foto: () => [
-      linha(menu('ed:moldura', 'Moldura', nomes(MOLDURAS).map(([id, n]) => [id, `Moldura: ${n}`]), p.moldura)),
       linha(botao('ed:form:foto', 'Enviar foto'), botao('ed:fotodiscord', 'Usar a do Discord', undefined, !p.foto)),
     ],
     banner: () => [linha(
@@ -288,9 +266,8 @@ export function telaEditor({ perfil: p, mudou, podeDesfazer }, png, { aba = 'tem
       ];
     },
   };
-  const aviso = avisoDeLeitura(p);
   return {
-    content: [mudou ? '**Editando.** Só você vê isto. Clique em Salvar para publicar.' : '**Este é o seu perfil agora.** Mude à vontade: nada é publicado antes de Salvar.', nota, aviso && `⚠️ ${aviso}`].filter(Boolean).join('\n'),
+    content: [mudou ? '**Editando.** Só você vê isto. Clique em Salvar para publicar.' : '**Este é o seu perfil agora.** Mude à vontade: nada é publicado antes de Salvar.', nota].filter(Boolean).join('\n'),
     files: [imagem(png, p.nome)],
     attachments: [],
     components: [
