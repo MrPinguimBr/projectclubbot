@@ -62,13 +62,34 @@ test('pula imagem que falta, e desiste sem travar quando nada responde', async (
   await a.net.enviar('5');
   assert.deepEqual([a.pedidos.length, a.enviados.length], [4, 1]);
 
-  const b = await preparar(t, { buscar: async () => { throw new Error('fora do ar'); } });
+  const b = await preparar(t, { buscar: async () => new Response('', { status: 404 }) });
   await b.s.ligarProjectNet(STAFF, '5');
-  await assert.rejects(b.net.conferirHora(), /não respondeu/);
+  await assert.rejects(b.net.conferirHora(), /não abriram/);
   assert.equal(b.pedidos.length, 5);
   await b.net.conferirHora();
   assert.equal(b.pedidos.length, 5, 'espera antes de insistir');
   await assert.rejects(b.net.enviar('6'), /Não encontrei o canal/);
+});
+
+test('se o arquivo recusa ou cai, diz o motivo e não insiste', async (t) => {
+  const erro = (code, name = 'TypeError') => async () => { throw Object.assign(new Error('fetch failed'), { name, cause: { code } }); };
+  const casos = [
+    [async () => new Response('', { status: 429, headers: { 'retry-after': '7200' } }), /429, muitos acessos/, true],
+    [erro('ECONNREFUSED'), /recusou a conexão/, true],
+    [async () => new Response('', { status: 503 }), /problemas \(erro 503\)/, false],
+    [erro('', 'TimeoutError'), /demorou demais/, false],
+    [erro('ENOTFOUND'), /ENOTFOUND/, false],
+  ];
+  for (const [buscar, texto, recusou] of casos) {
+    const { s, net, pedidos } = await preparar(t, { buscar });
+    await s.ligarProjectNet(STAFF, '5');
+    await assert.rejects(net.enviar('5'), texto);
+    assert.equal(pedidos.length, 1, 'um pedido só');
+    await net.conferirHora();
+    assert.equal(pedidos.length, 1);
+    await assert.rejects(net.enviar('5'), recusou ? /não piorar o bloqueio/ : texto);
+    assert.equal(pedidos.length, recusou ? 1 : 2, 'comando manual também respeita a recusa');
+  }
 });
 
 test('diz qual permissão falta', async (t) => {

@@ -9,21 +9,52 @@ const ARQUIVO = 'https://web.archive.org/web/20171014154111im_/';
 const MAX = 2 * 1024 * 1024;
 const PRECISA = { ViewChannel: 'Ver canal', SendMessages: 'Enviar mensagens', EmbedLinks: 'Inserir links', AttachFiles: 'Anexar arquivos' };
 
+const MIN = 60_000;
+
+/** O Internet Archive inteiro falhou, não só um desenho. `espera`: quanto tempo deixar ele em paz. */
+class ForaDoAr extends Error {
+  constructor(motivo, espera, recusou = false) { super(motivo); this.espera = espera; this.recusou = recusou; }
+}
+
+/** Traduz a falha. Insistir depois de um 429 aumenta o bloqueio, então a espera é longa. */
+function conferirResposta(r) {
+  if (r.ok) return;
+  if (r.status === 429 || r.status === 403) {
+    const pedido = Number(r.headers.get('retry-after')) * 1000 || 0;
+    throw new ForaDoAr(`recusou o pedido (erro ${r.status}${r.status === 429 ? ', muitos acessos vindos deste servidor' : ''})`, Math.min(24 * 60 * MIN, Math.max(60 * MIN, pedido)), true);
+  }
+  if (r.status >= 500) throw new ForaDoAr(`está com problemas (erro ${r.status})`, 15 * MIN);
+  throw new Error(`desenho não encontrado (${r.status})`);
+}
+function semResposta(erro) {
+  const codigo = erro.cause?.code ?? erro.code ?? '';
+  if (['TimeoutError', 'AbortError'].includes(erro.name) || /TIMEOUT|TIMEDOUT/.test(codigo)) return new ForaDoAr('demorou demais para responder', 15 * MIN);
+  if (/REFUSED|RESET/.test(codigo)) return new ForaDoAr(`recusou a conexão (${codigo})`, 60 * MIN, true);
+  return new ForaDoAr(`não pôde ser acessado (${codigo || erro.message})`, 15 * MIN);
+}
+
 /** Posta desenhos do Miiverse. `acharCanal(id)` devolve o canal do Discord. */
 export function criarProjectNet({ s, acharCanal, buscar = fetch }) {
   let enviando = false;
   let esperarAte = 0;
+  let recusouAte = 0;
 
   async function baixar(url) {
-    const r = await buscar(ARQUIVO + url, { signal: AbortSignal.timeout(30_000), headers: { 'user-agent': 'Robbie (bot do Project Club; github.com/MrPinguimBr/projectclubbot)' } });
-    if (!r.ok) { await r.body?.cancel(); throw new Error(`o Internet Archive respondeu ${r.status}`); }
+    let r;
+    try {
+      r = await buscar(ARQUIVO + url, { signal: AbortSignal.timeout(45_000), headers: { 'user-agent': 'Robbie (bot do Project Club; github.com/MrPinguimBr/projectclubbot)' } });
+    } catch (erro) { throw semResposta(erro); }
+    try { conferirResposta(r); } catch (erro) { await r.body?.cancel().catch(() => {}); throw erro; }
     const partes = [];
     let total = 0;
-    for await (const p of r.body) {
-      total += p.length;
-      if (total > MAX) throw new Error('imagem grande demais');
-      partes.push(p);
-    }
+    try {
+      for await (const p of r.body) {
+        total += p.length;
+        if (total > MAX) break;
+        partes.push(p);
+      }
+    } catch (erro) { throw semResposta(erro); }
+    if (total > MAX) throw new Error('imagem grande demais');
     return Buffer.concat(partes);
   }
 
@@ -61,6 +92,7 @@ export function criarProjectNet({ s, acharCanal, buscar = fetch }) {
 
   async function enviar(id) {
     if (enviando) throw new ErroUsuario('Já estou buscando um desenho. Espere alguns segundos.');
+    if (Date.now() < recusouAte) throw new ErroUsuario(`O Internet Archive recusou o último pedido. Para não piorar o bloqueio, volto a tentar <t:${Math.ceil(recusouAte / 1000)}:R>.`);
     enviando = true;
     try {
       const canal = await acharCanal(id).catch(() => null);
@@ -71,12 +103,17 @@ export function criarProjectNet({ s, acharCanal, buscar = fetch }) {
       for (let n = 0; n < 5; n++) {
         const d = await s.proximoDesenho();
         let png;
-        try { png = await emoldurar(await baixar(d.imagem)); } catch (erro) { console.error(`[project net] pulei ${d.id}: ${erro.message}`); continue; }
+        try { png = await emoldurar(await baixar(d.imagem)); } catch (erro) {
+          if (!(erro instanceof ForaDoAr)) { console.error(`[project net] pulei ${d.id}: ${erro.message}`); continue; }
+          esperarAte = Date.now() + erro.espera;
+          if (erro.recusou) recusouAte = esperarAte;
+          throw new ErroUsuario(`O Internet Archive ${erro.message}. Tento de novo sozinho <t:${Math.ceil(esperarAte / 1000)}:R>.`);
+        }
         await canal.send(montar(d, png));
         await s.desenhoEnviado();
         return;
       }
-      throw new ErroUsuario('O Internet Archive não respondeu agora. Vou tentar de novo sozinho em alguns minutos.');
+      throw new ErroUsuario('Os últimos 5 desenhos não abriram. Os motivos estão no log do bot. Tento outros em 5 minutos.');
     } finally {
       enviando = false;
     }
@@ -87,7 +124,7 @@ export function criarProjectNet({ s, acharCanal, buscar = fetch }) {
     if (enviando || Date.now() < esperarAte) return;
     const canal = await s.canalDaVez();
     if (!canal) return;
-    try { await enviar(canal); } catch (erro) { esperarAte = Date.now() + 5 * 60_000; throw erro; }
+    try { await enviar(canal); } catch (erro) { esperarAte = Math.max(esperarAte, Date.now() + 5 * MIN); throw erro; }
   }
   return { enviar, faltaNoCanal, conferirHora };
 }
