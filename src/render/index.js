@@ -4,14 +4,15 @@ import { carregarFontes, fonte } from './fontes.js';
 import { quebrar } from './texto.js';
 import { montar, temConteudo } from './blocos.js';
 import { BLOCOS } from './catalogo.js';
-import { desenharFicha, planejarFicha } from './ficha.js';
+import { desenharBanner } from './banner.js';
+import { M as M_FICHA, VAO as VAO_FICHA, desenharFicha, planejarFicha } from './ficha.js';
 import { nomeComEtiqueta } from './nome.js';
 
 const L = 1000;
 const MARGEM = 44;
 const VAO = 26;
 const ALTURA_MAX = 2000;
-const BANNER = 210; // quanto o banner empurra o resto para baixo
+const BANNER = 206; // quanto o banner empurra o resto para baixo
 const FOTO = 196;
 const TOPO = MARGEM + 236 + VAO;
 const RODAPE = 92;
@@ -36,9 +37,9 @@ export async function desenharPerfil(dados) {
   const etiqueta = await abrir(dados.clube?.etiqueta);
   const piclog = await abrir(dados.piclog);
   const banner = await abrir(dados.banner);
-  const desce = banner ? BANNER : 0;
   const clube = dados.clube && { nome: dados.clube.nome, etiqueta, emblema };
   const ehFicha = p.formato === 'ficha';
+  const desce = banner ? BANNER + (ehFicha ? VAO_FICHA : 0) : 0;
   const regua = createCanvas(10, 10).getContext('2d');
 
   let plano;
@@ -51,11 +52,18 @@ export async function desenharPerfil(dados) {
   const tela = createCanvas(L, A);
   const c = tela.getContext('2d');
   desenharFundo(c, L, A, p.fundo);
-  if (banner) desenharBanner(c, banner, desce + (ehFicha ? 76 : 100), p);
+  if (ehFicha && banner) {
+    desenharCaixa(c, M_FICHA, M_FICHA, L - M_FICHA * 2, BANNER, p);
+    desenharBanner(c, banner, M_FICHA, M_FICHA, L - M_FICHA * 2, BANNER, p, { inteiro: true });
+  } else if (!ehFicha) {
+    // Banner e nome dividem o mesmo cartão.
+    desenharCaixa(c, MARGEM, MARGEM, L - MARGEM * 2, 236 + desce, p);
+    if (banner) desenharBanner(c, banner, MARGEM, MARGEM, L - MARGEM * 2, desce + 22, p);
+  }
   c.save();
   c.translate(0, desce);
   if (ehFicha) desenharFicha(c, plano, dados, foto);
-  else cabecalho(c, p, foto, clube);
+  else cabecalho(c, p, foto, clube, Boolean(banner));
   for (const b of plano.blocos) {
     desenharCaixa(c, b.x, b.y, b.w, b.h, p);
     desenharTitulo(c, b.x, b.y, b.w, b.titulo, plano.t, p);
@@ -71,21 +79,10 @@ export async function desenharPerfil(dados) {
   return tela.encode('png');
 }
 
-/** Faixa no topo, de ponta a ponta. O cartão do nome fica por cima da parte de baixo. */
-function desenharBanner(c, img, h, p) {
-  const e = Math.max(L / img.width, h / img.height);
-  c.save();
-  c.beginPath(); c.rect(0, 0, L, h); c.clip();
-  c.drawImage(img, (L - img.width * e) / 2, (h - img.height * e) / 2, img.width * e, img.height * e);
-  c.restore();
-  c.fillStyle = p.cores.borda;
-  c.fillRect(0, h, L, 4);
-}
-
-function cabecalho(c, p, foto, clube) {
+function cabecalho(c, p, foto, clube, comBanner) {
   const w = L - MARGEM * 2;
-  desenharCaixa(c, MARGEM, MARGEM, w, 236, p);
-  desenharFoto(c, foto, MARGEM + 20, MARGEM + 20, FOTO, p.nome, p);
+  // Com banner, a foto sobe e fica com um pedaço por cima dele.
+  desenharFoto(c, foto, MARGEM + 24, MARGEM + (comBanner ? -10 : 20), FOTO, p.nome, p);
   const x = MARGEM + 20 + FOTO + 28;
   // Deixa livre o canto onde o adesivo do topo costuma ficar.
   const larg = MARGEM + w - x - (p.adesivos.some((a) => a.pos === 'topo-dir') ? 62 : 24);
@@ -99,7 +96,7 @@ function cabecalho(c, p, foto, clube) {
   c.font = fonte(p.fonteTexto, 25);
   const textos = linhas.flatMap((l) => quebrar(c, l, larg, linhas.length > 1 ? 2 : 3));
   const altura = t * 1.25 + (textos.length ? 10 + textos.length * 33 : 0);
-  let y = MARGEM + 118 - altura / 2 + t * 0.62;
+  let y = MARGEM + (comBanner ? 130 : 118) - altura / 2 + t * 0.62;
   nome.desenhar(x, y);
   y += t * 0.62 + 27;
   c.fillStyle = p.cores.texto;

@@ -75,7 +75,7 @@ test('desenha todas as opções, sempre dentro da altura máxima', async () => {
     const png = await desenharPerfil({ ...vazio, perfil, visitas: 1234567, piclog: alta, banner: alta, conquistas: ['caranova', 'turma', 'colecionador', 'albumcheio'], clube: { nome: texto(32), foto: null }, top8: Array(8).fill({ nome: texto(32), avatar: null }), depoimento: { autor: texto(32), texto: texto(500) } });
     const img = await loadImage(png);
     assert.equal(img.width, 1000);
-    assert.ok(img.height < 2210, `${fontes[i]}: ${img.height}, o conteúdo não pode ser cortado embaixo`);
+    assert.ok(img.height < 2224, `${fontes[i]}: ${img.height}, o conteúdo não pode ser cortado embaixo`);
   }
 });
 
@@ -139,4 +139,17 @@ test('só baixa do Discord e para no limite', async () => {
   for (const url of ['http://cdn.discordapp.com/a', 'https://169.254.169.254/', 'https://cdn.discordapp.com.mal.com/a']) await assert.rejects(baixarDoDiscord(url, { buscar }), /pelo próprio Discord/);
   await assert.rejects(baixarDoDiscord('https://cdn.discordapp.com/a', { limite: 1000, buscar }), /8 MB/);
   assert.equal((await baixarDoDiscord('https://cdn.discordapp.com/a', { buscar })).length, 2000);
+});
+
+test('banner funciona em todos os temas, com imagens de qualquer formato', async () => {
+  const cor = (w, h, q) => { const c = createCanvas(w, h); const x = c.getContext('2d'); x.fillStyle = q; x.fillRect(0, 0, w, h); return c.toBuffer('image/png'); };
+  for (const tema of Object.keys(TEMAS)) {
+    assert.ok(TEMAS[tema].banner, `${tema} precisa dizer como trata o banner`);
+    const perfil = normalizar(aplicarTema(perfilPadrao('Ana'), tema));
+    const sem = await loadImage(await desenharPerfil({ ...vazio, perfil }));
+    for (const banner of [cor(1200, 40, '#000000'), cor(40, 1200, '#ffffff'), cor(1, 1, '#ff0000')]) {
+      const com = await loadImage(await desenharPerfil({ ...vazio, perfil, banner }));
+      assert.ok(com.height > sem.height + 150, tema);
+    }
+  }
 });

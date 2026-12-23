@@ -150,6 +150,7 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 - **Acabamento:** todo adesivo tem recorte branco, reflexo de plástico e sombra no papel. As raras têm borda holográfica, e as lendárias são inteiras em foil.
 - As artes são originais. Personagens de outras empresas não entram.
 - Quem tem uma figurinha pode usá-la como adesivo no perfil.
+- **Visual do banner:** ele fica dentro do cartão do perfil, com a borda do tema, e cada tema trata a imagem do seu jeito: tom, textura e acabamento embaixo.
 - **Banner:** por padrão, o do Discord, lido no máximo a cada 10 minutos. A pessoa pode enviar outro, com as mesmas regras das outras imagens, ou ficar sem.
 
 ### Visitas
@@ -224,7 +225,7 @@ Clicar com o botão direito em alguém também oferece **Ver perfil** em Apps.
 - O Discord exige resposta em 3 segundos. O bot confirma na hora e envia a imagem quando ela ficar pronta.
 - Uma imagem é desenhada por vez, em cerca de 0,3 s. As demais esperam na fila. Com 2, a memória passava de 440 MB.
 - Perfis prontos ficam em cache até algo mudar, com limite de 50.
-- Imagem final com 1000 px de largura e altura de até 2210 px, contando o banner.
+- Imagem final com 1000 px de largura e altura de até 2224 px, contando o banner.
 - Imagens enviadas são verificadas pelo conteúdo, não pela extensão. São recusadas acima de 25 megapixels, reduzidas para no máximo 1200 px e regravadas em WebP, o que remove localização e outros metadados.
 - As imagens ficam no banco, junto com o resto, e entram no mesmo backup.
 - O bot só baixa arquivos enviados pelo próprio Discord. Não aceita endereço de imagem.

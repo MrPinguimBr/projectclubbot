@@ -7,8 +7,8 @@ import { nomeComEtiqueta } from './nome.js';
 import { encurtar, quebrar } from './texto.js';
 
 const L = 1000;
-const M = 30;
-const VAO = 18;
+export const M = 30;
+export const VAO = 18;
 const ESQ = 224;
 const DIR = 264;
 const PAD = 18;
