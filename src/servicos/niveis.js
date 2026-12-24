@@ -45,5 +45,8 @@ export function criarServicosDeNiveis(bd, { um, garantirMembro, pagarNiveis }) {
     return false;
   });
 
-  return { somarXp, verNivel, ranking, alternarXp };
+  /** Map de id para nível, de quem tem XP. */
+  const niveisDeTodos = async () => new Map((await bd.q('select membro, xp from niveis')).map((l) => [l.membro, lerNivel(l.xp).nivel]));
+
+  return { niveisDeTodos, somarXp, verNivel, ranking, alternarXp };
 }

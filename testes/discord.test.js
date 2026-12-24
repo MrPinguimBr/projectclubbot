@@ -80,7 +80,7 @@ const ehPremio = (r) => r.content?.startsWith('🏅');
 const ultimo = (s) => s.filter((r) => !ehPremio(r)).at(-1);
 
 test('os comandos são válidos e sem nomes repetidos', () => {
-  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 20);
+  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 21);
 });
 
 test('texto de membro não vira link disfarçado nem marcação', () => {

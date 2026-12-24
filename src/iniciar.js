@@ -10,6 +10,7 @@ import { quantia } from './loja.js';
 import { criarCores } from './discord/cores.js';
 import { criarControleDeMusica } from './discord/jukebox.js';
 import { criarEntrada } from './discord/entrada.js';
+import { criarEstrelas } from './discord/estrelas.js';
 import { criarContador } from './discord/niveis.js';
 import { criarProjectNet } from './discord/projectnet.js';
 import { criarSuporte } from './discord/suporte.js';
@@ -50,14 +51,18 @@ export async function iniciar() {
   const galeria = criarGaleria(s);
   const projectNet = criarProjectNet({ s, acharCanal: (id) => cliente.channels.fetch(id) });
   const musica = criarControleDeMusica({ s });
+  const estrelas = criarEstrelas({ s });
   const contador = criarContador({
     s, config,
-    avisar: async (canal, id, nivel, premio) => { await canal?.send(`🎉 <@${id}> subiu para o **nível ${nivel}**!${premio ? ` Ganhou ${quantia(premio)}.` : ''}`).catch(() => {}); },
+    async avisar(canal, id, nivel, premio) {
+      const cargo = await estrelas.subir(cliente.guilds.cache.get(config.guildId), id, nivel).catch((erro) => { console.error('[estrelas]', erro.message); return null; });
+      await canal?.send(`🎉 <@${id}> subiu para o **nível ${nivel}**!${premio ? ` Ganhou ${quantia(premio)}.` : ''}${cargo ? ` Cargo novo: <@&${cargo.id}>` : ''}`).catch(() => {});
+    },
   });
   const cores = criarCores({ s });
   const entrada = criarEntrada({ s });
   const suporte = criarSuporte({ s, avisarStaff, acharCanal: (id) => cliente.channels.fetch(id) });
-  const tratar = criarInteracoes({ s, galeria, config, avisarStaff, projectNet, musica, cores, suporte, entrada });
+  const tratar = criarInteracoes({ s, galeria, config, avisarStaff, projectNet, musica, cores, suporte, entrada, estrelas });
 
   const painel = criarPainel({
     s, galeria, ...config.painel,
@@ -76,11 +81,11 @@ export async function iniciar() {
   cliente.on(Events.MessageCreate, (m) => contador.mensagem(m));
   cliente.on(Events.VoiceStateUpdate, (_, v) => { if (v.guild.id === config.guildId) musica.conferirSala(v.guild.members.me?.voice.channel ?? null); });
   cliente.on(Events.GuildMemberRemove, seguroDeErro('saída', async (m) => { if (doServidor(m)) await s.saiu(m.id); }));
-  cliente.on(Events.GuildMemberAdd, seguroDeErro('entrada', async (m) => { if (doServidor(m)) { await s.atualizarMembro(ficha(m)); await entrada.receber(m); } }));
+  cliente.on(Events.GuildMemberAdd, seguroDeErro('entrada', async (m) => { if (doServidor(m)) { await s.atualizarMembro(ficha(m)); await entrada.receber(m); await estrelas.voltar(m); } }));
   cliente.on(Events.GuildMemberUpdate, seguroDeErro('mudança', async (antes, m) => {
     if (!doServidor(m)) return;
     await s.atualizarMembro(ficha(m));
-    if (antes.pending && !m.pending) await entrada.receber(m); // acabou de aceitar as regras
+    if (antes.pending && !m.pending) { await entrada.receber(m); await estrelas.voltar(m); } // acabou de aceitar as regras
   }));
   cliente.on(Events.ThreadDelete, seguroDeErro('suporte', async (x) => { if (x.guildId === config.guildId) await s.topicoSumiu(x.id); }));
   cliente.on(Events.Error, (erro) => console.error('[discord]', erro.message));
@@ -108,7 +113,9 @@ export async function iniciar() {
       // Sem a permissão, só as cores ficam fora: o bot continua.
       await cores.prepararCargos(servidor).then(({ mudou }) => { if (mudou) console.log('[cores] cargos prontos no servidor.'); }).catch((erro) => console.error('[cores]', erro.message));
       // Quem entrou com o bot desligado. Não espera terminar: em servidor grande, demora.
-      entrada.conferir(servidor).then(({ deu, falhou }) => { if (deu || falhou) console.log(`[entrada] cargos dados: ${deu}, falhas: ${falhou}.`); }).catch((erro) => console.error('[entrada]', erro.message));
+      for (const [nome, x] of [['entrada', entrada], ['estrelas', estrelas]]) {
+        x.conferir(servidor).then(({ deu, falhou }) => { if (deu || falhou) console.log(`[${nome}] cargos dados: ${deu}, falhas: ${falhou}.`); }).catch((erro) => console.error(`[${nome}]`, erro.message));
+      }
       await rotina();
       relogio = setInterval(rotina, 60 * 60 * 1000);
       relogioDoXp = setInterval(minutoDoXp, 60 * 1000);

@@ -100,6 +100,12 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
     await bd.q("insert into configuracao (chave, valor) values ('entrada', $1::jsonb) on conflict (chave) do update set valor = $1::jsonb", [JSON.stringify(cargos)]);
     await registrar(staff, cargos.length ? 'ligou os cargos de entrada' : 'desligou os cargos de entrada', 'servidor', cargos.join(', ') || 'Nenhum');
   }
+  /** Cargos de estrelas: [{ nivel, cargo }], do menor nível para o maior. */
+  const lerEstrelas = async () => (await um(bd.q, "select valor from configuracao where chave = 'estrelas'"))?.valor ?? [];
+  async function definirEstrelas(staff, faixas) {
+    await bd.q("insert into configuracao (chave, valor) values ('estrelas', $1::jsonb) on conflict (chave) do update set valor = $1::jsonb", [JSON.stringify(faixas)]);
+    await registrar(staff, faixas.length ? 'mudou os cargos de estrelas' : 'desligou os cargos de estrelas', 'servidor', faixas.map((f) => `${f.nivel}: ${f.cargo}`).join(', ') || 'Nenhum');
+  }
   const guardarBanner = (id, url) => bd.q('update membros set banner_url = $2 where id = $1', [id, url ?? null]);
 
   // ---------- perfil ----------
@@ -613,7 +619,7 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
   }
 
   return {
-    ...colecao, ...painel, ...projectNet, ...suporte, ...niveis, ...carteira, ...minigames, ...missoes, lerCargosDeCor, guardarCargosDeCor, lerEntrada, definirEntrada, guardarBanner, limparPerfil,
+    ...colecao, ...painel, ...projectNet, ...suporte, ...niveis, ...carteira, ...minigames, ...missoes, lerCargosDeCor, guardarCargosDeCor, lerEntrada, definirEntrada, lerEstrelas, definirEstrelas, guardarBanner, limparPerfil,
     garantirMembro, atualizarMembro, saiu, exigirAtivo, perfil, rascunho, editar, publicar, descartar, desfazer, dadosDoDesenho,
     guardarImagem, aprovarImagem, removerImagem, enviarRecado, listarRecados, lerItem, apagarRecado,
     enviarDepoimento, listarDepoimentos, proximoPendente, aceitarDepoimento, apagarDepoimento,

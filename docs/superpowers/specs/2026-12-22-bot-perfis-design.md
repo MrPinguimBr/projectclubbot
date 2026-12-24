@@ -366,3 +366,9 @@ Nomes de arquivos e tabelas, desenho exato dos temas e das molduras, quais fonte
 - `/entrada ligar` guarda até dois cargos, dá para quem não tem e passa a dar para quem entra. O bot confere de novo quando liga.
 - Recusa cargo com poder de staff, de integração, acima do Robbie ou acima de quem usou o comando. Bots não recebem.
 - Com a triagem de regras do Discord ligada, a pessoa recebe quando aceita as regras: dar antes pularia essa etapa.
+
+## Cargos de estrelas (0.25.0)
+
+- 11 cargos do servidor, achados pelo desenho do nome. Começam nos níveis 1, 5, 10, 21, 40, 60, 80, 91, 96, 100 e 200, e cada um vale até o próximo.
+- Os níveis 91 e 96 são escolha minha: o dono deixou esses dois em branco. `/estrelas nivel` muda qualquer um.
+- Um cargo por pessoa. O bot não rebaixa quem tem um cargo acima do nível, dado à mão. Desligar o XP apaga o nível e tira o cargo.

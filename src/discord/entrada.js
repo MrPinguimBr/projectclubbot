@@ -1,31 +1,19 @@
-import { MessageFlags, PermissionFlagsBits } from 'discord.js';
+import { MessageFlags } from 'discord.js';
 import { ErroUsuario } from '../erros.js';
+import { exigirCargo, exigirGerenteDeCargos, pessoas, problemaDoCargo } from './cargos.js';
 
-// Um cargo que todo mundo recebe não pode dar poder de staff.
-const PODERES = ['Administrator', 'ManageGuild', 'ManageRoles', 'ManageChannels', 'ManageMessages', 'ManageThreads', 'ManageWebhooks', 'ManageNicknames', 'ManageGuildExpressions',
-  'ManageEvents', 'KickMembers', 'BanMembers', 'ModerateMembers', 'MoveMembers', 'MuteMembers', 'DeafenMembers', 'MentionEveryone', 'ViewAuditLog'];
-const pessoas = (n) => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'pessoa' : 'pessoas'}`;
 const lista = (cargos) => cargos.map((c) => `<@&${c.id}>`).join(' e ');
 
 /** Cargos que todo mundo recebe ao entrar, e a conferência de quem ainda não tem. */
 export function criarEntrada({ s }) {
   let conferindo = false;
 
-  function problema(cargo, servidor) {
-    if (cargo.id === servidor.id) return 'O @everyone já é de todo mundo. Escolha outro cargo.';
-    if (cargo.managed) return `<@&${cargo.id}> é de um bot ou de uma integração, e o Discord não deixa dar para pessoas.`;
-    if (PODERES.some((p) => cargo.permissions.has(PermissionFlagsBits[p], false))) return `<@&${cargo.id}> dá poder de staff. Tire essas permissões dele antes, senão todo mundo que entrar ganha esse poder.`;
-    if (!servidor.members.me.permissions.has(PermissionFlagsBits.ManageRoles)) return 'Preciso da permissão **Gerenciar cargos**.';
-    if (!cargo.editable) return `<@&${cargo.id}> está acima do meu cargo. Em Configurações do servidor > Cargos, arraste o cargo do Robbie para cima dele.`;
-    return null;
-  }
-
   /** Os cargos guardados que ainda existem e podem ser dados. */
   async function cargosDe(servidor) {
     const cargos = [];
     for (const id of await s.lerEntrada()) {
       const cargo = servidor.roles.cache.get(id);
-      const motivo = cargo ? problema(cargo, servidor) : `O cargo ${id} foi apagado. Use /entrada ligar de novo.`;
+      const motivo = cargo ? problemaDoCargo(cargo, servidor) : `O cargo ${id} foi apagado. Use /entrada ligar de novo.`;
       if (motivo) console.error('[entrada]', motivo);
       else cargos.push(cargo);
     }
@@ -71,7 +59,7 @@ export function criarEntrada({ s }) {
 
   async function comando(i) {
     await i.deferReply({ flags: MessageFlags.Ephemeral });
-    if (!i.memberPermissions.has(PermissionFlagsBits.ManageRoles)) throw new ErroUsuario('Só quem pode **Gerenciar cargos** usa este comando.');
+    exigirGerenteDeCargos(i);
     const dizer = (content) => i.editReply({ content, allowedMentions: { parse: [] } });
     const qual = i.options.getSubcommand();
     if (qual === 'desligar') {
@@ -81,11 +69,7 @@ export function criarEntrada({ s }) {
     }
     if (qual === 'ligar') {
       const cargos = [...new Map([i.options.getRole('pinguim'), i.options.getRole('divisoria')].filter(Boolean).map((c) => [c.id, c])).values()];
-      for (const c of cargos) {
-        const motivo = problema(c, i.guild);
-        if (motivo) throw new ErroUsuario(motivo);
-        if (i.user.id !== i.guild.ownerId && i.member.roles.highest.comparePositionTo(c) <= 0) throw new ErroUsuario(`<@&${c.id}> está acima do seu cargo mais alto. Peça para o dono do servidor.`);
-      }
+      for (const c of cargos) exigirCargo(i, c);
       if (conferindo) throw new ErroUsuario('Já estou dando os cargos. Espere terminar.');
       await s.definirEntrada(i.user.id, cargos.map((c) => c.id));
     }

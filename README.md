@@ -13,7 +13,7 @@ Bot de Discord com perfis personalizados no estilo das redes sociais antigas: te
 
    `https://discord.com/oauth2/authorize?client_id=ID_DO_APP&scope=bot%20applications.commands&permissions=361048951808`
 
-   As permissões são: ver canais, enviar mensagens, inserir links, anexar arquivos, ver histórico, conectar, falar, gerenciar cargos (para as cores e os cargos de entrada) e criar, usar e gerenciar tópicos (para o suporte).
+   As permissões são: ver canais, enviar mensagens, inserir links, anexar arquivos, ver histórico, conectar, falar, gerenciar cargos (para as cores e os cargos de entrada e de estrelas) e criar, usar e gerenciar tópicos (para o suporte).
 5. Crie um canal privado para a staff e dê acesso ao bot. As denúncias e as imagens enviadas chegam lá.
 
 Teste primeiro em um servidor de teste, com outro aplicativo.
@@ -58,6 +58,7 @@ O banco fica na pasta `dados/`. Não precisa instalar PostgreSQL.
 | `/avisos` | Recados novos e depoimentos para aceitar |
 | `/privacidade` | Visitantes, bloqueios, baixar ou apagar os dados |
 | `/entrada` | Para quem gerencia cargos: escolhe até dois cargos que todo mundo recebe ao entrar e dá para quem não tem |
+| `/estrelas` | Para quem gerencia cargos: dá os cargos de estrelas por nível e muda o nível de cada um |
 | `/suporte` | Só para a staff: liga e desliga o painel de atendimento e lista os abertos |
 | `/mod` | Suspender, liberar, palavras proibidas e registro da staff |
 
@@ -123,6 +124,7 @@ npm run previa    # desenha os temas na pasta previas/
 |---|---|
 | `src/servicos` | Regras do bot, sem nada do Discord |
 | `src/loja.js`, `src/cores.js` | O que a loja vende, preços, ganhos e as cores |
+| `src/estrelas.js` | Níveis de cada cargo de estrelas |
 | `src/missoes.js` | Missões, metas e prêmios |
 | `src/jogos.js`, `src/palavras.js` | Regras, prêmios e limite dos minigames, e as palavras |
 | `src/render` | Desenho do perfil; `catalogo.js` tem os temas e as peças para criar outros |

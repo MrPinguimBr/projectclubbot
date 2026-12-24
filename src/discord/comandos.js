@@ -41,6 +41,14 @@ export const COMANDOS = [
       .addRoleOption((o) => o.setName('divisoria').setDescription('O cargo da estrelinha, que serve de divisória')))
     .addSubcommand((s) => s.setName('conferir').setDescription('Dá os cargos para quem ainda não tem'))
     .addSubcommand((s) => s.setName('desligar').setDescription('Para de dar cargos a quem entra')),
+  cmd('estrelas', 'Cargos de estrelas, dados por nível')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
+    .addSubcommand((s) => s.setName('ligar').setDescription('Acha os cargos pelo desenho do nome e dá para quem já tem nível'))
+    .addSubcommand((s) => s.setName('nivel').setDescription('Muda o nível de um cargo, ou junta outro cargo')
+      .addRoleOption((o) => o.setName('cargo').setDescription('Qual cargo?').setRequired(true))
+      .addIntegerOption((o) => o.setName('nivel').setDescription('A partir de qual nível?').setRequired(true).setMinValue(1).setMaxValue(1000)))
+    .addSubcommand((s) => s.setName('lista').setDescription('Mostra o nível de cada cargo'))
+    .addSubcommand((s) => s.setName('desligar').setDescription('Subir de nível para de mudar os cargos')),
   cmd('clubnet', 'Desenhos do Miiverse no chat, de 30 em 30 minutos')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .addSubcommand((s) => s.setName('ligar').setDescription('Escolhe o canal e já manda o primeiro')

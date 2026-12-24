@@ -12,7 +12,7 @@ const SO_EU = MessageFlags.Ephemeral;
  * Liga os cliques e comandos às regras.
  * Todo clique é tratado como pedido de quem clicou: o texto do botão nunca prova permissão.
  */
-export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, musica, suporte, entrada, cores = criarCores({ s }), buscar = fetch }) {
+export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, musica, suporte, entrada, estrelas, cores = criarCores({ s }), buscar = fetch }) {
   const ficha = (membro) => ({
     id: membro.id, nome: membro.displayName, avatar: membro.displayAvatarURL({ extension: 'png', size: 256, forceStatic: true }), entrouEm: membro.joinedAt,
   });
@@ -162,6 +162,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
       }
       return dizer(i, ligado);
     },
+    estrelas: (i) => estrelas.comando(i),
     entrada: (i) => entrada.comando(i),
     async suporte(i) { exigirStaff(i); await suporte.comando(i); },
     async mod(i) {
@@ -382,7 +383,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
     },
     mus: musica?.rotas ?? {},
     pri: {
-      xp: async (i) => { await i.deferUpdate(); await s.alternarXp(eu(i)); await privacidade(i); },
+      xp: async (i) => { await i.deferUpdate(); if (!await s.alternarXp(eu(i))) await estrelas?.zerar(i.member).catch((erro) => console.error('[estrelas]', erro.message)); await privacidade(i); },
       abrir: async (i) => { await preparar(i); await privacidade(i); },
       alternar: async (i, qual) => { await i.deferUpdate(); await s.alternar(eu(i), qual); await privacidade(i); },
       visitantes: async (i) => { await i.deferUpdate(); await i.editReply(t.telaVisitantes(await s.visitantes(eu(i)))); },
