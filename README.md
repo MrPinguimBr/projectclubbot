@@ -11,9 +11,9 @@ Bot de Discord com perfis personalizados no estilo das redes sociais antigas: te
 3. Desligue **Public Bot**. O bot é só do Project Club.
 4. Convide o bot trocando `ID_DO_APP` neste endereço:
 
-   `https://discord.com/oauth2/authorize?client_id=ID_DO_APP&scope=bot%20applications.commands&permissions=271633408`
+   `https://discord.com/oauth2/authorize?client_id=ID_DO_APP&scope=bot%20applications.commands&permissions=361048951808`
 
-   As permissões são: ver canais, enviar mensagens, inserir links, anexar arquivos, conectar, falar e gerenciar cargos (só para as cores).
+   As permissões são: ver canais, enviar mensagens, inserir links, anexar arquivos, ver histórico, conectar, falar, gerenciar cargos (só para as cores) e criar, usar e gerenciar tópicos (para o suporte).
 5. Crie um canal privado para a staff e dê acesso ao bot. As denúncias e as imagens enviadas chegam lá.
 
 Teste primeiro em um servidor de teste, com outro aplicativo.
@@ -55,6 +55,7 @@ O banco fica na pasta `dados/`. Não precisa instalar PostgreSQL.
 | `/ranking` | Mostra quem tem mais XP |
 | `/avisos` | Recados novos e depoimentos para aceitar |
 | `/privacidade` | Visitantes, bloqueios, baixar ou apagar os dados |
+| `/suporte` | Só para a staff: liga e desliga o painel de atendimento e lista os abertos |
 | `/mod` | Suspender, liberar, palavras proibidas e registro da staff |
 
 `/mod` funciona para quem tem o cargo da staff ou Gerenciar Servidor. O Discord só mostra o comando para quem tem **Moderar membros**; dá para mudar em Configurações do Servidor > Integrações.
@@ -121,3 +122,13 @@ npm run previa    # desenha os temas na pasta previas/
 | `src/banco` | Tabelas, migrações e backup |
 
 O projeto completo está em [docs/superpowers/specs](docs/superpowers/specs/2026-12-22-bot-perfis-design.md).
+
+## 7. Suporte
+
+`/suporte ligar` põe um painel no canal que tem "suporte" no nome; dá para escolher outro na opção **canal**. A pessoa clica em **Abrir atendimento**, escolhe o assunto e conta o que houve. O bot abre um tópico privado naquele canal e avisa no canal da staff, com o botão **Atender**.
+
+- Cada pessoa tem um atendimento aberto por vez. Quem abriu e a staff podem fechar, e a staff pode reabrir.
+- No canal de suporte, o bot precisa de: Ver canal, Enviar mensagens, Anexar arquivos, Ver histórico, Criar tópicos privados, Enviar mensagens em tópicos e Gerenciar tópicos.
+- O @everyone precisa de **Enviar mensagens em tópicos** para responder. Pode ficar sem **Enviar mensagens**, para o painel não subir.
+- Quem tem **Gerenciar tópicos** vê todos os atendimentos. O resto da staff entra pelo botão **Atender**.
+- O banco guarda só o assunto, as datas e quem atendeu. A conversa fica no Discord.

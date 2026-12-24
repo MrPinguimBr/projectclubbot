@@ -1,3 +1,5 @@
+import { ChannelType } from 'discord.js';
+
 const MINUTO = 60_000;
 export const XP_POR_MINUTO_EM_CALL = 10;
 
@@ -18,7 +20,8 @@ export function criarContador({ s, config, avisar, agora = Date.now, sortear = (
     if (msg.guildId !== config.guildId || msg.author.bot || msg.webhookId || msg.system || !msg.member) return;
     const g = de(msg.member);
     g.mensagens++;
-    g.canal = msg.channel;
+    // O aviso de nível não entra em conversa privada, como a do suporte.
+    if (msg.channel?.type !== ChannelType.PrivateThread) g.canal = msg.channel;
     // Uma mensagem por minuto dá XP: mandar várias seguidas não adianta.
     if (agora() - (ultimoXp.get(msg.author.id) ?? 0) < MINUTO) return;
     ultimoXp.set(msg.author.id, agora());

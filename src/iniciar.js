@@ -11,6 +11,7 @@ import { criarCores } from './discord/cores.js';
 import { criarControleDeMusica } from './discord/jukebox.js';
 import { criarContador } from './discord/niveis.js';
 import { criarProjectNet } from './discord/projectnet.js';
+import { criarSuporte } from './discord/suporte.js';
 import { criarPainel } from './painel/index.js';
 import { carregarFontes } from './render/fontes.js';
 import { criarServicos } from './servicos/index.js';
@@ -53,7 +54,8 @@ export async function iniciar() {
     avisar: async (canal, id, nivel, premio) => { await canal?.send(`🎉 <@${id}> subiu para o **nível ${nivel}**!${premio ? ` Ganhou ${quantia(premio)}.` : ''}`).catch(() => {}); },
   });
   const cores = criarCores({ s });
-  const tratar = criarInteracoes({ s, galeria, config, avisarStaff, projectNet, musica, cores });
+  const suporte = criarSuporte({ s, avisarStaff, acharCanal: (id) => cliente.channels.fetch(id) });
+  const tratar = criarInteracoes({ s, galeria, config, avisarStaff, projectNet, musica, cores, suporte });
 
   const painel = criarPainel({
     s, galeria, ...config.painel,
@@ -74,6 +76,7 @@ export async function iniciar() {
   cliente.on(Events.GuildMemberRemove, seguroDeErro('saída', async (m) => { if (doServidor(m)) await s.saiu(m.id); }));
   cliente.on(Events.GuildMemberAdd, seguroDeErro('entrada', async (m) => { if (doServidor(m)) await s.atualizarMembro(ficha(m)); }));
   cliente.on(Events.GuildMemberUpdate, seguroDeErro('mudança', async (_, m) => { if (doServidor(m)) await s.atualizarMembro(ficha(m)); }));
+  cliente.on(Events.ThreadDelete, seguroDeErro('suporte', async (x) => { if (x.guildId === config.guildId) await s.topicoSumiu(x.id); }));
   cliente.on(Events.Error, (erro) => console.error('[discord]', erro.message));
 
   const rotina = seguroDeErro('rotina', async () => {

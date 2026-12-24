@@ -201,6 +201,14 @@ Valem no lugar do que estiver diferente nas outras partes.
 - Cada clube tem uma imagem só: ela aparece na página do clube, no mural e ao lado do nome de quem participa. A etiqueta separada saiu, e o banco guarda as antigas sem usar.
 - Os links saíram do perfil, do editor e do "Ver em texto".
 
+### Suporte (pedido em 24/12/2026)
+
+- Painel com botão no canal de suporte. Cada pedido vira um tópico privado ali, com número, assunto e nome.
+- Seis assuntos: Dúvida, Problema no servidor, Problema com o Robbie, Denúncia, Sugestão e Outro assunto.
+- Um atendimento aberto por pessoa. Quem está suspenso no bot também pode abrir: pode querer recorrer.
+- A staff recebe o aviso no canal dela, com Atender e Fechar. Fechar arquiva e tranca o tópico; a staff pode reabrir.
+- O texto do pedido e a conversa não vão para o banco.
+
 ### Loja (pedida em 23/12/2026)
 
 - `/loja` vende temas e cores. O que já existia continua grátis: só itens novos têm preço, em `src/loja.js`.

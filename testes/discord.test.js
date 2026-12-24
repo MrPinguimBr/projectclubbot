@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { MessageFlags, MessageFlagsBitField, PermissionsBitField } from 'discord.js';
+import { ChannelType, MessageFlags, MessageFlagsBitField, PermissionsBitField } from 'discord.js';
 import { createCanvas } from '@napi-rs/canvas';
 import { COMANDOS } from '../src/discord/comandos.js';
 import { ErroUsuario } from '../src/erros.js';
 import { criarGaleria } from '../src/discord/galeria.js';
 import { criarInteracoes } from '../src/discord/interacoes.js';
+import { criarSuporte } from '../src/discord/suporte.js';
 import { seguro } from '../src/discord/telas.js';
 import { ANA, BIA, STAFF, montar } from './apoio.js';
 
@@ -15,6 +16,7 @@ const GUILD = '300000000000000001';
 async function palco(t, extra = {}) {
   const base = await montar(t);
   const paraStaff = [];
+  if (extra.discord) extra = { ...extra, suporte: criarSuporte({ s: base.s, acharCanal: extra.discord.acharCanal, avisarStaff: async (m) => paraStaff.push(conferir(m)) }) };
   const tratar = criarInteracoes({
     s: base.s, galeria: criarGaleria(base.s, { buscar: async () => { throw new Error('sem rede'); }, desenhar: async () => createCanvas(16, 9).toBuffer('image/png'), ...extra }),
     config: { guildId: GUILD, staffRoleId: CARGO }, avisarStaff: async (m) => paraStaff.push(conferir(m)), ...extra,
@@ -26,12 +28,12 @@ async function palco(t, extra = {}) {
     // As telas de clubes e da loja são V2; o perfil, que abre um clube, não.
     const telaV2 = !publica && /^(clu|loj):/.test(id ?? '');
     const i = {
-      customId: id, commandName: comando, values: valores, guildId: GUILD, guild: { ownerId: STAFF }, user: { id: quem }, deferred: false, replied: false,
+      customId: id, commandName: comando, values: valores, guildId: GUILD, guild: { ownerId: STAFF, ...extra.discord?.servidor }, user: { id: quem }, deferred: false, replied: false,
       member: { ...pessoa(quem), roles: { cache: new Map(quem === STAFF ? [[CARGO, 1]] : []) } }, memberPermissions: new PermissionsBitField(),
       members: new Map((membros ?? []).map((m) => [m, pessoa(m)])), users: new Map(),
       message: id ? { flags: new MessageFlagsBitField((publica ? 0 : MessageFlags.Ephemeral) | (telaV2 ? MessageFlags.IsComponentsV2 : 0)), content: 'original' } : undefined,
       options: { getMember: () => (membro ? pessoa(membro) : null), getUser: () => (membro ? { id: membro } : null), getSubcommand: () => sub, getString: (k) => opcoes[k], getInteger: (k) => opcoes[k], getChannel: (k) => opcoes[k] },
-      fields: { getTextInputValue: (k) => campos[k] ?? '', getUploadedFiles: () => ({ first: () => arquivo }) },
+      fields: { getTextInputValue: (k) => campos[k] ?? '', getStringSelectValues: (k) => [campos[k]], getUploadedFiles: () => ({ first: () => arquivo }) },
       inCachedGuild: () => true, isRepliable: () => true, isChatInputCommand: () => Boolean(comando), isUserContextMenuCommand: () => false,
       isMessageComponent: () => Boolean(id) && !campos && !arquivo, isModalSubmit: () => Boolean(campos || arquivo),
       deferReply: async (o) => { assert.ok(!i.deferred); i.deferred = i.nova = true; saidas.push({ tipo: 'espera', so_eu: Boolean(o?.flags) }); },
@@ -78,7 +80,7 @@ const ehPremio = (r) => r.content?.startsWith('🏅');
 const ultimo = (s) => s.filter((r) => !ehPremio(r)).at(-1);
 
 test('os comandos são válidos e sem nomes repetidos', () => {
-  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 16);
+  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 17);
 });
 
 test('texto de membro não vira link disfarçado nem marcação', () => {
@@ -354,4 +356,116 @@ test('cor comprada na loja é aplicada em outra resposta', async (t) => {
   const { agir } = await palco(t, { cores: { aplicar: async (i, id) => { pedidos.push(id); await i.editReply({ content: 'ok' }); } } });
   const r = await agir(ANA, { id: 'loj:usar:cor:ouro' });
   assert.deepEqual([r[0].tipo, r[0].so_eu, pedidos], ['espera', true, ['ouro']]);
+});
+
+/** Um servidor de mentira com o canal de suporte e os seus tópicos. */
+function discordDeMentira({ pode = PermissionsBitField.All, todos: everyone = [], nomes = ['📩┃Suporte'] } = {}) {
+  const canais = new Map();
+  let n = 500;
+  const erro = (code) => Object.assign(new Error('Unknown'), { code });
+  const falso = { falhar: false, criados: [] };
+  const criarCanal = (name) => {
+    const id = String(n++);
+    const c = {
+      id, name, type: ChannelType.GuildText, enviadas: [], apagadas: [],
+      permissionsFor: (quem) => new PermissionsBitField(quem === 'todos' ? everyone : pode),
+      send: async (m) => { assert.ok(!m.attachments); c.enviadas.push(conferir(m)); return { id: `m${n++}` }; },
+      messages: { delete: async (m) => { c.apagadas.push(m); } },
+      threads: {
+        create: async (o) => {
+          if (falso.falhar) throw new Error('Missing Access');
+          const x = {
+            ...o, id: String(n++), archived: false, locked: false, pessoas: [], enviadas: [],
+            send: async (m) => { assert.ok(!x.archived, 'escrever abriria o tópico de novo'); x.enviadas.push(conferir(m)); },
+            members: { add: async (quem) => { assert.ok(!x.archived); x.pessoas.push(quem); } },
+            edit: async (m) => Object.assign(x, m),
+            setArchived: async (v) => { x.archived = v; },
+            setLocked: async (v) => { assert.ok(!x.archived, 'o Discord recusa'); x.locked = v; },
+          };
+          canais.set(x.id, x);
+          falso.criados.push(x);
+          return x;
+        },
+      },
+    };
+    canais.set(id, c);
+    return c;
+  };
+  falso.canais = nomes.map(criarCanal);
+  falso.apagar = (id) => canais.delete(id);
+  falso.acharCanal = async (id) => { if (!canais.has(id)) throw erro(10003); return canais.get(id); };
+  falso.servidor = { channels: { cache: canais }, members: { me: 'eu' }, roles: { everyone: 'todos' } };
+  return falso;
+}
+const PEDIDO = { id: 'tic:criar', campos: { assunto: 'duvida', texto: 'Como entro no clube? <@&1>' }, publica: true };
+
+test('suporte: abrir, atender, fechar e reabrir', async (t) => {
+  const discord = discordDeMentira({ todos: ['ViewChannel', 'SendMessages'] });
+  const { agir, s, bd, paraStaff } = await palco(t, { discord });
+  const [canal] = discord.canais;
+  assert.match(ultimo(await agir(ANA, { comando: 'suporte', sub: 'ligar' })).content, /Só a staff/);
+  const ligado = ultimo(await agir(STAFF, { comando: 'suporte', sub: 'ligar' })).content;
+  assert.match(ligado, /mensagens em tópicos/);
+  assert.match(ligado, /painel não subir/);
+  assert.match(canal.enviadas[0].texto, /Abro um tópico/);
+  await agir(STAFF, { comando: 'suporte', sub: 'ligar' });
+  assert.equal(canal.apagadas.length, 1, 'ligar de novo troca o painel antigo');
+
+  assert.equal((await agir(ANA, { id: 'tic:novo', publica: true }))[0].tipo, 'form');
+  assert.match(ultimo(await agir(ANA, PEDIDO)).content, /Seu atendimento está em/);
+  const [x] = discord.criados;
+  assert.deepEqual([x.type, x.invitable, x.name, x.pessoas], [ChannelType.PrivateThread, false, '0001 · Dúvida · Ana', [ANA]]);
+  assert.match(x.enviadas[0].texto, /Como entro no clube/);
+  assert.deepEqual(x.enviadas[0].allowedMentions, { users: [ANA] }, 'o texto da pessoa não marca ninguém');
+  assert.match(paraStaff[0].content, /0001.*Dúvida/);
+  assert.match(ultimo(await agir(ANA, PEDIDO)).content, /já tem um atendimento aberto/);
+  assert.ok(!JSON.stringify(await bd.q('select * from tickets')).includes('clube'), 'o pedido não vai para o banco');
+
+  assert.match(ultimo(await agir(BIA, { id: 'tic:atender:1', publica: true })).content, /Só a staff/);
+  assert.match(ultimo(await agir(BIA, { id: 'tic:fechar:1', publica: true })).content, /quem abriu ou a staff/);
+  assert.match(ultimo(await agir(STAFF, { comando: 'suporte', sub: 'lista' })).content, /esperando/);
+  await agir(STAFF, { id: 'tic:atender:1', publica: true });
+  await agir(STAFF, { id: 'tic:atender:1', publica: true });
+  assert.equal(x.enviadas.length, 2, 'avisa uma vez só quem está cuidando');
+  assert.match(ultimo(await agir(STAFF, { comando: 'suporte', sub: 'lista' })).content, new RegExp(`com <@${STAFF}>`));
+
+  assert.equal((await agir(ANA, { id: 'tic:fechar:1', publica: true }))[0].tipo, 'form');
+  await agir(ANA, { id: 'tic:fechar:1', campos: { nota: 'resolvido' }, publica: true });
+  assert.deepEqual([x.archived, x.locked], [true, true]);
+  assert.match(x.enviadas.at(-1).content, /resolvido/);
+  assert.match(ultimo(await agir(ANA, { id: 'tic:fechar:1', publica: true })).content, /já foi fechado/);
+  assert.match(ultimo(await agir(ANA, { id: 'tic:reabrir:1', publica: true })).content, /Só a staff/);
+  await agir(STAFF, { id: 'tic:reabrir:1', publica: true });
+  assert.deepEqual([x.archived, x.locked, Boolean(await s.ticketAberto(ANA))], [false, false, true]);
+
+  assert.equal((await s.baixarDados(ANA)).atendimentos.length, 1);
+  await s.apagarDados(ANA);
+  await agir(STAFF, { id: 'tic:fechar:1', campos: { nota: '' }, publica: true });
+  assert.equal(x.archived, true, 'a staff ainda fecha o de quem apagou os dados');
+  assert.match(ultimo(await agir(STAFF, { comando: 'suporte', sub: 'desligar' })).content, /Suporte desligado/);
+  assert.match(ultimo(await agir(BIA, PEDIDO)).content, /desligado agora/);
+});
+
+test('suporte: falhas do Discord não prendem ninguém', async (t) => {
+  const discord = discordDeMentira();
+  const { agir, s, paraStaff } = await palco(t, { discord });
+  await agir(STAFF, { comando: 'suporte', sub: 'ligar' });
+  discord.falhar = true;
+  assert.match(ultimo(await agir(ANA, PEDIDO)).content, /Não consegui abrir/);
+  assert.equal(await s.ticketAberto(ANA), null, 'pode tentar de novo');
+  assert.equal(paraStaff.length, 0);
+  discord.falhar = false;
+  await agir(ANA, PEDIDO);
+  discord.apagar(discord.criados[0].id); // a staff apagou o tópico na mão
+  assert.match(ultimo(await agir(ANA, PEDIDO)).content, /Seu atendimento está em/);
+  const dois = await Promise.all([agir(BIA, PEDIDO), agir(BIA, PEDIDO)]);
+  assert.equal(dois.filter((r) => /está em/.test(ultimo(r).content)).length, 1);
+  assert.match(ultimo(await agir(ANA, { ...PEDIDO, campos: { assunto: 'constructor', texto: 'x' } })).content, /já tem/);
+});
+
+test('suporte: explica quando falta canal ou permissão', async (t) => {
+  for (const [opcoes, resposta] of [[{ nomes: ['geral'] }, /Não encontrei/], [{ nomes: ['suporte', 'suporte-staff'] }, /mais de um/], [{ pode: ['ViewChannel', 'SendMessages'] }, /Criar tópicos privados/]]) {
+    const { agir } = await palco(t, { discord: discordDeMentira(opcoes) });
+    assert.match(ultimo(await agir(STAFF, { comando: 'suporte', sub: 'ligar' })).content, resposta);
+  }
 });

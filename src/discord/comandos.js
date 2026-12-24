@@ -38,5 +38,11 @@ export const COMANDOS = [
       .addChannelOption((o) => o.setName('canal').setDescription('Onde postar?').setRequired(true).addChannelTypes(ChannelType.GuildText)))
     .addSubcommand((s) => s.setName('desligar').setDescription('Para de postar'))
     .addSubcommand((s) => s.setName('agora').setDescription('Manda um desenho agora')),
+  cmd('suporte', 'Atendimento em tópicos privados')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
+    .addSubcommand((s) => s.setName('ligar').setDescription('Põe o painel de atendimento no canal de suporte')
+      .addChannelOption((o) => o.setName('canal').setDescription('Sem escolher, uso o canal com "suporte" no nome').addChannelTypes(ChannelType.GuildText)))
+    .addSubcommand((s) => s.setName('desligar').setDescription('Tira o painel'))
+    .addSubcommand((s) => s.setName('lista').setDescription('Mostra os atendimentos abertos')),
   new ContextMenuCommandBuilder().setName('Ver perfil').setType(ApplicationCommandType.User).setContexts(InteractionContextType.Guild),
 ].map((c) => c.toJSON());

@@ -12,7 +12,7 @@ const SO_EU = MessageFlags.Ephemeral;
  * Liga os cliques e comandos às regras.
  * Todo clique é tratado como pedido de quem clicou: o texto do botão nunca prova permissão.
  */
-export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, musica, cores = criarCores({ s }), buscar = fetch }) {
+export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, musica, suporte, cores = criarCores({ s }), buscar = fetch }) {
   const ficha = (membro) => ({
     id: membro.id, nome: membro.displayName, avatar: membro.displayAvatarURL({ extension: 'png', size: 256, forceStatic: true }), entrouEm: membro.joinedAt,
   });
@@ -151,6 +151,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
       }
       return dizer(i, ligado);
     },
+    async suporte(i) { exigirStaff(i); await suporte.comando(i); },
     async mod(i) {
       exigirStaff(i);
       const sub = i.options.getSubcommand();
@@ -346,6 +347,13 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
         await s.editar(eu(i), (p) => aplicarTema(p, id));
         return editor(i, { aba: 'tema', nota: `${nomeDoItem(`tema:${id}`)} aplicado. Clique em Salvar para todo mundo ver.` });
       },
+    },
+    tic: {
+      novo: (i) => i.showModal(t.formTicket()),
+      criar: (i) => suporte.criar(i),
+      atender: (i, id) => { exigirStaff(i); return suporte.atender(i, id); },
+      fechar: (i, id) => suporte.fechar(i, id, ehStaff(i)),
+      reabrir: (i, id) => { exigirStaff(i); return suporte.reabrir(i, id); },
     },
     mus: musica?.rotas ?? {},
     pri: {

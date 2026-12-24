@@ -8,6 +8,7 @@ import { CORES } from '../cores.js';
 import { GANHOS, PRECOS, itensDaLoja, nomeDoItem, quantia } from '../loja.js';
 import { LIMITES } from '../perfil.js';
 import { BLOCOS, CONQUISTAS, FONTES, MOLDURAS, TEMAS } from '../render/catalogo.js';
+import { ASSUNTOS } from '../servicos/suporte.js';
 
 /** Texto de membro mostrado como foi escrito, sem virar link disfarçado nem formatação. */
 export const seguro = (t) => escapeMarkdown(String(t), { maskedLink: true, heading: true, bulletedList: true, numberedList: true })
@@ -334,4 +335,45 @@ export const telaImagemStaff = (dono, img) => ({
 
 export const telaRegistro = (itens) => ({
   content: itens.length ? cortar(itens.map((r) => `${quando(r.criado_em)} <@${r.staff}> ${seguro(r.acao)}: ${/^\d+$/.test(r.alvo) ? `<@${r.alvo}>` : seguro(r.alvo)}. ${cortar(seguro(r.motivo), 90)}`).join('\n'), 2000) : 'Nenhuma ação registrada.',
+});
+
+// ---------- suporte ----------
+const BALCAO = 0x1f4e5f;
+const numeroDoTicket = (id) => String(id).padStart(4, '0');
+export const telaSuporte = (png) => quadro({
+  cor: BALCAO, png, nome: 'suporte.png', descricao: 'Atendimento: abra um atendimento e fale com a staff em particular',
+  texto: 'Clique no botão, escolha o assunto e conte o que houve. Abro um tópico que só você e a staff veem.',
+  linhas: [linha(botao('tic:novo', 'Abrir atendimento', Success))],
+});
+
+export const formTicket = () => new ModalBuilder().setCustomId('tic:criar').setTitle('Abrir atendimento').addLabelComponents(
+  new LabelBuilder().setLabel('Assunto').setStringSelectMenuComponent(menu('assunto', 'Escolha um', Object.entries(ASSUNTOS)).setRequired(true)),
+  new LabelBuilder().setLabel('O que está acontecendo?').setDescription('Depois você pode mandar mais mensagens e prints. Nunca envie senhas.')
+    .setTextInputComponent(new TextInputBuilder().setCustomId('texto').setStyle(TextInputStyle.Paragraph).setMaxLength(1000).setRequired(true)),
+);
+export const formFecharTicket = (ticket) => new ModalBuilder().setCustomId(`tic:fechar:${ticket.id}`).setTitle(`Fechar o atendimento ${numeroDoTicket(ticket.id)}?`).addLabelComponents(
+  new LabelBuilder().setLabel('Como terminou? (opcional)').setDescription('Aparece no tópico e no canal da staff.')
+    .setTextInputComponent(new TextInputBuilder().setCustomId('nota').setStyle(TextInputStyle.Paragraph).setMaxLength(500).setRequired(false)),
+);
+
+/** Primeira mensagem do tópico. */
+export const telaTicket = (ticket, pedido) => quadro({
+  cor: BALCAO,
+  texto: `## Atendimento ${numeroDoTicket(ticket.id)}\n**Assunto:** ${ASSUNTOS[ticket.assunto]}\n**Aberto por:** <@${ticket.membro}>\n\n${seguro(pedido)}\n\n-# Alguém da staff responde aqui. Nunca envie senhas, nem se pedirem.`,
+  linhas: [linha(botao(`tic:atender:${ticket.id}`, 'Atender (staff)', Primary), botao(`tic:fechar:${ticket.id}`, 'Fechar atendimento', Danger))],
+});
+export const telaTicketStaff = (ticket, pedido) => ({
+  content: cortar(`**Atendimento ${numeroDoTicket(ticket.id)}** · ${ASSUNTOS[ticket.assunto]}\nDe <@${ticket.membro}> em <#${ticket.topico}>\n${seguro(cortar(pedido, 300))}`, 2000),
+  components: [linha(botao(`tic:atender:${ticket.id}`, 'Atender', Success), botao(`tic:fechar:${ticket.id}`, 'Fechar'))],
+});
+const nota = (texto) => (texto ? `\n${seguro(texto)}` : '');
+export const telaTicketFechado = (quem, texto) => ({ content: cortar(`**Atendimento fechado** por <@${quem}>.${nota(texto)}\nSe precisar de mais ajuda, abra outro no canal de suporte.`, 2000) });
+export const telaTicketFechadoStaff = (ticket, quem, texto) => ({
+  content: cortar(`**Atendimento ${numeroDoTicket(ticket.id)} fechado** por <@${quem}>: <#${ticket.topico}>${nota(texto)}`, 2000),
+  components: [linha(botao(`tic:reabrir:${ticket.id}`, 'Reabrir'))],
+});
+export const telaTickets = (lista) => ({
+  content: lista.length
+    ? cortar(`**${lista.length} ${lista.length === 1 ? 'atendimento aberto' : 'atendimentos abertos'}**\n${lista.slice(0, 15).map((x) => `- ${x.topico ? `<#${x.topico}>` : numeroDoTicket(x.id)} · ${ASSUNTOS[x.assunto]} · ${quando(x.criado_em)} · ${x.atendente ? `com <@${x.atendente}>` : '**esperando**'}`).join('\n')}${lista.length > 15 ? `\n…e mais ${lista.length - 15}.` : ''}`, 2000)
+    : 'Nenhum atendimento aberto.',
 });

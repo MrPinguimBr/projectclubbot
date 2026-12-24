@@ -96,7 +96,7 @@ const reduzir = async (nome) => {
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   writeFileSync(`${pasta}/img/tela-${nome}.webp`, await c.encode('webp', 86));
 };
-const TELAS = { loja: 'Vitrine da loja', 'loja-cor': 'Uma cor no balcão', clubes: 'Mural dos clubes', clube: 'Página de um clube' };
+const TELAS = { loja: 'Vitrine da loja', 'loja-cor': 'Uma cor no balcão', clubes: 'Mural dos clubes', clube: 'Página de um clube', suporte: 'Painel do suporte' };
 for (const nome of Object.keys(TELAS)) await reduzir(nome);
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -118,6 +118,9 @@ const DETALHE = {
   'clubnet ligar': 'O bot manda um desenho do antigo Miiverse a cada 30 minutos nesse canal. São 402, sem repetir até passar por todos.',
   'clubnet desligar': 'Ligar de novo continua de onde parou.',
   'clubnet agora': 'Bom para testar. A contagem dos 30 minutos recomeça.',
+  'suporte ligar': 'Usa o canal com "suporte" no nome. Cada pedido vira um tópico privado, que só a pessoa e a staff veem.',
+  'suporte desligar': 'Os atendimentos abertos continuam até alguém fechar.',
+  'suporte lista': 'Mostra o assunto, há quanto tempo está aberto e quem está cuidando.',
   'mod suspender': 'Por 1, 7 ou 30 dias, ou até a staff liberar. A pessoa vê o motivo.',
   'mod liberar': 'Encerra a suspensão antes do prazo.',
   'mod palavras': 'Vale a palavra inteira, com ou sem acento.',
@@ -190,7 +193,7 @@ nav div{display:flex;gap:4px;overflow-x:auto;flex:1}nav a{color:inherit;font-wei
 #busca{flex:0 1 220px;font:inherit;height:44px;padding:0 12px;border:2px solid #0c2b2e;background:#fff;color:#0c2b2e;border-radius:0}#busca::placeholder{color:#4a6264}
 @media(max-width:600px){nav{flex-wrap:wrap;gap:4px}nav div{flex-basis:100%}#busca{flex:1 1 100%}}
 </style>
-<nav><div>${[['comandos', 'Comandos'], ['temas', 'Temas'], ['telas', 'Loja e clubes'], ['cores', 'Cores'], ['conquistas', 'Conquistas'], ['pecas', 'Peças'], ['limites', 'Limites'], ['proximos', 'Próximos']].map(([i, n]) => `<a href="#${i}">${n}</a>`).join('')}</div><input id=busca type=search placeholder="Buscar" aria-label="Buscar comando ou cosmético"></nav>
+<nav><div>${[['comandos', 'Comandos'], ['temas', 'Temas'], ['telas', 'Telas'], ['cores', 'Cores'], ['conquistas', 'Conquistas'], ['pecas', 'Peças'], ['limites', 'Limites'], ['proximos', 'Próximos']].map(([i, n]) => `<a href="#${i}">${n}</a>`).join('')}</div><input id=busca type=search placeholder="Buscar" aria-label="Buscar comando ou cosmético"></nav>
 <style>
 main{padding-block:8px 40px}section{padding-block:36px 12px}.nota{color:var(--sub);margin:6px 0 0;max-width:68ch}h2+ul,.nota+ul,.nota+dl,h2+dl{margin-top:20px}
 .lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));column-gap:40px}.lista li{padding:14px 0;border-top:2px solid var(--fio)}
@@ -207,7 +210,7 @@ footer{background:#0c6468;color:#fff;padding-block:24px}
 <p id=nada hidden>Nada com esse nome. Tente outra palavra.</p>
 ${secao('comandos', 'Comandos', 'Digite no servidor. O que aparece em rosa é o que o comando pede.', `<ul class=lista>${comandos.filter((c) => !c.staff).map(linhaComando).join('')}</ul><h3 class=sub>Só para a staff</h3><ul class=lista>${comandos.filter((c) => c.staff).map(linhaComando).join('')}</ul><h3 class=sub>Botões</h3><ul class=lista>${BOTOES.map(([a, b]) => `<li class=item data-b="botao ${esc(a + b)}"><h3>${a}</h3><p>${b}</p></li>`).join('')}</ul>`)}
 ${secao('temas', 'Temas', 'Cada tema é um pacote fechado: fundo, cores, fontes, moldura e caixas vêm juntos, e só dá para trocar o tema inteiro. Os textos e as imagens da pessoa continuam. As pessoas das imagens são exemplos.', galeria('tema', TEMAS, 'temas'))}
-${secao('telas', 'Loja e clubes', 'Como aparecem no Discord. As pessoas e os clubes são exemplos.', galeria('tela', TELAS, 'temas'))}
+${secao('telas', 'Loja, clubes e suporte', 'Como aparecem no Discord. As pessoas e os clubes são exemplos.', galeria('tela', TELAS, 'temas'))}
 ${secao('cores', 'Cores', 'Mudam a cor do nome no servidor. Escolha uma em /cores; as que têm preço são da /loja.', `<ul class=lista>${Object.entries(CORES).map(([id, c]) => `<li class=item data-b="cor ${esc(`${c.nome} ${id}`)}"><h3><i class=amostra style="background:#${c.cor.toString(16).padStart(6, '0')}"></i>${esc(c.nome)}</h3><p>${preco(`cor:${id}`)}</p></li>`).join('')}</ul>`)}
 ${secao('conquistas', 'Conquistas', 'Cada uma vem uma vez só e nunca é perdida.', `<ul class="grade mini">${Object.entries(CONQUISTAS).map(([id, q]) => `<li class=item data-b="conquista ${esc(`${q.nome} ${id} ${q.como} ${q.metal}`)}"><img src="img/conquista-${id}.webp" alt="${esc(q.nome)}" loading=lazy><b>${esc(q.nome)}</b><span>${esc(q.como)}</span><code>${id}</code></li>`).join('')}</ul>`)}
 ${secao('pecas', 'Peças para temas novos', 'Ninguém escolhe estas peças no bot. Elas servem para montar temas: use os códigos para pedir um tema novo.', `<h3 class=sub>Fontes</h3>${galeria('fonte', FONTES)}<h3 class=sub>Molduras</h3>${galeria('moldura', MOLDURAS, 'mini')}<h3 class=sub>Desenhos de fundo</h3>${galeria('padrao', PADROES)}<h3 class=sub>Bordas das caixas</h3>${galeria('borda', BORDAS)}<h3 class=sub>Títulos das caixas</h3>${galeria('titulo', TITULOS)}`)}

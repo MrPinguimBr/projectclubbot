@@ -6,6 +6,7 @@ import { createCanvas } from '@napi-rs/canvas';
 import { carregarFontes, fonte } from '../src/render/fontes.js';
 import { itensDaLoja } from '../src/loja.js';
 import { desenharClube, desenharMural } from '../src/render/clubes.js';
+import { desenharBalcao } from '../src/render/suporte.js';
 import { desenharItem, desenharVitrine } from '../src/render/loja.js';
 import { desenharPerfil } from '../src/render/index.js';
 
@@ -85,4 +86,5 @@ if (!cheio) {
   writeFileSync('previas/clube.png', await desenharClube({ ...clubes[0], pessoas: gente(12) }));
   writeFileSync('previas/clube-cheio.png', await desenharClube({ nome: 'W'.repeat(32), foto: clubes[3].foto, pessoas: gente(57) }));
   writeFileSync('previas/clube-vazio.png', await desenharClube({ ...clubes[1], pessoas: [] }));
+  writeFileSync('previas/suporte.png', await desenharBalcao());
 }

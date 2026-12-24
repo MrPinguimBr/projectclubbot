@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { ErroUsuario } from '../erros.js';
 import { criarColecao } from './colecao.js';
+import { criarServicosDoSuporte } from './suporte.js';
 import { criarServicosDaCarteira } from './carteira.js';
 import { criarServicosDeNiveis } from './niveis.js';
 import { criarServicosDoPainel } from './painel.js';
@@ -83,6 +84,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
   const hoje = () => agora().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
   const painel = criarServicosDoPainel(bd, { um, agora });
   const projectNet = criarServicosDoProjectNet(bd, { um, agora, registrar: (...a) => registrar(...a) });
+  const suporte = criarServicosDoSuporte(bd, { um, agora, registrar: (...a) => registrar(...a) });
   const carteira = criarServicosDaCarteira(bd, { um, membro, avisar, exigirAtivo, agora, hoje, registrar: (...a) => registrar(...a) });
   const colecao = criarColecao(bd, { agora, um, membro, exigirAtivo, avisar, somar: carteira.somar });
   const niveis = criarServicosDeNiveis(bd, { um, garantirMembro, pagarNiveis: carteira.pagarNiveis });
@@ -476,6 +478,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
       nivel: (await t('select xp, mensagens, minutos from niveis where membro = $1'))[0] ?? null,
       carteira: await carteira.verCarteira(id),
       compras: await t('select item, moedas, gemas, comprado_em from compras where membro = $1 order by comprado_em'),
+      atendimentos: await t('select id, assunto, criado_em, fechado_em from tickets where membro = $1 order by id'),
       figurinhas: await t('select id, quantidade, primeira_em from figurinhas where membro = $1 order by id'),
       amigos: await t('select amigo, posicao from top8 where dono = $1 order by posicao'),
       clube: await t('select c.nome, m.entrou_em from clube_membros m join clubes c on c.id = m.clube where m.membro = $1'),
@@ -593,7 +596,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
   }
 
   return {
-    ...colecao, ...painel, ...projectNet, ...niveis, ...carteira, lerCargosDeCor, guardarCargosDeCor, guardarBanner, limparPerfil,
+    ...colecao, ...painel, ...projectNet, ...suporte, ...niveis, ...carteira, lerCargosDeCor, guardarCargosDeCor, guardarBanner, limparPerfil,
     garantirMembro, atualizarMembro, saiu, exigirAtivo, perfil, rascunho, editar, publicar, descartar, desfazer, dadosDoDesenho,
     guardarImagem, aprovarImagem, removerImagem, enviarRecado, listarRecados, lerItem, apagarRecado,
     enviarDepoimento, listarDepoimentos, proximoPendente, aceitarDepoimento, apagarDepoimento,
