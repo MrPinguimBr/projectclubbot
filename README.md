@@ -50,6 +50,7 @@ O banco fica na pasta `dados/`. Não precisa instalar PostgreSQL.
 | `/clubes` | Mostra os clubes, entra, troca e sai. O dono do servidor também cria, edita e apaga |
 | `/cores` | Escolhe a cor do nome no servidor, por cargo |
 | `/loja` | Vende temas e cores por moedas e gemas, com prévia |
+| `/minigames` | Caça ao tesouro e blackjack, valendo moedas |
 | `/tocar` | Toca uma música na sua call: nome, link do Audius ou um MP3 |
 | `/jukebox` | Traz o painel da música para o fim do chat |
 | `/ranking` | Mostra quem tem mais XP |
@@ -94,6 +95,8 @@ São 402 desenhos, guardados em `src/projectnet` e vistos um a um antes de entra
 
 **Moedas e gemas:** aparecem no perfil. Cada nível rende 100 moedas, cada 5 níveis rendem 1 gema, cada conquista rende 1 gema e o bônus do dia, em `/loja`, dá 20 moedas. O dono também dá ou tira no painel web, em **Membros**. Preços e ganhos ficam em `src/loja.js`.
 
+**Minigames:** `/minigames` abre um menu só para quem usou o comando. Na caça ao tesouro, são 4 pás em um mapa de 25 casas, com pistas de distância: 15 moedas, mais 3 por pá que sobrar. O blackjack é contra o Robbie, que para no 17: 10 moedas, ou 15 com 21 nas duas primeiras cartas. Ninguém aposta: perder não custa nada. Os prêmios somam até 60 moedas por dia. A partida fica guardada, então dá para fechar e continuar. Prêmios, limite e regras ficam em `src/jogos.js`.
+
 ## Backup
 
 ```bash
@@ -114,6 +117,7 @@ npm run previa    # desenha os temas na pasta previas/
 |---|---|
 | `src/servicos` | Regras do bot, sem nada do Discord |
 | `src/loja.js`, `src/cores.js` | O que a loja vende, preços, ganhos e as cores |
+| `src/jogos.js` | Regras, prêmios e limite dos minigames |
 | `src/render` | Desenho do perfil; `catalogo.js` tem os temas e as peças para criar outros |
 | `src/discord` | Comandos, telas e cliques |
 | `src/musica` | Catálogo, conversão do som e fila da jukebox |

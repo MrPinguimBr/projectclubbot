@@ -6,6 +6,7 @@ import { createCanvas } from '@napi-rs/canvas';
 import { carregarFontes, fonte } from '../src/render/fontes.js';
 import { itensDaLoja } from '../src/loja.js';
 import { desenharClube, desenharMural } from '../src/render/clubes.js';
+import { desenharBlackjack, desenharMenuDeJogos, desenharTesouro } from '../src/render/minigames.js';
 import { desenharBalcao } from '../src/render/suporte.js';
 import { desenharItem, desenharVitrine } from '../src/render/loja.js';
 import { desenharPerfil } from '../src/render/index.js';
@@ -87,4 +88,13 @@ if (!cheio) {
   writeFileSync('previas/clube-cheio.png', await desenharClube({ nome: 'W'.repeat(32), foto: clubes[3].foto, pessoas: gente(57) }));
   writeFileSync('previas/clube-vazio.png', await desenharClube({ ...clubes[1], pessoas: [] }));
   writeFileSync('previas/suporte.png', await desenharBalcao());
+  const k = (figura, naipe) => ({ figura, naipe });
+  const jogos = { tesouro: { jogadas: 9, vitorias: 7, aberta: false }, blackjack: { jogadas: 3, vitorias: 1, aberta: true } };
+  const cavadas = [{ casa: 6, pista: 'morno' }, { casa: 18, pista: 'quente' }, { casa: 20, pista: 'frio' }];
+  const dia = { recebeu: 0, premio: 0, hoje: 24, limite: 60 };
+  writeFileSync('previas/minigames.png', await desenharMenuDeJogos({ moedas: 1240, gemas: 3, hoje: 24, limite: 60, jogos }));
+  writeFileSync('previas/tesouro.png', await desenharTesouro({ ...dia, cavadas, pas: 1, fim: null, bau: null }));
+  writeFileSync('previas/tesouro-fim.png', await desenharTesouro({ ...dia, cavadas: [...cavadas, { casa: 14, pista: 'bau' }], pas: 0, fim: 'ganhou', bau: 14, premio: 15, recebeu: 15 }));
+  writeFileSync('previas/blackjack.png', await desenharBlackjack({ ...dia, eu: [k('9', 'copas'), k('5', 'paus')], soma: 14, mesa: [k('K', 'ouros'), null], somaDaMesa: 10, fim: null }));
+  writeFileSync('previas/blackjack-fim.png', await desenharBlackjack({ ...dia, eu: [k('2', 'copas'), k('A', 'espadas'), k('3', 'ouros'), k('4', 'paus'), k('10', 'espadas')], soma: 20, mesa: [k('Q', 'ouros'), k('8', 'paus')], somaDaMesa: 18, fim: 'ganhou', premio: 10, recebeu: 6 }));
 }

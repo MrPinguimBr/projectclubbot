@@ -4,6 +4,7 @@ import { criarColecao } from './colecao.js';
 import { criarServicosDoSuporte } from './suporte.js';
 import { criarServicosDaCarteira } from './carteira.js';
 import { criarServicosDeNiveis } from './niveis.js';
+import { criarServicosDosMinigames } from './minigames.js';
 import { criarServicosDoPainel } from './painel.js';
 import { criarServicosDoProjectNet } from './projectnet.js';
 import { LIMITES, imagensDoPerfil, limparTexto, normalizar, perfilPadrao, textosDoPerfil } from '../perfil.js';
@@ -12,8 +13,8 @@ const MIN = 60_000;
 const DIA = 24 * 60 * MIN;
 export const POR_PAGINA = 5;
 
-/** Todas as regras do bot. Não conhece o Discord. `agora` pode ser trocado nos testes. */
-export function criarServicos(bd, { agora = () => new Date() } = {}) {
+/** Todas as regras do bot. Não conhece o Discord. `agora` e `sortear` podem ser trocados nos testes. */
+export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
   const antes = (ms) => new Date(agora().getTime() - ms);
   const um = async (q, sql, params) => (await q(sql, params))[0] ?? null;
 
@@ -86,6 +87,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
   const projectNet = criarServicosDoProjectNet(bd, { um, agora, registrar: (...a) => registrar(...a) });
   const suporte = criarServicosDoSuporte(bd, { um, agora, registrar: (...a) => registrar(...a) });
   const carteira = criarServicosDaCarteira(bd, { um, membro, avisar, exigirAtivo, agora, hoje, registrar: (...a) => registrar(...a) });
+  const minigames = criarServicosDosMinigames(bd, { um, membro, exigirAtivo, hoje, sortear, somar: carteira.somar });
   const colecao = criarColecao(bd, { agora, um, membro, exigirAtivo, avisar, somar: carteira.somar });
   const niveis = criarServicosDeNiveis(bd, { um, garantirMembro, pagarNiveis: carteira.pagarNiveis });
   const lerCargosDeCor = async () => (await um(bd.q, "select valor from configuracao where chave = 'cores'"))?.valor ?? {};
@@ -478,6 +480,8 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
       nivel: (await t('select xp, mensagens, minutos from niveis where membro = $1'))[0] ?? null,
       carteira: await carteira.verCarteira(id),
       compras: await t('select item, moedas, gemas, comprado_em from compras where membro = $1 order by comprado_em'),
+      // O estado de uma partida aberta mostraria a resposta.
+      minigames: await t('select jogo, jogadas, vitorias from partidas where membro = $1 order by jogo'),
       atendimentos: await t('select id, assunto, criado_em, fechado_em from tickets where membro = $1 order by id'),
       figurinhas: await t('select id, quantidade, primeira_em from figurinhas where membro = $1 order by id'),
       amigos: await t('select amigo, posicao from top8 where dono = $1 order by posicao'),
@@ -596,7 +600,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
   }
 
   return {
-    ...colecao, ...painel, ...projectNet, ...suporte, ...niveis, ...carteira, lerCargosDeCor, guardarCargosDeCor, guardarBanner, limparPerfil,
+    ...colecao, ...painel, ...projectNet, ...suporte, ...niveis, ...carteira, ...minigames, lerCargosDeCor, guardarCargosDeCor, guardarBanner, limparPerfil,
     garantirMembro, atualizarMembro, saiu, exigirAtivo, perfil, rascunho, editar, publicar, descartar, desfazer, dadosDoDesenho,
     guardarImagem, aprovarImagem, removerImagem, enviarRecado, listarRecados, lerItem, apagarRecado,
     enviarDepoimento, listarDepoimentos, proximoPendente, aceitarDepoimento, apagarDepoimento,

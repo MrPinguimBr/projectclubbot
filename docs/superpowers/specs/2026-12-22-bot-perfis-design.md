@@ -337,3 +337,11 @@ Depois da primeira versão, em projetos separados: comunidades, atividades, e mo
 ## 11. Decisões de quem constrói
 
 Nomes de arquivos e tabelas, desenho exato dos temas e das molduras, quais fontes livres usar e os textos de botões e mensagens, sempre em português do Brasil.
+
+## Minigames (0.21.0)
+
+- `/minigames` abre um menu em imagem, só para quem usou, com caça ao tesouro e blackjack.
+- Sem aposta: perder não custa nada. Vitória rende moedas, até 60 por dia somando os dois jogos.
+- Caça ao tesouro: mapa 5 × 5, 4 pás, pistas pela distância em passos. Simulação: quem segue as pistas ganha perto de 93%; no chute, 16%.
+- Blackjack: baralho novo por partida, o Robbie compra até 17, ás vale 1 ou 11.
+- Uma partida por jogo e por pessoa, guardada no banco. O baú e a carta virada nunca vão para a tela, para o texto alternativo nem para o arquivo de dados antes do fim.

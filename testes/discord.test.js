@@ -25,8 +25,8 @@ async function palco(t, extra = {}) {
   async function agir(quem, { id, valores, campos, comando, membro, arquivo, publica = false, sub, opcoes = {}, membros, banner = null }) {
     const saidas = [];
     const pessoa = (uid) => ({ id: uid, displayName: { [ANA]: 'Ana', [BIA]: 'Bia' }[uid] ?? 'Staff', user: { bot: false }, joinedAt: new Date('2025-01-01'), displayAvatarURL: () => 'https://cdn.discordapp.com/a.png' });
-    // As telas de clubes e da loja são V2; o perfil, que abre um clube, não.
-    const telaV2 = !publica && /^(clu|loj):/.test(id ?? '');
+    // As telas de clubes, da loja e dos minigames são V2; o perfil, que abre um clube, não.
+    const telaV2 = !publica && /^(clu|loj|jog):/.test(id ?? '');
     const i = {
       customId: id, commandName: comando, values: valores, guildId: GUILD, guild: { ownerId: STAFF, ...extra.discord?.servidor }, user: { id: quem }, deferred: false, replied: false,
       member: { ...pessoa(quem), roles: { cache: new Map(quem === STAFF ? [[CARGO, 1]] : []) } }, memberPermissions: new PermissionsBitField(),
@@ -80,7 +80,7 @@ const ehPremio = (r) => r.content?.startsWith('🏅');
 const ultimo = (s) => s.filter((r) => !ehPremio(r)).at(-1);
 
 test('os comandos são válidos e sem nomes repetidos', () => {
-  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 17);
+  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 18);
 });
 
 test('texto de membro não vira link disfarçado nem marcação', () => {
@@ -468,4 +468,32 @@ test('suporte: explica quando falta canal ou permissão', async (t) => {
     const { agir } = await palco(t, { discord: discordDeMentira(opcoes) });
     assert.match(ultimo(await agir(STAFF, { comando: 'suporte', sub: 'ligar' })).content, resposta);
   }
+});
+
+test('minigames: menu, mapa com 25 casas e blackjack até o fim', async (t) => {
+  const { agir, s } = await palco(t);
+  const fim = (saidas) => saidas.filter((x) => x.tipo === 'edit').at(-1);
+  const ids = (m) => todos(m.components.map((c) => c.toJSON?.() ?? c)).filter((c) => c.custom_id);
+  const menu = await agir(ANA, { comando: 'minigames' });
+  assert.equal(menu[0].so_eu, true);
+  assert.deepEqual(ids(fim(menu)).map((b) => b.custom_id), ['jog:jogar:tesouro', 'jog:jogar:blackjack']);
+
+  let tela = fim(await agir(ANA, { id: 'jog:jogar:tesouro' }));
+  assert.equal(ids(tela).filter((b) => b.custom_id.startsWith('jog:cavar:')).length, 25);
+  for (let k = 0; k < 4; k++) {
+    const livre = ids(tela).find((b) => b.custom_id.startsWith('jog:cavar:') && !b.disabled);
+    if (!livre) break;
+    assert.doesNotMatch(tela.alt, /baú estava|achou/);
+    tela = fim(await agir(ANA, { id: livre.custom_id }));
+  }
+  assert.match(tela.alt, /O baú estava em|Você achou/);
+  assert.ok(ids(tela).filter((b) => b.custom_id.startsWith('jog:cavar:')).every((b) => b.disabled));
+  assert.ok(ids(tela).some((b) => b.custom_id === 'jog:jogar:tesouro'));
+
+  tela = fim(await agir(ANA, { id: 'jog:jogar:blackjack' }));
+  const parar = ids(tela).find((b) => b.custom_id.startsWith('jog:parar:'));
+  if (parar) { assert.match(tela.alt, /carta virada/); tela = fim(await agir(ANA, { id: parar.custom_id })); }
+  assert.doesNotMatch(tela.alt, /carta virada/);
+  assert.equal((await s.verMinigames(ANA)).jogos.blackjack.jogadas, 1);
+  assert.ok(ehV2(fim(await agir(ANA, { id: 'jog:abrir' }))));
 });

@@ -103,6 +103,8 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
     const estado = await s.abrirLoja(i.user.id);
     await i.editReply(t.telaItemDaLoja(item, estado, await galeria.item(i.user.id, item, estado), nota));
   }
+  const minigames = async (i) => { const estado = await s.verMinigames(i.user.id); await i.editReply(t.telaMinigames(estado, await galeria.menuDeJogos(estado))); };
+  const partida = async (i, v) => i.editReply((v.jogo === 'tesouro' ? t.telaTesouro : t.telaBlackjack)(v, await galeria.partida(v)));
   const privacidade = async (i) => i.editReply(t.telaPrivacidade(await s.preferencias(i.user.id), await s.listarBloqueados(i.user.id), (await s.verNivel(i.user.id)).ligado));
 
   /** Botões em mensagens públicas abrem uma resposta só para quem clicou; nas privadas, atualizam a tela. */
@@ -128,6 +130,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
     async ranking(i) { await i.deferReply(); await i.editReply(t.telaRanking(await s.ranking(), await s.verNivel(i.user.id), i.user.id)); },
     cores: (i) => cores.abrir(i),
     loja: async (i) => { await i.deferReply({ flags: SO_EU }); await loja(i); },
+    minigames: async (i) => { await i.deferReply({ flags: SO_EU }); await minigames(i); },
     ...musica?.comandos,
     async clubnet(i) {
       await i.deferReply({ flags: SO_EU });
@@ -347,6 +350,13 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
         await s.editar(eu(i), (p) => aplicarTema(p, id));
         return editor(i, { aba: 'tema', nota: `${nomeDoItem(`tema:${id}`)} aplicado. Clique em Salvar para todo mundo ver.` });
       },
+    },
+    jog: {
+      abrir: async (i) => { await i.deferUpdate(); await minigames(i); },
+      jogar: async (i, jogo) => { await i.deferUpdate(); await partida(i, await s.jogar(eu(i), jogo)); },
+      cavar: async (i, numero, casa) => { await i.deferUpdate(); await partida(i, await s.cavar(eu(i), numero, casa)); },
+      pedir: async (i, numero, cartas) => { await i.deferUpdate(); await partida(i, await s.pedirCarta(eu(i), numero, cartas)); },
+      parar: async (i, numero, cartas) => { await i.deferUpdate(); await partida(i, await s.pararCartas(eu(i), numero, cartas)); },
     },
     tic: {
       novo: (i) => i.showModal(t.formTicket()),

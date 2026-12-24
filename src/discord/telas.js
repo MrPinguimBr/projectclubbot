@@ -6,6 +6,7 @@ import {
 } from 'discord.js';
 import { CORES } from '../cores.js';
 import { GANHOS, PRECOS, itensDaLoja, nomeDoItem, quantia } from '../loja.js';
+import { JOGOS, LADO, PAS, PISTAS, nomeDaCasa } from '../jogos.js';
 import { LIMITES } from '../perfil.js';
 import { BLOCOS, CONQUISTAS, FONTES, MOLDURAS, TEMAS } from '../render/catalogo.js';
 import { ASSUNTOS } from '../servicos/suporte.js';
@@ -269,6 +270,50 @@ export function telaItemDaLoja(item, estado, png, nota) {
   });
 }
 
+// ---------- minigames ----------
+const ROXO = 0x2b2350;
+const premioEmTexto = (v) => (v.fim !== 'ganhou' ? '' : v.recebeu ? ` Você ganhou ${quantia({ moedas: v.recebeu })}.` : ' O prêmio de hoje já acabou, mas dá para continuar jogando.');
+
+export function telaMinigames(estado, png) {
+  const { jogos, hoje, limite } = estado;
+  const abrir = (jogo, estilo) => botao(`jog:jogar:${jogo}`, `${jogos[jogo].aberta ? 'Continuar: ' : ''}${JOGOS[jogo]}`, estilo);
+  return quadro({
+    cor: ROXO, png, nome: 'minigames.png',
+    descricao: `Minigames. Caça ao tesouro: ache o baú com ${PAS} pás, ${jogos.tesouro.vitorias} vitória(s). Blackjack: chegue perto de 21, ${jogos.blackjack.vitorias} vitória(s). Perder não custa nada. Prêmio de hoje: ${hoje} de ${limite} moedas. Você tem ${saldo(estado)}.`,
+    linhas: [linha(abrir('tesouro', Primary), abrir('blackjack', Success))],
+  });
+}
+
+const depoisDoJogo = (v) => linha(...(v.fim ? [botao(`jog:jogar:${v.jogo}`, 'Jogar de novo', Success)] : []), botao('jog:abrir', 'Minigames'));
+
+/** Um botão para cada casa do mapa, na mesma posição da imagem. */
+export function telaTesouro(v, png) {
+  const casa = (n) => {
+    const p = v.cavadas.find((k) => k.casa === n)?.pista;
+    const estilo = p === 'bau' ? Success : p === 'pelando' || p === 'quente' ? Danger : p === 'morno' ? Primary : ButtonStyle.Secondary;
+    return botao(`jog:cavar:${v.numero}:${n}`, nomeDaCasa(n), estilo, Boolean(p || v.fim));
+  };
+  const fim = v.fim === 'ganhou' ? `Você achou o baú!${premioEmTexto(v)}` : v.fim ? `Acabaram as pás. O baú estava em ${nomeDaCasa(v.bau)}.` : v.pas === 1 ? 'Resta 1 pá.' : `Restam ${v.pas} pás.`;
+  return quadro({
+    cor: 0xd8b36a, png, nome: 'tesouro.png',
+    descricao: `Mapa de ${LADO} por ${LADO} casas. ${v.cavadas.map((k) => `${nomeDaCasa(k.casa)}: ${PISTAS[k.pista] ?? 'baú'}`).join(', ') || 'Nenhuma casa cavada'}. ${fim}`,
+    linhas: [...Array.from({ length: LADO }, (_, y) => linha(...Array.from({ length: LADO }, (_x, x) => casa(y * LADO + x)))), depoisDoJogo(v)],
+  });
+}
+
+export function telaBlackjack(v, png) {
+  const mao = (cartas) => cartas.map((k) => (k ? `${k.figura} de ${k.naipe}` : 'uma carta virada')).join(', ');
+  const fim = { ganhou: `Você ganhou!${premioEmTexto(v)}`, perdeu: 'O Robbie ganhou.', empate: 'Empate.', estourou: 'Você passou de 21.' }[v.fim] ?? 'Sua vez.';
+  return quadro({
+    cor: 0x14684a, png, nome: 'blackjack.png',
+    descricao: `Você tem ${v.soma}: ${mao(v.eu)}. O Robbie mostra ${v.somaDaMesa}: ${mao(v.mesa)}. ${fim}`,
+    linhas: [
+      ...(v.fim ? [] : [linha(botao(`jog:pedir:${v.numero}:${v.eu.length}`, 'Pedir carta', Primary), botao(`jog:parar:${v.numero}:${v.eu.length}`, 'Parar', Danger))]),
+      depoisDoJogo(v),
+    ],
+  });
+}
+
 // ---------- avisos e privacidade ----------
 export function telaAvisos(avisos, pendente) {
   const partes = [];
@@ -295,7 +340,7 @@ export function telaPrivacidade(m, bloqueados, xpLigado = true) {
       `**Resumo por mensagem direta:** ${m.dm_ligada ? 'ligado, no máximo um por dia.' : 'desligado.'}`,
       `**Níveis e XP:** ${xpLigado ? 'ligado. Conto quantas mensagens você manda e seus minutos em call.' : 'desligado. Não conto nada seu.'}`,
       '',
-      'Eu guardo seu ID, nome, perfil, imagens, recados, depoimentos, amigos, clube, conquistas, XP, moedas, gemas, compras, bloqueios, visitas (30 dias) e avisos (60 dias). Não leio o texto das conversas. Se você sair, seu perfil some na hora e é apagado em 30 dias.',
+      'Eu guardo seu ID, nome, perfil, imagens, recados, depoimentos, amigos, clube, conquistas, XP, moedas, gemas, compras, partidas dos minigames, bloqueios, visitas (30 dias) e avisos (60 dias). Não leio o texto das conversas. Se você sair, seu perfil some na hora e é apagado em 30 dias.',
       'Denúncias e ações da staff ficam por 180 dias, mesmo que você apague os seus dados.',
     ].join('\n'),
     components: [
