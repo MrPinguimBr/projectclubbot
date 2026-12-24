@@ -2,7 +2,7 @@
 
 Bot de Discord com perfis personalizados no estilo das redes sociais antigas: temas prontos, banner, Piclog, recados, depoimentos, amigos, clubes, conquistas, níveis e uma jukebox para as calls.
 
-![Os doze temas](docs/imagens/temas.jpg)
+![Os dez temas](docs/imagens/temas.jpg)
 
 ## 1. Criar o bot no Discord
 
@@ -44,9 +44,8 @@ O banco fica na pasta `dados/`. Não precisa instalar PostgreSQL.
 | Comando | Faz |
 |---|---|
 | `/perfil` | Mostra um perfil |
-| `/editar` | Abre o editor, com prévia |
+| `/editar` | Abre o editor, com prévia: tema, Piclog, textos, amigos e blocos |
 | `/recado`, `/depoimento` | Escreve para alguém |
-| `/amigos` | Escolhe os amigos que aparecem no perfil |
 | `/conquistas` | Mostra as conquistas e destaca até 4 |
 | `/clubes` | Mostra os clubes, entra, troca e sai. O dono do servidor também cria, edita e apaga |
 | `/cores` | Escolhe a cor do nome no servidor, por cargo |
@@ -80,11 +79,11 @@ O Client Secret é uma senha: só vai nas variáveis de ambiente. Sem essas duas
 
 No PC, use `PAINEL_URL=http://localhost:3000` e adicione `http://localhost:3000/voltar` nos Redirects.
 
-## 5. Project Net
+## 5. ClubNet
 
-`/projectnet ligar` escolhe um canal, e o bot manda nele um desenho do antigo Miiverse a cada 30 minutos. `/projectnet agora` manda um na hora e `/projectnet desligar` para. Só a staff usa.
+`/clubnet ligar` escolhe um canal, e o bot manda nele um desenho do antigo Miiverse a cada 30 minutos. `/clubnet agora` manda um na hora e `/clubnet desligar` para. Só a staff usa.
 
-São 402 desenhos, guardados em `src/projectnet` e vistos um a um antes de entrar. Quando acabam, a lista recomeça. Os créditos estão em `src/projectnet/CREDITOS.txt`. O bot precisa da permissão **Inserir links** no canal.
+São 402 desenhos, guardados em `src/clubnet` e vistos um a um antes de entrar. Quando acabam, a lista recomeça. Os créditos estão em `src/clubnet/CREDITOS.txt`. O bot precisa da permissão **Inserir links** no canal.
 
 ## 6. Música e níveis
 

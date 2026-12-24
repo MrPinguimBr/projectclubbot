@@ -16,27 +16,32 @@ async function palco(t, extra = {}) {
   const base = await montar(t);
   const paraStaff = [];
   const tratar = criarInteracoes({
-    s: base.s, galeria: criarGaleria(base.s, { buscar: async () => { throw new Error('sem rede'); }, desenhar: async () => Buffer.from('png'), ...extra }),
+    s: base.s, galeria: criarGaleria(base.s, { buscar: async () => { throw new Error('sem rede'); }, desenhar: async () => createCanvas(16, 9).toBuffer('image/png'), ...extra }),
     config: { guildId: GUILD, staffRoleId: CARGO }, avisarStaff: async (m) => paraStaff.push(conferir(m)), ...extra,
   });
   /** Simula um clique, formulário ou comando e devolve tudo o que o bot respondeu. */
   async function agir(quem, { id, valores, campos, comando, membro, arquivo, etiqueta, publica = false, sub, opcoes = {}, membros, banner = null }) {
     const saidas = [];
     const pessoa = (uid) => ({ id: uid, displayName: { [ANA]: 'Ana', [BIA]: 'Bia' }[uid] ?? 'Staff', user: { bot: false }, joinedAt: new Date('2025-01-01'), displayAvatarURL: () => 'https://cdn.discordapp.com/a.png' });
+    // As telas de clubes e da loja são V2; o perfil, que abre um clube, não.
+    const telaV2 = !publica && /^(clu|loj):/.test(id ?? '');
     const i = {
       customId: id, commandName: comando, values: valores, guildId: GUILD, guild: { ownerId: STAFF }, user: { id: quem }, deferred: false, replied: false,
       member: { ...pessoa(quem), roles: { cache: new Map(quem === STAFF ? [[CARGO, 1]] : []) } }, memberPermissions: new PermissionsBitField(),
       members: new Map((membros ?? []).map((m) => [m, pessoa(m)])), users: new Map(),
-      message: id ? { flags: new MessageFlagsBitField(publica ? 0 : MessageFlags.Ephemeral), content: 'original' } : undefined,
+      message: id ? { flags: new MessageFlagsBitField((publica ? 0 : MessageFlags.Ephemeral) | (telaV2 ? MessageFlags.IsComponentsV2 : 0)), content: 'original' } : undefined,
       options: { getMember: () => (membro ? pessoa(membro) : null), getUser: () => (membro ? { id: membro } : null), getSubcommand: () => sub, getString: (k) => opcoes[k], getInteger: (k) => opcoes[k], getChannel: (k) => opcoes[k] },
       fields: { getTextInputValue: (k) => campos[k] ?? '', getUploadedFiles: (k) => ({ first: () => (k === 'etiqueta' ? etiqueta : arquivo) }) },
       inCachedGuild: () => true, isRepliable: () => true, isChatInputCommand: () => Boolean(comando), isUserContextMenuCommand: () => false,
       isMessageComponent: () => Boolean(id) && !campos && !arquivo, isModalSubmit: () => Boolean(campos || arquivo),
-      deferReply: async (o) => { assert.ok(!i.deferred); i.deferred = true; saidas.push({ tipo: 'espera', so_eu: Boolean(o?.flags) }); },
+      deferReply: async (o) => { assert.ok(!i.deferred); i.deferred = i.nova = true; saidas.push({ tipo: 'espera', so_eu: Boolean(o?.flags) }); },
       deferUpdate: async () => { assert.ok(!i.deferred); i.deferred = true; },
       showModal: async (m) => { assert.ok(!i.deferred, 'formulário depois de responder falha no Discord'); i.replied = true; saidas.push({ tipo: 'form', ...m.toJSON() }); },
       reply: async (m) => { assert.ok(!i.deferred); i.replied = true; saidas.push({ tipo: 'reply', ...conferir(m) }); },
-      editReply: async (m) => { assert.ok(i.deferred); saidas.push({ tipo: 'edit', ...conferir(m) }); },
+      editReply: async (m) => {
+        assert.ok(i.deferred);
+        if (telaV2 && !i.nova) assert.ok(ehV2(m), 'uma mensagem V2 não volta a ser comum');
+        saidas.push({ tipo: 'edit', ...conferir(m) }); },
       client: { users: { fetch: async () => ({ bannerURL: () => banner }) } },
       followUp: async (m) => { assert.ok(saidas.length || i.message, 'aviso antes da tela ocuparia o lugar dela'); saidas.push({ tipo: 'extra', ...conferir(m) }); },
     };
@@ -47,11 +52,23 @@ async function palco(t, extra = {}) {
 }
 
 /** Confere os limites do Discord. O toJSON do discord.js valida o resto. */
+const ehV2 = (m) => Boolean(m.flags & MessageFlags.IsComponentsV2);
+const todos = (cs) => cs.flatMap((c) => [c, ...todos(c.components ?? [])]);
 function conferir(m) {
   assert.ok((m.content ?? '').length <= 2000);
   assert.ok((m.components ?? []).length <= 5, 'no máximo 5 linhas');
   const components = (m.components ?? []).map((c) => c.toJSON());
-  const ids = components.flatMap((c) => c.components.map((x) => x.custom_id)).filter(Boolean);
+  const pecas = todos(components);
+  if (ehV2(m)) {
+    assert.ok(m.content === undefined && m.embeds === undefined, 'V2 não aceita content nem embeds');
+    assert.ok(pecas.length <= 40);
+    const textos = pecas.filter((c) => c.type === 10).map((c) => c.content);
+    assert.ok(textos.every(Boolean) && textos.join('').length <= 4000);
+    const usados = pecas.flatMap((c) => c.items ?? []).map((x) => x.media.url.replace('attachment://', ''));
+    assert.deepEqual(usados, m.files.map((f) => f.name), 'todo arquivo aparece, e toda imagem existe');
+    m = { ...m, texto: textos.join('\n'), alt: pecas.flatMap((c) => c.items ?? []).map((x) => x.description).join('\n') };
+  }
+  const ids = pecas.map((x) => x.custom_id).filter(Boolean);
   assert.equal(new Set(ids).size, ids.length, `botões repetidos: ${ids}`);
   assert.ok(ids.every((x) => x.length <= 100));
   return { ...m, components };
@@ -61,7 +78,7 @@ const ehPremio = (r) => r.content?.startsWith('🏅');
 const ultimo = (s) => s.filter((r) => !ehPremio(r)).at(-1);
 
 test('os comandos são válidos e sem nomes repetidos', () => {
-  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 17);
+  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 16);
 });
 
 test('texto de membro não vira link disfarçado nem marcação', () => {
@@ -83,7 +100,7 @@ test('ver perfil conta a visita, e Mais muda para o dono', async (t) => {
 test('todas as abas e formulários do editor abrem', async (t) => {
   const { agir } = await palco(t);
   assert.match(ultimo(await agir(ANA, { comando: 'editar' })).content, /seu perfil agora/);
-  for (const aba of ['tema', 'piclog', 'textos', 'blocos']) assert.equal(ultimo(await agir(ANA, { id: 'ed:aba', valores: [aba] })).tipo, 'edit', aba);
+  for (const aba of ['tema', 'piclog', 'textos', 'amigos', 'blocos']) assert.equal(ultimo(await agir(ANA, { id: 'ed:aba', valores: [aba] })).tipo, 'edit', aba);
   for (const f of ['frases', 'sobre', 'piclog']) assert.equal(ultimo(await agir(ANA, { id: `ed:form:${f}` })).tipo, 'form', f);
 });
 
@@ -92,7 +109,7 @@ test('cada controle do editor muda o rascunho certo', async (t) => {
   const casos = [
     [{ id: 'ed:tema', valores: ['zine'] }, (p) => p.tema, 'zine'],
     [{ id: 'ed:mostrar:links' }, (p) => p.blocos.find((b) => b.id === 'links').visivel, false], [{ id: 'ed:coluna:sobre' }, (p) => p.blocos.find((b) => b.id === 'sobre').coluna, 2],
-    [{ id: 'ed:mover:jogando:-1' }, (p) => p.blocos.findIndex((b) => b.id === 'jogando') < p.blocos.findIndex((b) => b.id === 'ouvindo'), true],
+    [{ id: 'ed:mover:piclog:1' }, (p) => p.blocos.findIndex((b) => b.id === 'links') < p.blocos.findIndex((b) => b.id === 'piclog'), true],
     [{ id: 'ed:salvarfrases', campos: { nome: 'Nova', humor: 'ok' } }, (p) => p.nome + p.humor, 'Novaok'], [{ id: 'ed:salvarsobre', campos: { sobre: 'a\nb', links: 'X | https://a.co' } }, (p) => p.sobre + p.links[0].rotulo, 'a\nbX'],
   ];
   for (const [acao, ler, esperado] of casos) {
@@ -150,7 +167,7 @@ test('trocar o ID de um botão não dá poder sobre o que é dos outros', async 
   const { agir, s } = await palco(t);
   await agir(BIA, { id: `dep:enviar:${ANA}`, campos: { texto: 'legal' } });
   const { id } = await s.proximoPendente(ANA);
-  for (const acao of ['aceitar', 'destacar']) assert.equal(ultimo(await agir(BIA, { id: `dep:${acao}:${id}` })).tipo, 'extra', acao);
+  for (const acao of ['aceitar']) assert.equal(ultimo(await agir(BIA, { id: `dep:${acao}:${id}` })).tipo, 'extra', acao);
   assert.equal(ultimo(await agir(STAFF, { id: `dep:apagar:${id}` })).tipo, 'extra');
   assert.equal(ultimo(await agir(ANA, { comando: 'avisos' })).components[0].components[0].label, 'Aceitar');
   await agir(ANA, { id: `dep:aceitar:${id}` });
@@ -160,7 +177,9 @@ test('trocar o ID de um botão não dá poder sobre o que é dos outros', async 
 
 test('top 8, bloqueio e privacidade pelas telas', async (t) => {
   const { agir, s } = await palco(t);
-  await agir(ANA, { id: 'top:definir', valores: [BIA], membros: [BIA] });
+  const amigos = ultimo(await agir(ANA, { id: 'top:definir', valores: [BIA], membros: [BIA] }));
+  assert.match(amigos.content, /mudam na hora/);
+  assert.deepEqual(todos(amigos.components).find((c) => c.custom_id === 'top:definir').default_values.map((x) => x.id), [BIA]);
   assert.equal((await s.listarTop8(ANA)).length, 1);
   await agir(ANA, { id: `blo:por:${BIA}` });
   const p = ultimo(await agir(ANA, { comando: 'privacidade' }));
@@ -197,28 +216,28 @@ test('clubes: só o dono cria, edita e apaga; todo mundo entra', async (t) => {
   const png = createCanvas(300, 200).toBuffer('image/png');
   const { agir, s } = await palco(t, { buscar: async () => new Response(png) });
   const arquivo = { size: png.length, url: 'https://cdn.discordapp.com/x.png' };
-  const rotulos = (r) => r.components.flatMap((l) => l.components.map((b) => b.label));
+  const rotulos = (r) => todos(r.components).map((b) => b.label).filter(Boolean);
   assert.ok(!rotulos(ultimo(await agir(ANA, { comando: 'clubes' }))).includes('Criar clube'));
   assert.ok(rotulos(ultimo(await agir(STAFF, { comando: 'clubes' }))).includes('Criar clube'));
   assert.equal(ultimo(await agir(STAFF, { id: 'clu:novo' })).tipo, 'form');
   assert.match(ultimo(await agir(ANA, { id: 'clu:criar', campos: { nome: 'Pirata' }, arquivo })).content, /só o dono/);
   const criado = ultimo(await agir(STAFF, { id: 'clu:criar', campos: { nome: 'Vinil' }, arquivo, etiqueta: arquivo }));
-  assert.match(criado.content, /Clube criado/);
+  assert.match(criado.texto, /Clube criado/);
   const { id } = (await s.listarClubes(ANA)).itens[0];
   for (const acao of [{ id: `clu:editar:${id}` }, { id: `clu:salvar:${id}`, campos: { nome: 'x' } }, { id: `clu:apagar:${id}` }, { id: `clu:confirmar:${id}` }]) {
     assert.match(ultimo(await agir(ANA, acao)).content, /só o dono/, acao.id);
   }
   const aberto = ultimo(await agir(ANA, { id: 'clu:abrir', valores: [String(id)] }));
-  assert.deepEqual([aberto.files.length, rotulos(aberto)], [2, ['Entrar no clube', 'Ver todos']]);
+  assert.deepEqual([aberto.files.length, rotulos(aberto)], [1, ['Entrar no clube', 'Ver todos']]);
   assert.ok(rotulos(ultimo(await agir(ANA, { id: `clu:entrar:${id}` }))).includes('Sair do clube'));
-  assert.match(ultimo(await agir(BIA, { id: `clu:de:${ANA}`, publica: true })).content, /Vinil\*\* · 1 participando[\s\S]*Ana/);
-  assert.match(ultimo(await agir(ANA, { id: `clu:de:${BIA}`, publica: true })).content, /Bia\*\* ainda não/);
+  assert.match(ultimo(await agir(BIA, { id: `clu:de:${ANA}`, publica: true })).alt, /Vinil, 1 pessoa: Ana/);
+  assert.match(ultimo(await agir(ANA, { id: `clu:de:${BIA}`, publica: true })).texto, /Bia\*\* ainda não/);
   assert.match(ultimo(await agir(BIA, { id: `per:texto:${ANA}`, publica: true })).content, /Clube:\*\* Vinil/);
   assert.equal(ultimo(await agir(STAFF, { id: `clu:editar:${id}` })).tipo, 'form');
-  assert.match(ultimo(await agir(STAFF, { id: `clu:salvar:${id}`, campos: { nome: 'Vinil 2' } })).content, /atualizado/);
+  assert.match(ultimo(await agir(STAFF, { id: `clu:salvar:${id}`, campos: { nome: 'Vinil 2' } })).texto, /atualizado/);
   assert.ok((await s.lerClube(id)).etiqueta, 'editar sem enviar etiqueta mantém a antiga');
-  assert.match(ultimo(await agir(STAFF, { id: `clu:apagar:${id}` })).content, /perfil de 1 pessoa\b/);
-  assert.equal(ultimo(await agir(STAFF, { id: `clu:confirmar:${id}` })).files.length, 0);
+  assert.match(ultimo(await agir(STAFF, { id: `clu:apagar:${id}` })).texto, /perfil de 1 pessoa\b/);
+  assert.match(ultimo(await agir(STAFF, { id: `clu:confirmar:${id}` })).alt, /Nenhum clube/);
   assert.equal((await s.listarClubes(ANA)).total, 0);
 });
 
@@ -279,21 +298,21 @@ test('peças do tema não mudam sozinhas, nem por botões de telas antigas', asy
   assert.deepEqual([p.tema, p.moldura, p.fonteTexto, p.formato, p.fundo.padrao], ['zine', 'fita', 'maquina', 'classico', 'xadrez']);
 });
 
-test('projectnet: só a staff liga, e o primeiro sai na hora', async (t) => {
+test('clubnet: só a staff liga, e o primeiro sai na hora', async (t) => {
   const feito = [];
   let falha = null;
   const { agir, s } = await palco(t, { projectNet: { faltaNoCanal: (c) => c.falta ?? [], enviar: async (id) => { if (falha) throw falha; feito.push(id); } } });
   const canal = { id: '500000000000000009' };
-  assert.match(ultimo(await agir(ANA, { comando: 'projectnet', sub: 'ligar', opcoes: { canal } })).content, /Só a staff/);
-  assert.match(ultimo(await agir(STAFF, { comando: 'projectnet', sub: 'agora' })).content, /desligado/);
-  assert.match(ultimo(await agir(STAFF, { comando: 'projectnet', sub: 'ligar', opcoes: { canal: { ...canal, falta: ['Inserir links'] } } })).content, /Inserir links/);
+  assert.match(ultimo(await agir(ANA, { comando: 'clubnet', sub: 'ligar', opcoes: { canal } })).content, /Só a staff/);
+  assert.match(ultimo(await agir(STAFF, { comando: 'clubnet', sub: 'agora' })).content, /desligado/);
+  assert.match(ultimo(await agir(STAFF, { comando: 'clubnet', sub: 'ligar', opcoes: { canal: { ...canal, falta: ['Inserir links'] } } })).content, /Inserir links/);
   assert.equal((await s.lerProjectNet()).canal, null);
-  assert.match(ultimo(await agir(STAFF, { comando: 'projectnet', sub: 'ligar', opcoes: { canal } })).content, /ligado em/);
-  await agir(STAFF, { comando: 'projectnet', sub: 'agora' });
+  assert.match(ultimo(await agir(STAFF, { comando: 'clubnet', sub: 'ligar', opcoes: { canal } })).content, /ligado em/);
+  await agir(STAFF, { comando: 'clubnet', sub: 'agora' });
   assert.deepEqual(feito, [canal.id, canal.id]);
   falha = new ErroUsuario('Não encontrei o canal.');
-  assert.match(ultimo(await agir(STAFF, { comando: 'projectnet', sub: 'ligar', opcoes: { canal } })).content, /ligado em[^]*ainda não saiu/);
-  assert.match(ultimo(await agir(STAFF, { comando: 'projectnet', sub: 'desligar' })).content, /desligado/);
+  assert.match(ultimo(await agir(STAFF, { comando: 'clubnet', sub: 'ligar', opcoes: { canal } })).content, /ligado em[^]*ainda não saiu/);
+  assert.match(ultimo(await agir(STAFF, { comando: 'clubnet', sub: 'desligar' })).content, /desligado/);
 });
 
 test('nível no perfil, ranking e desligar o XP pela privacidade', async (t) => {
@@ -312,20 +331,27 @@ test('loja: ver, comprar e usar; sem comprar não dá para usar', async (t) => {
   const { agir, s } = await palco(t);
   await s.conferirConquistas(ANA); // 1 gema
   const inicio = ultimo(await agir(ANA, { comando: 'loja' }));
-  assert.match(inicio.content, /\*\*0 🪙\*\* e \*\*1 💎/);
-  assert.match(ultimo(await agir(ANA, { id: 'loj:bonus' })).content, /\*\*20 🪙/);
+  assert.match(inicio.alt, /0 moedas e 1 gema\./);
+  assert.match(ultimo(await agir(ANA, { id: 'loj:bonus' })).alt, /20 moedas e 1 gema/);
   assert.match(ultimo(await agir(ANA, { id: 'loj:bonus' })).content, /já pegou/);
   const tela = ultimo(await agir(ANA, { id: 'loj:tema', valores: ['tema:teatro'] }));
   assert.equal(tela.files.length, 1);
   assert.match(ultimo(await agir(ANA, { id: 'loj:comprar:tema:teatro' })).content, /Ainda falta: 4 gemas/);
   for (const a of [{ id: 'loj:usar:tema:teatro' }, { id: 'ed:tema', valores: ['teatro'] }]) assert.match(ultimo(await agir(ANA, a)).content, /à venda por 5 gemas/);
   assert.equal((await s.rascunho(ANA)).perfil.tema, 'janela');
-  const temas = (r) => r.components.flatMap((l) => l.components).find((c) => c.custom_id === 'ed:tema').options.map((o) => o.value);
+  const temas = (r) => todos(r.components).find((c) => c.custom_id === 'ed:tema').options.map((o) => o.value);
   assert.ok(!temas(ultimo(await agir(ANA, { comando: 'editar' }))).includes('teatro'));
   await s.mudarCarteira(STAFF, ANA, { gemas: 5 });
-  assert.match(ultimo(await agir(ANA, { id: 'loj:comprar:tema:teatro' })).content, /Já é seu/);
+  assert.match(ultimo(await agir(ANA, { id: 'loj:comprar:tema:teatro' })).texto, /É seu para sempre/);
   assert.ok(temas(ultimo(await agir(ANA, { id: 'loj:usar:tema:teatro' }))).includes('teatro'));
   assert.equal((await s.rascunho(ANA)).perfil.tema, 'teatro');
-  assert.equal(ultimo(await agir(ANA, { id: 'loj:cor', valores: ['cor:ouro'] })).embeds.length, 1);
+  assert.equal(ultimo(await agir(ANA, { id: 'loj:cor', valores: ['cor:ouro'] })).files.length, 1);
   for (const lixo of ['constructor', 'tema:janela', 'tema:nada']) assert.match(ultimo(await agir(ANA, { id: 'loj:tema', valores: [lixo] })).content, /não está mais à venda/);
+});
+
+test('cor comprada na loja é aplicada em outra resposta', async (t) => {
+  const pedidos = [];
+  const { agir } = await palco(t, { cores: { aplicar: async (i, id) => { pedidos.push(id); await i.editReply({ content: 'ok' }); } } });
+  const r = await agir(ANA, { id: 'loj:usar:cor:ouro' });
+  assert.deepEqual([r[0].tipo, r[0].so_eu, pedidos], ['espera', true, ['ouro']]);
 });

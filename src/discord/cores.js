@@ -63,8 +63,13 @@ export function criarCores({ s }) {
     await i.editReply(tela(cargos, atualDe(i.member, cargos), await s.comprasDe(i.user.id)));
   }
 
-  async function escolher(i, id = i.values[0]) {
+  async function escolher(i) {
     await i.deferUpdate();
+    await aplicar(i, i.values[0]);
+  }
+
+  /** Para quem já respondeu ao clique, como a loja. */
+  async function aplicar(i, id) {
     await s.exigirAtivo(i.user.id);
     if (id !== 'nenhuma' && !Object.hasOwn(CORES, id)) throw new ErroUsuario('Essa cor não existe mais. Use /cores de novo.');
     await s.exigirItem(i.user.id, `cor:${id}`);
@@ -83,5 +88,5 @@ export function criarCores({ s }) {
         : `Pronto, sua cor agora é **${CORES[id].nome}**.`;
     await i.editReply(tela(cargos, novo ? id : undefined, await s.comprasDe(i.user.id), aviso));
   }
-  return { prepararCargos, abrir, escolher };
+  return { prepararCargos, abrir, escolher, aplicar };
 }

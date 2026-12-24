@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 export const INTERVALO = 30 * 60_000;
 const pasta = (nome) => new URL(`../projectnet/${nome}`, import.meta.url);
 
-/** Project Net: onde postar, quando foi o último e qual é o próximo desenho do Miiverse. */
+/** ClubNet (nasceu como Project Net, por isso o nome dos arquivos): onde postar, quando foi o último e qual é o próximo desenho do Miiverse. */
 export function criarServicosDoProjectNet(bd, { um, agora, registrar }) {
   const padrao = { canal: null, ultimo: null, posicao: null };
   const ler = async (q = bd.q) => ({ ...padrao, ...(await um(q, "select valor from configuracao where chave = 'projectnet'"))?.valor });
@@ -14,13 +14,13 @@ export function criarServicosDoProjectNet(bd, { um, agora, registrar }) {
 
   async function ligarProjectNet(staff, canal) {
     await mudar({ canal });
-    await registrar(staff, 'ligou o Project Net', 'servidor', `Canal ${canal}`);
+    await registrar(staff, 'ligou o ClubNet', 'servidor', `Canal ${canal}`);
   }
   async function desligarProjectNet(staff) {
     const { canal } = await ler();
     if (!canal) return false;
     await mudar({ canal: null });
-    await registrar(staff, 'desligou o Project Net', 'servidor', `Canal ${canal}`);
+    await registrar(staff, 'desligou o ClubNet', 'servidor', `Canal ${canal}`);
     return true;
   }
 

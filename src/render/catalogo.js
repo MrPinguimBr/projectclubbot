@@ -53,8 +53,8 @@ export const CONQUISTAS = {
 export const MAX_DESTAQUES = 4;
 
 export const BLOCOS = {
-  sobre: 'Sobre mim', piclog: 'Piclog', conquistas: 'Conquistas', top8: 'Amigos', ouvindo: 'Ouvindo', jogando: 'Jogando',
-  depoimento: 'Depoimento', clubes: 'Clube', links: 'Links',
+  sobre: 'Sobre mim', piclog: 'Piclog', conquistas: 'Conquistas', top8: 'Amigos',
+  clubes: 'Clube', links: 'Links',
 };
 
 /**
@@ -147,21 +147,5 @@ export const TEMAS = {
     cores: { texto: '#e8f7ff', titulo: '#ffe14d', caixa: '#0b0720', borda: '#19c2c9', destaque: '#ff3d81' },
     caixa: { opacidade: 0.94, raio: 0, borda: 'dupla', titulo: 'barra' },
     fonteTitulo: 'arcade', fonteTexto: 'pixel', moldura: 'pixel',
-  },
-  locadora: {
-    nome: 'Locadora 1996',
-    banner: { tinta: 0.35, cor: '#f2b705', efeito: 'vidro', fim: 'linha' },
-    fundo: { tipo: 'padrao', padrao: 'listras', cor: '#15327a', cor2: '#1b3d92' },
-    cores: { texto: '#17213d', titulo: '#15327a', caixa: '#fffbe9', borda: '#0b1a45', destaque: '#ffc61a' },
-    caixa: { opacidade: 1, raio: 6, borda: 'sombra', titulo: 'barra' },
-    fonteTitulo: 'cartaz', fonteTexto: 'inter', moldura: 'dupla',
-  },
-  biblioteca: {
-    nome: 'Biblioteca antiga',
-    banner: { tinta: 0.7, cor: '#8a5a34', fim: 'fusao' },
-    fundo: { tipo: 'degrade', cor: '#3c2a1e', cor2: '#1f3a2e' },
-    cores: { texto: '#33261b', titulo: '#6b2f1a', caixa: '#f5ead1', borda: '#a37b45', destaque: '#2f5d47' },
-    caixa: { opacidade: 1, raio: 3, borda: 'dupla', titulo: 'linha' },
-    fonteTitulo: 'lora', fonteTexto: 'lora', moldura: 'selo',
   },
 };

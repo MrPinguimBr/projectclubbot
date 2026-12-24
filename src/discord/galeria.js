@@ -2,7 +2,10 @@ import { createHash } from 'node:crypto';
 import { Recentes } from '../recentes.js';
 import { baixarDoDiscord } from '../imagens/index.js';
 import { aplicarTema } from '../perfil.js';
+import { itensDaLoja } from '../loja.js';
+import { desenharClube, desenharMural } from '../render/clubes.js';
 import { desenharConquistas } from '../render/colecao.js';
+import { desenharItem, desenharVitrine } from '../render/loja.js';
 import { desenharPerfil } from '../render/index.js';
 
 /** Junta os dados, busca as fotos e desenha, um por vez, para caber em 512 MB. */
@@ -37,7 +40,7 @@ export function criarGaleria(servicos, { buscar = fetch, desenhar = desenharPerf
     }
   }
 
-  return {
+  const galeria = {
     /** Para outros desenhos, como as prévias do painel, entrarem na mesma fila. */
     comVaga,
     /** `tema` mostra como o perfil publicado ficaria em outro tema, sem mudar nada. */
@@ -48,7 +51,7 @@ export function criarGaleria(servicos, { buscar = fetch, desenhar = desenharPerf
         const banner = await avatar(d.bannerUrl, 6 * 1024 * 1024);
         const [proprio, ...amigos] = await Promise.all([avatar(d.avatarUrl), ...d.top8.map((a) => avatar(a.avatarUrl))]);
         const chave = createHash('sha256').update(JSON.stringify([
-          d.perfil, d.avatarUrl, d.top8, d.depoimento, d.visitas, d.clube && [d.clube.id, d.clube.versao, d.clube.nome], d.contagem, d.conquistas, d.nivel, d.carteira, d.bannerUrl, Boolean(banner), Boolean(d.piclog), Boolean(proprio), amigos.map(Boolean),
+          d.perfil, d.avatarUrl, d.top8, d.visitas, d.clube && [d.clube.id, d.clube.versao, d.clube.nome], d.contagem, d.conquistas, d.nivel, d.carteira, d.bannerUrl, Boolean(banner), Boolean(d.piclog), Boolean(proprio), amigos.map(Boolean),
         ])).digest('hex');
         const guardado = prontos.get(chave);
         if (guardado) return guardado;
@@ -59,5 +62,21 @@ export function criarGaleria(servicos, { buscar = fetch, desenhar = desenharPerf
     },
     // Usam o tema publicado da pessoa.
     conquistas: (id, ganhas) => comVaga(async () => desenharConquistas({ perfil: await servicos.perfil(id), ganhas })),
+
+    /** `saldo`: { moedas, gemas, compras } de quem abriu a loja. */
+    async vitrine(id, saldo) {
+      const previas = {};
+      for (const item of itensDaLoja('tema')) previas[item] = await galeria.desenhar(id, { tema: item.split(':')[1] });
+      return comVaga(() => desenharVitrine({ ...saldo, previas }));
+    },
+    async item(id, item, saldo) {
+      const [tipo, qual] = item.split(':');
+      const previa = tipo === 'tema' ? await galeria.desenhar(id, { tema: qual }) : null;
+      const { perfil, avatarUrl } = tipo === 'cor' ? await servicos.dadosDoDesenho(id) : {};
+      return comVaga(async () => desenharItem(item, { ...saldo, previa, nome: perfil?.nome, avatar: await avatar(avatarUrl) }));
+    },
+    mural: (lista) => comVaga(() => desenharMural(lista)),
+    clube: (c) => comVaga(async () => desenharClube({ ...c, pessoas: await Promise.all(c.pessoas.map(async (p, i) => ({ nome: p.nome, avatar: i < 20 ? await avatar(p.avatar_url) : null }))) })),
   };
+  return galeria;
 }

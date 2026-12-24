@@ -69,7 +69,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
   async function editor(i, opcoes) {
     const estado = await s.rascunho(i.user.id);
     const png = await galeria.desenhar(i.user.id, { editando: true });
-    await i.editReply(t.telaEditor(estado, png, { ...opcoes, compras: await s.comprasDe(i.user.id) }));
+    await i.editReply(t.telaEditor(estado, png, { ...opcoes, compras: await s.comprasDe(i.user.id), amigos: opcoes?.aba === 'amigos' ? await s.listarTop8(i.user.id) : [] }));
   }
 
   async function lista(i, tipo, dono, pagina) {
@@ -77,8 +77,14 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
     await i.editReply(t.telaLista(tipo, dono, (await s.perfil(dono)).nome, dados));
   }
 
-  const clubes = async (i, pagina = 0) => i.editReply(t.telaClubes(await s.listarClubes(i.user.id, pagina), { podeCriar: cuidaDosClubes(i) }));
-  const clube = async (i, id, nota) => i.editReply(t.telaClube(await s.lerClube(id, i.user.id), { podeEditar: cuidaDosClubes(i), nota }));
+  async function clubes(i, pagina = 0) {
+    const lista = await s.listarClubes(i.user.id, pagina);
+    await i.editReply(t.telaClubes(lista, await galeria.mural(lista), { podeCriar: cuidaDosClubes(i) }));
+  }
+  async function clube(i, id, nota) {
+    const c = await s.lerClube(id, i.user.id);
+    await i.editReply(t.telaClube(c, await galeria.clube(c), { podeEditar: cuidaDosClubes(i), nota }));
+  }
   async function conquistas(i, dono) {
     const minhas = dono === i.user.id;
     const novas = minhas ? await s.conferirConquistas(dono) : [];
@@ -88,14 +94,15 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
     if (novas.length) await i.followUp({ content: t.textoConquistaNova(novas), flags: SO_EU });
   }
   const avisos = async (i) => i.editReply(t.telaAvisos(await s.listarAvisos(i.user.id), await s.proximoPendente(i.user.id)));
-  const loja = async (i, nota) => i.editReply(t.telaLoja(await s.abrirLoja(i.user.id), nota));
-  async function itemDaLoja(i, item) {
-    if (!Object.hasOwn(PRECOS, item)) throw new ErroUsuario('Isso não está mais à venda. Abra /loja de novo.');
-    const [tipo, id] = item.split(':');
-    const png = tipo === 'tema' ? await galeria.desenhar(i.user.id, { tema: id }) : null;
-    await i.editReply(t.telaItemDaLoja(item, await s.abrirLoja(i.user.id), png));
+  async function loja(i, nota) {
+    const estado = await s.abrirLoja(i.user.id);
+    await i.editReply(t.telaLoja(estado, await galeria.vitrine(i.user.id, estado), nota));
   }
-  const top8 = async (i) => i.editReply(t.telaTop8(await s.listarTop8(i.user.id)));
+  async function itemDaLoja(i, item, nota) {
+    if (!Object.hasOwn(PRECOS, item)) throw new ErroUsuario('Isso não está mais à venda. Abra /loja de novo.');
+    const estado = await s.abrirLoja(i.user.id);
+    await i.editReply(t.telaItemDaLoja(item, estado, await galeria.item(i.user.id, item, estado), nota));
+  }
   const privacidade = async (i) => i.editReply(t.telaPrivacidade(await s.preferencias(i.user.id), await s.listarBloqueados(i.user.id), (await s.verNivel(i.user.id)).ligado));
 
   /** Botões em mensagens públicas abrem uma resposta só para quem clicou; nas privadas, atualizam a tela. */
@@ -114,7 +121,6 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
     editar: async (i) => { await i.deferReply({ flags: SO_EU }); await s.exigirAtivo(i.user.id); await atualizarBanner(i, i.user.id); await editor(i); },
     recado: async (i) => i.showModal(t.formRecado(await alvo(i))),
     depoimento: async (i) => i.showModal(t.formDepoimento(await alvo(i))),
-    amigos: async (i) => { await i.deferReply({ flags: SO_EU }); await top8(i); },
     conquistas: async (i) => { const dono = await alvo(i, { obrigatorio: false }); await i.deferReply({ flags: SO_EU }); await conquistas(i, dono); },
     clubes: async (i) => { await i.deferReply({ flags: SO_EU }); await clubes(i); },
     avisos: async (i) => { await i.deferReply({ flags: SO_EU }); await avisos(i); },
@@ -123,14 +129,14 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
     cores: (i) => cores.abrir(i),
     loja: async (i) => { await i.deferReply({ flags: SO_EU }); await loja(i); },
     ...musica?.comandos,
-    async projectnet(i) {
+    async clubnet(i) {
       await i.deferReply({ flags: SO_EU });
       exigirStaff(i);
       const qual = i.options.getSubcommand();
-      if (qual === 'desligar') return dizer(i, (await s.desligarProjectNet(i.user.id)) ? 'Project Net desligado.' : 'O Project Net já estava desligado.');
+      if (qual === 'desligar') return dizer(i, (await s.desligarProjectNet(i.user.id)) ? 'ClubNet desligado.' : 'O ClubNet já estava desligado.');
       if (qual === 'agora') {
         const { canal } = await s.lerProjectNet();
-        if (!canal) throw new ErroUsuario('O Project Net está desligado. Use /projectnet ligar.');
+        if (!canal) throw new ErroUsuario('O ClubNet está desligado. Use /clubnet ligar.');
         await projectNet.enviar(canal);
         return dizer(i, `Enviado em <#${canal}>.`);
       }
@@ -138,7 +144,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
       const falta = projectNet.faltaNoCanal(canal);
       if (falta.length) throw new ErroUsuario(`Preciso destas permissões em <#${canal.id}>: ${falta.join(', ')}. Ajuste no canal e tente de novo.`);
       await s.ligarProjectNet(i.user.id, canal.id);
-      const ligado = `Project Net ligado em <#${canal.id}>. Vou mandar um desenho do Miiverse a cada 30 minutos.`;
+      const ligado = `ClubNet ligado em <#${canal.id}>. Vou mandar um desenho do Miiverse a cada 30 minutos.`;
       try { await projectNet.enviar(canal.id); } catch (erro) {
         if (!(erro instanceof ErroUsuario)) throw erro;
         return dizer(i, `${ligado}\nO primeiro ainda não saiu: ${erro.message}`);
@@ -193,7 +199,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
     mover: mudar('blocos', (p, _v, x, id, d) => { x.sel = id; return moverBloco(p, id, d === '-1' ? -1 : 1); }),
     coluna: mudar('blocos', (p, _v, x, id) => { x.sel = id; return { ...p, blocos: p.blocos.map((b) => (b.id === id ? { ...b, coluna: 3 - b.coluna } : b)) }; }),
     mostrar: mudar('blocos', (p, _v, x, id) => { x.sel = id; return { ...p, blocos: p.blocos.map((b) => (b.id === id ? { ...b, visivel: !b.visivel } : b)) }; }),
-    salvarfrases: mudarForm('textos', (p, i) => ({ ...p, ...Object.fromEntries(['nome', 'status', 'humor', 'ouvindo', 'jogando'].map((k) => [k, texto(i, k)])) })),
+    salvarfrases: mudarForm('textos', (p, i) => ({ ...p, ...Object.fromEntries(['nome', 'status', 'humor'].map((k) => [k, texto(i, k)])) })),
     salvarsobre: mudarForm('textos', (p, i) => ({ ...p, sobre: texto(i, 'sobre'), links: lerLinks(texto(i, 'links')) })),
     async enviarpiclog(i) {
       await i.deferUpdate();
@@ -251,7 +257,6 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
       ...itens('dep'),
       aceitar: async (i, id) => { await i.deferUpdate(); await s.aceitarDepoimento(eu(i), Number(id)); await avisos(i); },
       recusar: async (i, id) => { await i.deferUpdate(); await s.apagarDepoimento(eu(i), Number(id)); await avisos(i); },
-      destacar: async (i, id) => { await i.deferUpdate(); await s.destacarDepoimento(eu(i), Number(id)); await dizer(i, 'Em destaque no seu perfil.'); },
     },
     per: {
       texto: async (i, dono) => { await i.deferReply({ flags: SO_EU }); await i.editReply(t.telaTexto(await s.perfil(dono), await s.dadosDoDesenho(dono))); },
@@ -277,7 +282,6 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
       },
     },
     top: {
-      abrir: async (i) => { await preparar(i); await top8(i); },
       async definir(i) {
         await i.deferUpdate();
         for (const id of i.values) {
@@ -286,9 +290,9 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
           if (id !== eu(i)) await s.garantirMembro(ficha(m));
         }
         await s.definirTop8(eu(i), i.values);
-        await top8(i);
+        await editor(i, { aba: 'amigos' });
       },
-      subir: async (i) => { await i.deferUpdate(); await s.subirNoTop8(eu(i), i.values[0]); await top8(i); },
+      subir: async (i) => { await i.deferUpdate(); await s.subirNoTop8(eu(i), i.values[0]); await editor(i, { aba: 'amigos' }); },
     },
     clu: {
       todos: async (i, pagina) => { await preparar(i); await clubes(i, pagina); },
@@ -318,7 +322,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
         await s.editarClube(eu(i), id, texto(i, 'nome'), await lerEnvio(i, { caber: [256, 256] }), await lerEtiqueta(i));
         await clube(i, id, 'Clube atualizado.');
       },
-      apagar: async (i, id) => { exigirClubes(i); await i.deferUpdate(); await i.editReply({ ...t.telaApagarClube(await s.lerClube(id)), files: [], attachments: [] }); },
+      apagar: async (i, id) => { exigirClubes(i); await i.deferUpdate(); await i.editReply(t.telaApagarClube(await s.lerClube(id))); },
       confirmar: async (i, id) => { exigirClubes(i); await i.deferUpdate(); await s.apagarClube(eu(i), id); await clubes(i); },
     },
     con: {
@@ -335,11 +339,12 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
       async comprar(i, tipo, id) {
         await i.deferUpdate();
         await s.comprar(eu(i), `${tipo}:${id}`);
-        await itemDaLoja(i, `${tipo}:${id}`);
+        await itemDaLoja(i, `${tipo}:${id}`, 'Comprado! É seu para sempre.');
       },
       async usar(i, tipo, id) {
-        if (tipo === 'cor') return cores.escolher(i, id);
-        await i.deferUpdate();
+        // A loja é uma mensagem V2; o editor e as cores não são. Por isso abrem em outra resposta.
+        await i.deferReply({ flags: SO_EU });
+        if (tipo === 'cor') return cores.aplicar(i, id);
         await s.editar(eu(i), (p) => aplicarTema(p, id));
         return editor(i, { aba: 'tema', nota: `${nomeDoItem(`tema:${id}`)} aplicado. Clique em Salvar para todo mundo ver.` });
       },

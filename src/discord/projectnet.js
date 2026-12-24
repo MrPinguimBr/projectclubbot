@@ -20,7 +20,7 @@ async function emoldurar(bytes) {
 function montar(d, png) {
   const e = new EmbedBuilder()
     .setColor(0x5fb336)
-    .setAuthor({ name: 'Project Net' })
+    .setAuthor({ name: 'ClubNet' })
     .setTitle(d.comunidade.slice(0, 200) || 'Miiverse')
     .setDescription(d.autor ? `Desenho de **${seguro(d.autor)}** no Miiverse` : 'Desenho do Miiverse, de autor desconhecido')
     .setImage('attachment://desenho.png')
@@ -45,7 +45,7 @@ export function criarProjectNet({ s, acharCanal }) {
     enviando = true;
     try {
       const canal = await acharCanal(id).catch(() => null);
-      if (!canal) throw new ErroUsuario('Não encontrei o canal do Project Net. Ligue de novo e escolha outro.');
+      if (!canal) throw new ErroUsuario('Não encontrei o canal do ClubNet. Ligue de novo e escolha outro.');
       const falta = faltaNoCanal(canal);
       if (falta.length) throw new ErroUsuario(`Preciso destas permissões em <#${id}>: ${falta.join(', ')}.`);
       const d = await s.proximoDesenho();

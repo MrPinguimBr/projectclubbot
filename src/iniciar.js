@@ -86,7 +86,7 @@ export async function iniciar() {
     }
   });
   const minutoDoXp = seguroDeErro('xp', () => contador.gravar(cliente.guilds.cache.get(config.guildId)));
-  const horaDoDesenho = seguroDeErro('project net', () => projectNet.conferirHora());
+  const horaDoDesenho = seguroDeErro('clubnet', () => projectNet.conferirHora());
   let relogio;
   let relogioDoDesenho;
   let relogioDoXp;

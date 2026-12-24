@@ -6,8 +6,6 @@ import { TEMAS } from './render/catalogo.js';
 export const PRECOS = {
   'tema:teatro': { gemas: 5 },
   'tema:fliperama': { moedas: 400 },
-  'tema:locadora': { moedas: 400 },
-  'tema:biblioteca': { moedas: 400 },
   'cor:menta': { moedas: 150 },
   'cor:algodao': { moedas: 150 },
   'cor:gelo': { moedas: 150 },

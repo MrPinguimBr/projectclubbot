@@ -1,6 +1,7 @@
 // Monta o que aparece na tela. Não lê o banco nem decide permissões.
 import {
-  ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, FileUploadBuilder, LabelBuilder, ModalBuilder,
+  ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, EmbedBuilder, FileUploadBuilder, LabelBuilder, MediaGalleryBuilder, MessageFlags,
+  ModalBuilder, TextDisplayBuilder,
   StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, UserSelectMenuBuilder, escapeMarkdown,
 } from 'discord.js';
 import { CORES } from '../cores.js';
@@ -27,6 +28,21 @@ const nomes = (obj) => Object.entries(obj).map(([id, v]) => [id, typeof v === 's
 
 const imagem = (png, nome) => new AttachmentBuilder(png, { name: 'perfil.png', description: `Perfil de ${nome}`.slice(0, 200) });
 
+/**
+ * Tela em Components V2: uma imagem, um texto curto e os botões, tudo no mesmo quadro.
+ * Uma mensagem V2 não aceita `content` nem `embeds`, e não volta a ser comum: quem sai daqui para outra tela responde à parte.
+ */
+function quadro({ cor, png, nome, descricao, texto, linhas = [] }) {
+  const c = new ContainerBuilder();
+  if (cor !== undefined) c.setAccentColor(cor);
+  if (png) c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems((i) => i.setURL(`attachment://${nome}`).setDescription(cortar(descricao, 1000))));
+  if (texto) c.addTextDisplayComponents(new TextDisplayBuilder().setContent(cortar(texto, 3000)));
+  if (linhas.length) c.addActionRowComponents(...linhas);
+  return { flags: MessageFlags.IsComponentsV2, components: [c], files: png ? [new AttachmentBuilder(png, { name: nome })] : [], attachments: [] };
+}
+const VERDE = 0x17543f;
+const TOLDO = 0xd8342f;
+
 // ---------- perfil ----------
 export function telaPerfil(dono, perfil, png) {
   return {
@@ -40,19 +56,18 @@ export function telaPerfil(dono, perfil, png) {
   };
 }
 
-export function telaTexto(perfil, { top8, depoimento, clube, conquistas, visitas, nivel, carteira }) {
+export function telaTexto(perfil, { top8, clube, conquistas, visitas, nivel, carteira }) {
   const partes = [`**${seguro(perfil.nome)}**${clube ? ` · ${seguro(clube.nome)}` : ''}`];
   if (nivel) partes.push(`**Nível ${nivel.nivel}:** ${nivel.noNivel} de ${nivel.precisa} XP`);
   partes.push(`**Moedas:** ${carteira.moedas.toLocaleString('pt-BR')} · **Gemas:** ${carteira.gemas.toLocaleString('pt-BR')}`);
   if (perfil.status) partes.push(`“${seguro(perfil.status)}”`);
-  for (const [k, r] of [['humor', 'Humor'], ['ouvindo', 'Ouvindo'], ['jogando', 'Jogando'], ['sobre', 'Sobre mim']]) {
+  for (const [k, r] of [['humor', 'Humor'], ['sobre', 'Sobre mim']]) {
     const visivel = perfil.blocos.find((b) => b.id === k)?.visivel ?? true;
     if (perfil[k] && visivel) partes.push(`**${r}:** ${seguro(perfil[k])}`);
   }
   const ver = (id) => perfil.blocos.find((b) => b.id === id).visivel;
   if (conquistas.length && ver('conquistas')) partes.push(`**Conquistas:** ${conquistas.map((q) => CONQUISTAS[q].nome).join(', ')}`);
   if (top8.length && ver('top8')) partes.push(`**Amigos:** ${top8.map((a) => seguro(a.nome)).join(', ')}`);
-  if (depoimento && ver('depoimento')) partes.push(`**Depoimento de ${seguro(depoimento.autor)}:** ${seguro(depoimento.texto)}`);
   if (perfil.piclog && perfil.legenda && ver('piclog')) partes.push(`**Piclog:** ${seguro(perfil.legenda)}`);
   if (clube && ver('clubes')) partes.push(`**Clube:** ${seguro(clube.nome)}`);
   partes.push(`**Visitas:** ${visitas}`);
@@ -64,7 +79,7 @@ export function telaTexto(perfil, { top8, depoimento, clube, conquistas, visitas
 }
 
 export function telaMais(dono, { ehDono, bloqueado }) {
-  if (ehDono) return { content: 'Este é o seu perfil.', components: [linha(botao('ed:abrir', 'Editar perfil', Primary), botao('top:abrir', 'Amigos'), botao('av:abrir', 'Avisos'), botao('pri:abrir', 'Privacidade'))] };
+  if (ehDono) return { content: 'Este é o seu perfil.', components: [linha(botao('ed:abrir', 'Editar perfil', Primary), botao('av:abrir', 'Avisos'), botao('pri:abrir', 'Privacidade'))] };
   return {
     content: 'O que você quer fazer?',
     components: [linha(
@@ -78,7 +93,7 @@ export function telaMais(dono, { ehDono, bloqueado }) {
 export function telaLista(tipo, dono, nome, { itens, pagina, paginas, total }) {
   const recado = tipo === 'rec';
   const titulo = `**${recado ? 'Recados' : 'Depoimentos'} de ${seguro(nome)}** (${total})`;
-  const textos = itens.map((i) => `**${seguro(i.autor_nome)}** ${quando(i.criado_em)}${i.destaque ? ' · em destaque' : ''}\n${cortar(seguro(i.texto), 330)}`);
+  const textos = itens.map((i) => `**${seguro(i.autor_nome)}** ${quando(i.criado_em)}\n${cortar(seguro(i.texto), 330)}`);
   const vazio = recado ? 'Nenhum recado ainda. Que tal deixar o primeiro?' : 'Nenhum depoimento ainda.';
   const componentes = [linha(
     botao(`${tipo}:ver:${dono}:${pagina - 1}`, 'Mais novos', undefined, pagina === 0),
@@ -94,7 +109,6 @@ export function telaLista(tipo, dono, nome, { itens, pagina, paginas, total }) {
 
 export function telaItem(tipo, item, { ehDono, ehAutor }) {
   const botoes = [];
-  if (tipo === 'dep' && ehDono && !item.destaque) botoes.push(botao(`dep:destacar:${item.id}`, 'Destacar no perfil', Primary));
   if (ehDono || ehAutor) botoes.push(botao(`${tipo}:apagar:${item.id}`, 'Apagar', Danger));
   if (!ehAutor) botoes.push(botao(`den:${tipo === 'rec' ? 'recado' : 'depoimento'}:${item.id}`, 'Denunciar'));
   return { content: cortar(`**${seguro(item.autor_nome)}** ${quando(item.criado_em)}\n\n${seguro(item.texto)}`, 2000), components: [linha(...botoes)] };
@@ -121,8 +135,7 @@ export const formPalavras = (lista) => formulario('mod:palavras', 'Palavras proi
 export const FORMS_EDITOR = {
   frases: (p) => formulario('ed:salvarfrases', 'Nome e frases',
     campo('nome', 'Nome no perfil', { max: LIMITES.nome, valor: p.nome, obrigatorio: true }), campo('status', 'Frase de status', { max: LIMITES.status, valor: p.status }),
-    campo('humor', 'Humor', { max: LIMITES.humor, valor: p.humor }), campo('ouvindo', 'Ouvindo', { max: LIMITES.ouvindo, valor: p.ouvindo }),
-    campo('jogando', 'Jogando', { max: LIMITES.jogando, valor: p.jogando })),
+    campo('humor', 'Humor', { max: LIMITES.humor, valor: p.humor })),
   sobre: (p) => formulario('ed:salvarsobre', 'Sobre mim e links',
     campo('sobre', 'Sobre mim', { max: LIMITES.sobre, longo: true, valor: p.sobre }),
     campo('links', 'Links, um por linha (até 3)', { max: 750, longo: true, valor: p.links.map((l) => `${l.rotulo} | ${l.url}`).join('\n'), dica: 'Exemplo: Meu canal | https://youtube.com/@canal' })),
@@ -139,49 +152,41 @@ export const formClube = (clube) => new ModalBuilder().setCustomId(clube ? `clu:
   new LabelBuilder().setLabel(clube ? 'Etiqueta nova (opcional)' : 'Etiqueta (opcional)').setDescription('Aparece ao lado do nome de quem participa. PNG sem fundo, mais larga que alta.')
     .setFileUploadComponent(new FileUploadBuilder().setCustomId('etiqueta').setMinValues(0).setMaxValues(1).setRequired(false)));
 
-export function telaClubes({ itens, pagina, paginas, total }, { podeCriar = false } = {}) {
-  const textos = itens.map((c) => `**${seguro(c.nome)}** · ${c.total} ${c.total === 1 ? 'pessoa' : 'pessoas'}${c.dentro ? ' · seu clube' : ''}`);
-  const vazio = podeCriar ? 'Nenhum clube ainda. Crie o primeiro!' : 'Nenhum clube ainda. Volte em breve!';
+const pessoas = (n) => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`;
+export function telaClubes({ itens, pagina, paginas, total }, png, { podeCriar = false } = {}) {
   const botoes = [
     ...(paginas > 1 ? [botao(`clu:todos:${pagina - 1}`, 'Anteriores', undefined, pagina === 0), botao(`clu:todos:${pagina + 1}`, 'Próximos', undefined, pagina >= paginas - 1)] : []),
     ...(podeCriar ? [botao('clu:novo', 'Criar clube', Success)] : []),
   ];
-  return {
-    content: cortar([`**Clubes** (${total}) · cada pessoa participa de um`, textos.join('\n') || vazio].join('\n\n'), 2000),
-    files: [], attachments: [],
-    components: [
-      ...(itens.length ? [linha(menu('clu:abrir', 'Abrir um clube', itens.map((c) => [c.id, c.nome, `${c.total} participando`])))] : []),
+  return quadro({
+    cor: VERDE, png, nome: 'clubes.png',
+    descricao: total ? `Clubes: ${itens.map((c) => `${c.nome}, ${pessoas(c.total)}${c.dentro ? ', seu clube' : ''}`).join('; ')}` : 'Nenhum clube ainda',
+    texto: total ? '' : podeCriar ? 'Crie o primeiro!' : 'Volte em breve!',
+    linhas: [
+      ...(itens.length ? [linha(menu('clu:abrir', 'Abrir um clube', itens.map((c) => [c.id, c.nome, `${pessoas(c.total)}${c.dentro ? ' · seu clube' : ''}`])))] : []),
       ...(botoes.length ? [linha(...botoes)] : []),
     ],
-  };
+  });
 }
 
-export const telaSemClube = (nome) => ({
-  content: `**${seguro(nome)}** ainda não está em um clube.`, files: [], attachments: [],
-  components: [linha(botao('clu:todos:0', 'Ver os clubes', Primary))],
-});
+export const telaSemClube = (nome) => quadro({ cor: VERDE, texto: `**${seguro(nome)}** ainda não está em um clube.`, linhas: [linha(botao('clu:todos:0', 'Ver os clubes', Primary))] });
 
-export function telaClube(c, { podeEditar = false, nota } = {}) {
-  const nomes = c.pessoas.slice(0, 20).map((p) => seguro(p.nome)).join(', ');
-  const resto = c.pessoas.length - 20;
-  return {
-    content: cortar([nota, c.outro && `Você está em **${seguro(c.outro)}**. Cada pessoa tem um clube só, então entrar aqui faz você sair de lá.`, `**${seguro(c.nome)}** · ${c.pessoas.length} participando`, nomes ? `${nomes}${resto > 0 ? ` e mais ${resto}` : ''}` : 'Ninguém entrou ainda. Que tal ser a primeira pessoa?'].filter(Boolean).join('\n'), 2000),
-    files: [
-      new AttachmentBuilder(c.foto, { name: 'clube.webp', description: `Foto do clube ${c.nome}`.slice(0, 200) }),
-      ...(c.etiqueta ? [new AttachmentBuilder(c.etiqueta, { name: 'etiqueta.webp', description: `Etiqueta do clube ${c.nome}`.slice(0, 200) })] : []),
-    ],
-    attachments: [],
-    components: [linha(
+export function telaClube(c, png, { podeEditar = false, nota } = {}) {
+  return quadro({
+    cor: VERDE, png, nome: 'clube.png',
+    descricao: `Clube ${c.nome}, ${pessoas(c.pessoas.length)}${c.pessoas.length ? `: ${c.pessoas.slice(0, 40).map((p) => p.nome).join(', ')}` : ''}`,
+    texto: [nota, c.outro && `Você está em **${seguro(c.outro)}**. Cada pessoa tem um clube só, então entrar aqui faz você sair de lá.`].filter(Boolean).join('\n'),
+    linhas: [linha(
       c.dentro ? botao(`clu:sair:${c.id}`, 'Sair do clube') : botao(`clu:entrar:${c.id}`, c.outro ? 'Trocar para este clube' : 'Entrar no clube', Success),
       botao('clu:todos:0', 'Ver todos'),
       ...(podeEditar ? [botao(`clu:editar:${c.id}`, 'Editar'), botao(`clu:apagar:${c.id}`, 'Apagar', Danger)] : []),
     )],
-  };
+  });
 }
 
-export const telaApagarClube = (c) => ({
-  content: `**Apagar o clube ${seguro(c.nome)}?** Ele some do perfil de ${c.pessoas.length} ${c.pessoas.length === 1 ? 'pessoa' : 'pessoas'}. Não dá para desfazer.`,
-  components: [linha(botao(`clu:confirmar:${c.id}`, 'Apagar clube', Danger), botao(`clu:ver:${c.id}`, 'Voltar'))],
+export const telaApagarClube = (c) => quadro({
+  cor: TOLDO, texto: `**Apagar o clube ${seguro(c.nome)}?** Ele some do perfil de ${pessoas(c.pessoas.length)}. Não dá para desfazer.`,
+  linhas: [linha(botao(`clu:confirmar:${c.id}`, 'Apagar clube', Danger), botao(`clu:ver:${c.id}`, 'Voltar'))],
 });
 
 // ---------- conquistas ----------
@@ -204,13 +209,18 @@ export function telaConquistas({ ganhas, destaques }, png, { nome, ehDono }) {
 export const textoConquistaNova = (ids) => `🏅 **Conquista nova: ${ids.map((id) => CONQUISTAS[id].nome).join(', ')}!** Você ganhou ${quantia({ gemas: ids.length * GANHOS.gemasPorConquista })}. Destaque no seu perfil em /conquistas.`;
 
 // ---------- editor ----------
-export const ABAS = { tema: 'Tema', piclog: 'Piclog', textos: 'Textos', blocos: 'Blocos' };
+export const ABAS = { tema: 'Tema', piclog: 'Piclog', textos: 'Textos', amigos: 'Amigos', blocos: 'Blocos' };
 
-export function telaEditor({ perfil: p, mudou, podeDesfazer }, png, { aba = 'tema', sel, nota, compras = [] } = {}) {
+export function telaEditor({ perfil: p, mudou, podeDesfazer }, png, { aba = 'tema', sel, nota, compras = [], amigos = [] } = {}) {
   const meio = {
     tema: () => [linha(menu('ed:tema', 'Escolha um tema', Object.entries(TEMAS).filter(([id]) => !PRECOS[`tema:${id}`] || compras.includes(`tema:${id}`) || id === p.tema).map(([id, x]) => [id, x.nome, `Fonte ${FONTES[x.fonteTexto].nome.toLowerCase()}, moldura ${MOLDURAS[x.moldura].toLowerCase()}`]), p.tema))],
     piclog: () => [linha(botao('ed:form:piclog', p.piclog ? 'Trocar imagem ou legenda' : 'Enviar imagem', Primary), botao('ed:tirarpiclog', 'Tirar do perfil', undefined, !p.piclog))],
     textos: () => [linha(botao('ed:form:frases', 'Nome e frases', Primary), botao('ed:form:sobre', 'Sobre mim e links', Primary))],
+    amigos: () => {
+      const escolha = new UserSelectMenuBuilder().setCustomId('top:definir').setPlaceholder('Escolha até 8 pessoas').setMinValues(0).setMaxValues(8);
+      if (amigos.length) escolha.setDefaultUsers(amigos.map((a) => a.id));
+      return [linha(escolha), ...(amigos.length > 1 ? [linha(menu('top:subir', 'Subir uma posição', amigos.slice(1).map((a, i) => [a.id, `Subir ${a.nome}`, `Hoje em ${i + 2}º`])))] : [])];
+    },
     blocos: () => {
       const b = p.blocos.find((x) => x.id === sel) ?? p.blocos[0];
       return [
@@ -220,7 +230,7 @@ export function telaEditor({ perfil: p, mudou, podeDesfazer }, png, { aba = 'tem
     },
   };
   return {
-    content: [mudou ? '**Editando.** Só você vê isto. Clique em Salvar para publicar.' : '**Este é o seu perfil agora.** Mude à vontade: nada é publicado antes de Salvar.', aba === 'tema' ? 'Tem mais temas em /loja.' : '', nota].filter(Boolean).join('\n'),
+    content: [mudou ? '**Editando.** Só você vê isto. Clique em Salvar para publicar.' : '**Este é o seu perfil agora.** Mude à vontade: nada é publicado antes de Salvar.', { tema: 'Tem mais temas em /loja.', amigos: 'Os amigos mudam na hora, sem precisar de Salvar.' }[aba], nota].filter(Boolean).join('\n'),
     files: [imagem(png, p.nome)],
     attachments: [],
     components: [
@@ -232,51 +242,37 @@ export function telaEditor({ perfil: p, mudou, podeDesfazer }, png, { aba = 'tem
 }
 
 // ---------- loja ----------
-const limpa = { embeds: [], files: [], attachments: [] };
-export function telaLoja({ moedas, gemas, bonus, compras, atrasado }, nota) {
-  const escolha = (tipo, dica) => linha(menu(`loj:${tipo}`, dica, itensDaLoja(tipo).map((item) => [item, nomeDoItem(item).replace(/^\S+ /, ''), compras.includes(item) ? 'Já é seu' : quantia(PRECOS[item])])));
-  return {
-    ...limpa,
-    content: [
-      '## 🛒 Loja do Robbie',
-      `Você tem **${moedas.toLocaleString('pt-BR')} 🪙** e **${gemas.toLocaleString('pt-BR')} 💎**.`,
-      nota,
-      atrasado && `Pelos níveis que você já tinha, ganhou ${quantia(atrasado)}.`,
-      `\n**Como ganhar**\nSubir de nível: ${quantia({ moedas: GANHOS.moedasPorNivel })}, e ${quantia({ gemas: 1 })} a cada ${GANHOS.niveisPorGema} níveis.\nConquista nova: ${quantia({ gemas: GANHOS.gemasPorConquista })}.\nBônus do dia: ${quantia({ moedas: GANHOS.bonusDoDia })}, aqui embaixo.`,
-      '\nEscolha um item para ver antes de comprar.',
-    ].filter(Boolean).join('\n'),
-    components: [
-      escolha('tema', 'Temas de perfil'), escolha('cor', 'Cores para o nome'),
+const saldo = ({ moedas, gemas }) => `${moedas.toLocaleString('pt-BR')} moedas e ${gemas.toLocaleString('pt-BR')} ${gemas === 1 ? 'gema' : 'gemas'}`;
+const etiquetaDePreco = (item, compras) => (compras.includes(item) ? 'já é seu' : quantia(PRECOS[item]));
+export function telaLoja(estado, png, nota) {
+  const { bonus, compras, atrasado } = estado;
+  const escolha = (tipo, dica) => linha(menu(`loj:${tipo}`, dica, itensDaLoja(tipo).map((item) => [item, nomeDoItem(item).replace(/^\S+ /, ''), etiquetaDePreco(item, compras)])));
+  return quadro({
+    cor: TOLDO, png, nome: 'loja.png',
+    descricao: `Loja do Robbie. Você tem ${saldo(estado)}. À venda: ${Object.keys(PRECOS).map((i) => `${nomeDoItem(i)}, ${etiquetaDePreco(i, compras)}`).join('; ')}`,
+    texto: [nota, atrasado && `Pelos níveis que você já tinha, ganhou ${quantia(atrasado)}.`].filter(Boolean).join('\n'),
+    linhas: [
+      escolha('tema', 'Ver um tema de perfil'), escolha('cor', 'Ver uma cor para o nome'),
       linha(botao('loj:bonus', bonus ? `Pegar ${quantia({ moedas: GANHOS.bonusDoDia })} de hoje` : 'Bônus de hoje já pego', Success, !bonus)),
     ],
-  };
+  });
 }
 
-export function telaItemDaLoja(item, { moedas, gemas, compras }, png) {
+export function telaItemDaLoja(item, estado, png, nota) {
   const [tipo, id] = item.split(':');
-  const meu = compras.includes(item);
-  return {
-    ...limpa,
-    content: `## ${nomeDoItem(item)}\n${meu ? 'Já é seu.' : `Custa **${quantia(PRECOS[item])}**. Você tem ${moedas.toLocaleString('pt-BR')} 🪙 e ${gemas.toLocaleString('pt-BR')} 💎.`}${tipo === 'tema' ? '\nÉ assim que o seu perfil fica:' : ''}`,
-    ...(png ? { files: [new AttachmentBuilder(png, { name: 'tema.png', description: `Seu perfil com o ${nomeDoItem(item)}` })] } : {}),
-    ...(tipo === 'cor' ? { embeds: [new EmbedBuilder().setColor(CORES[id].cor).setTitle(`${CORES[id].emoji} ${CORES[id].nome}`).setDescription('A cor é a da faixa ao lado.')] } : {}),
-    components: [linha(
+  const meu = estado.compras.includes(item);
+  return quadro({
+    cor: tipo === 'cor' ? CORES[id].cor : TOLDO, png, nome: 'item.png',
+    descricao: `${nomeDoItem(item)}, ${etiquetaDePreco(item, estado.compras)}. ${tipo === 'tema' ? 'Mostra o seu perfil com esse tema.' : 'Mostra o seu nome com essa cor.'} Você tem ${saldo(estado)}.`,
+    texto: nota,
+    linhas: [linha(
       meu ? botao(`loj:usar:${item}`, 'Usar agora', Success) : botao(`loj:comprar:${item}`, `Comprar por ${quantia(PRECOS[item])}`, Success),
       botao('loj:abrir', 'Voltar para a loja'),
     )],
-  };
+  });
 }
 
-// ---------- top 8, avisos, privacidade ----------
-export function telaTop8(lista) {
-  const escolha = new UserSelectMenuBuilder().setCustomId('top:definir').setPlaceholder('Escolha até 8 pessoas').setMinValues(0).setMaxValues(8);
-  if (lista.length) escolha.setDefaultUsers(lista.map((a) => a.id));
-  return {
-    content: lista.length ? `**Seus amigos no perfil**\n${lista.map((a, i) => `${i + 1}. ${seguro(a.nome)}`).join('\n')}` : 'Você ainda não escolheu os amigos do seu perfil.',
-    components: [linha(escolha), ...(lista.length > 1 ? [linha(menu('top:subir', 'Subir uma posição', lista.slice(1).map((a, i) => [a.id, `Subir ${a.nome}`, `Hoje em ${i + 2}º`])))] : [])],
-  };
-}
-
+// ---------- avisos e privacidade ----------
 export function telaAvisos(avisos, pendente) {
   const partes = [];
   if (pendente) partes.push(`**Depoimento esperando você** (${pendente.total})\nDe **${seguro(pendente.autor_nome)}**:\n${seguro(pendente.texto)}`);

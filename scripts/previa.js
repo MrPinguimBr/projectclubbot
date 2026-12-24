@@ -1,9 +1,12 @@
 // Desenha os temas com dados de exemplo: npm run previa
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { TEMAS } from '../src/render/catalogo.js';
 import { aplicarTema, perfilPadrao } from '../src/perfil.js';
 import { createCanvas } from '@napi-rs/canvas';
 import { carregarFontes, fonte } from '../src/render/fontes.js';
+import { itensDaLoja } from '../src/loja.js';
+import { desenharClube, desenharMural } from '../src/render/clubes.js';
+import { desenharItem, desenharVitrine } from '../src/render/loja.js';
 import { desenharPerfil } from '../src/render/index.js';
 
 const exemplo = createCanvas(220, 72);
@@ -47,17 +50,40 @@ for (const tema of Object.keys(TEMAS)) {
     status: cheio ? longo(80) : 'online até o modem cair',
     humor: cheio ? longo(80) : 'nostálgico 📼',
     sobre: cheio ? longo(500) : 'Faço vídeos, coleciono consoles esquecidos e aceito indicação de banda que ninguém conhece.\n\nDeixa um recado antes de sair!',
-    ouvindo: cheio ? longo(80) : 'uma demo gravada em garagem',
-    jogando: cheio ? longo(80) : 'um RPG de 1998 pela terceira vez',
     legenda: cheio ? longo(80) : 'fim de tarde na serra', piclog: 'exemplo',
     links: [{ rotulo: 'Meu canal', url: 'https://example.com/' }],
   }, tema);
   const nomes = ['Bia', 'Caio', 'Duda', 'Enzo 🎮', 'Fernanda Lima', 'Gui', 'Hel', 'Ivo'];
   const png = await desenharPerfil({
-banner, conquistas: ['caranova', 'turma', 'bemfalado', 'famoso'], piclog, contagem: { recados: 42, depoimentos: 7 }, clube: { nome: cheio ? 'W'.repeat(32) : 'Clube do Vinil', foto: null, etiqueta },
+banner, conquistas: ['caranova', 'turma', 'bemfalado', 'famoso'], piclog, contagem: { recados: 42 }, clube: { nome: cheio ? 'W'.repeat(32) : 'Clube do Vinil', foto: null, etiqueta },
     perfil, avatar: null, visitas: 128, nivel: { nivel: 12, noNivel: 340, precisa: 1420 }, carteira: { moedas: 1250, gemas: 18 },
     top8: nomes.map((nome) => ({ nome: cheio ? nome.repeat(4) : nome, avatar: null })),
-    depoimento: { autor: 'Duda', texto: cheio ? longo(500) : 'Conheço faz anos e ainda não sei como essa pessoa dorme. Gente boa demais.' },
   });
   writeFileSync(`previas/${tema}${cheio ? '-cheio' : ''}.png`, png);
+}
+
+// Loja e clubes
+if (!cheio) {
+  const saldo = { moedas: 1250, gemas: 18, compras: ['cor:gelo'] };
+  const previas = Object.fromEntries(itensDaLoja('tema').map((i) => [i, readFileSync(`previas/${i.split(':')[1]}.png`)]));
+  writeFileSync('previas/loja.png', await desenharVitrine({ ...saldo, previas }));
+  writeFileSync('previas/loja-tema.png', await desenharItem('tema:teatro', { ...saldo, previa: previas['tema:teatro'] }));
+  writeFileSync('previas/loja-cor.png', await desenharItem('cor:algodao', { ...saldo, nome: 'Mr. Pinguim', avatar: null }));
+  const escudo = (cor, letra) => {
+    const e = createCanvas(256, 256);
+    const x = e.getContext('2d');
+    x.fillStyle = cor; x.beginPath(); x.moveTo(28, 20); x.lineTo(228, 20); x.lineTo(228, 140); x.quadraticCurveTo(220, 210, 128, 246); x.quadraticCurveTo(36, 210, 28, 140); x.closePath(); x.fill();
+    x.strokeStyle = '#ffffff'; x.lineWidth = 12; x.stroke();
+    x.fillStyle = '#ffffff'; x.font = fonte('cartaz', 120); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(letra, 128, 128);
+    return e.toBuffer('image/png');
+  };
+  const clubes = [['Clube do Vinil', '#e0483e', 12], ['Pinguins FC', '#1d6fd1', 1], ['Caçadores de Consoles Esquecidos', '#7a3fd0', 7], ['Rádio Pirata', '#e8b21a', 23], ['Turma do Fliperama', '#19a05a', 0]]
+    .map(([nome, cor, total], i) => ({ nome, total, dentro: i === 0, foto: escudo(cor, nome[0]) }));
+  writeFileSync('previas/clubes.png', await desenharMural({ itens: clubes, total: 5, pagina: 0, paginas: 1 }));
+  writeFileSync('previas/clubes-um.png', await desenharMural({ itens: clubes.slice(0, 1), total: 1, pagina: 0, paginas: 1 }));
+  const nomes = ['Bia', 'Caio', 'Duda', 'Enzo 🎮', 'Fernanda Lima', 'Gui', 'Hel', 'Ivo'];
+  const gente = (n) => Array.from({ length: n }, (_, i) => ({ nome: nomes[i % 8], avatar: null }));
+  writeFileSync('previas/clube.png', await desenharClube({ ...clubes[0], etiqueta, pessoas: gente(12) }));
+  writeFileSync('previas/clube-cheio.png', await desenharClube({ nome: 'W'.repeat(32), foto: clubes[3].foto, etiqueta: null, pessoas: gente(57) }));
+  writeFileSync('previas/clube-vazio.png', await desenharClube({ ...clubes[1], etiqueta: null, pessoas: [] }));
 }

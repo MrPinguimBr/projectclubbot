@@ -92,7 +92,7 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 - **Piclog:** uma imagem com legenda de até 80 caracteres, mostrada inteira em um bloco do perfil. Segue as mesmas regras das outras imagens enviadas. Uma nova substitui a anterior.
 - **Páginas deitadas (pedido em 23/12/2026):** o Discord encolhe imagem alta, então os cartões vão para os lados. O bot reparte os cartões para a página ficar baixa. O lado escolhido em "Trocar de coluna" vale, menos quando deixaria a página bem mais alta (ver `src/render/colunas.js`).
 - **Tamanho único (pedido em 23/12/2026):** toda imagem de perfil tem 1600 × 900, em qualquer tema. Com pouco conteúdo a letra cresce; com muito, diminui e depois corta linhas, que continuam em "Ver em texto".
-- **Formatos de página:** Clássico (nome e nível em duas colunas, e mais duas ao lado), Ficha (foto e contadores, dados em tabela e duas colunas de cartões), Mensageiro (amigos, clube e links à esquerda; textos e depoimento como conversa no meio; Piclog e conquistas à direita) e Teatro (quatro colunas em um palco). O formato faz parte do tema.
+- **Formatos de página:** Clássico (nome e nível em duas colunas, e mais duas ao lado), Ficha (foto e contadores, dados em tabela e duas colunas de cartões), Mensageiro (amigos, clube e links à esquerda; o Sobre mim como conversa no meio; Piclog e conquistas à direita) e Teatro (quatro colunas em um palco). O formato faz parte do tema.
 - Os amigos aparecem sempre 4 por fileira, em até duas fileiras, em todos os formatos (pedido em 23/12/2026).
 - O tema Mensageiro (pedido em 23/12/2026) lembra os programas de conversa dos anos 2000, também com desenho próprio e sem marcas.
 - O tema Rede 2005 lembra as redes sociais dos anos 2000 com desenho próprio, sem nome, logotipo nem telas de redes reais.
@@ -163,7 +163,7 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 - A foto e o banner do perfil são sempre os do Discord. Só o Piclog aceita imagem enviada.
 - Ao salvar um Piclog novo, o antigo é apagado. "Voltar à versão anterior" troca textos e tema, e mantém a imagem atual.
 
-### Project Net (pedido em 23/12/2026)
+### ClubNet, antes Project Net (pedido em 23/12/2026)
 
 - Um desenho do Miiverse a cada 30 minutos, em embed, no canal que a staff escolher. Mostra comunidade, autor, data e o link do post no Archiverse.
 - O Archiverse não aceita leitura automática e o Internet Archive não atendeu o bot, então os 402 desenhos vão dentro do código. Vêm de uma cópia pública do Miiverse no GitHub e foram revisados um a um.
@@ -186,10 +186,22 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 - Quem desliga o XP não mostra o nível.
 - O dono dá e tira moedas e gemas pelo painel.
 
+### Mudanças de 24/12/2026
+
+Valem no lugar do que estiver diferente nas outras partes.
+
+- Os blocos Ouvindo, Jogando e Depoimento saíram do perfil, junto com o contador de depoimentos. O `/depoimento` e o botão Depoimentos continuam.
+- O `/amigos` virou a aba **Amigos** do `/editar`. Ela muda na hora, sem Salvar.
+- Os temas Locadora 1996 e Biblioteca antiga saíram. Quem comprou recebe as moedas de volta e um aviso; quem usava volta para o Janela 2002.
+- A loja é uma imagem: vitrine com o perfil da própria pessoa em cada tema e latas de tinta para as cores. Cada item abre em um balcão, com preço e saldo.
+- Os clubes são imagens: um mural com todos e a página de cada um, na cor do ícone, com as fotos de quem participa.
+- Loja e clubes usam Components V2. Uma mensagem V2 não volta a ser comum, então o editor e as cores abrem em outra resposta.
+- O Project Net agora se chama **ClubNet**, e o comando é `/clubnet`. No código e no banco, o nome antigo continua.
+
 ### Loja (pedida em 23/12/2026)
 
 - `/loja` vende temas e cores. O que já existia continua grátis: só itens novos têm preço, em `src/loja.js`.
-- Temas: Fliperama, Locadora 1996 e Biblioteca antiga por 400 moedas; Teatro de Papel por 5 gemas. Cores: Menta, Algodão-doce e Gelo por 150 moedas; Rubi e Ouro por 2 gemas.
+- Temas: Fliperama por 400 moedas; Teatro de Papel por 5 gemas. Cores: Menta, Algodão-doce e Gelo por 150 moedas; Rubi e Ouro por 2 gemas.
 - Antes de comprar, a pessoa vê o próprio perfil no tema. A compra é para sempre e não tem troca.
 - Ganhos: 100 moedas por nível, 1 gema a cada 5 níveis, 1 gema por conquista e 20 moedas de bônus por dia. Cada nível paga uma vez só, mesmo que a pessoa desligue e ligue o XP.
 - Quem já tinha conquistas e níveis recebe por eles: as conquistas na atualização, os níveis ao abrir a loja.

@@ -2,7 +2,7 @@ import { ErroUsuario } from './erros.js';
 import { BLOCOS, TEMAS } from './render/catalogo.js';
 
 export const LIMITES = {
-  nome: 32, status: 80, humor: 80, sobre: 500, ouvindo: 80, jogando: 80,
+  nome: 32, status: 80, humor: 80, sobre: 500,
   links: 3, rotulo: 30, url: 200, legenda: 80, clube: 32, recado: 300, depoimento: 500, motivo: 300,
 };
 
@@ -71,7 +71,7 @@ export function normalizar(p = {}) {
   }
   for (const id of Object.keys(BLOCOS)) {
     if (!blocos.some((b) => b.id === id)) {
-      blocos.push({ id, coluna: ['conquistas', 'top8', 'depoimento', 'clubes'].includes(id) ? 2 : 1, visivel: true });
+      blocos.push({ id, coluna: ['conquistas', 'top8', 'clubes'].includes(id) ? 2 : 1, visivel: true });
     }
   }
 
@@ -81,8 +81,6 @@ export function normalizar(p = {}) {
     status: limparTexto(p.status, LIMITES.status),
     humor: limparTexto(p.humor, LIMITES.humor),
     sobre: limparTexto(p.sobre, LIMITES.sobre, { linhas: true }),
-    ouvindo: limparTexto(p.ouvindo, LIMITES.ouvindo),
-    jogando: limparTexto(p.jogando, LIMITES.jogando),
     links: (Array.isArray(p.links) ? p.links : [])
       .map((l) => ({ rotulo: limparTexto(l?.rotulo, LIMITES.rotulo) || 'Link', url: lerUrl(l?.url) }))
       .filter((l) => l.url)
@@ -112,7 +110,7 @@ export function moverBloco(perfil, id, direcao) {
 }
 
 export function textosDoPerfil(p) {
-  return [p.nome, p.status, p.humor, p.sobre, p.ouvindo, p.jogando, p.legenda, ...p.links.flatMap((l) => [l.rotulo, l.url])];
+  return [p.nome, p.status, p.humor, p.sobre, p.legenda, ...p.links.flatMap((l) => [l.rotulo, l.url])];
 }
 
 const canais = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));

@@ -7,13 +7,13 @@ import { repartir } from '../src/render/colunas.js';
 import { FONTES, MOLDURAS, PADROES, TEMAS } from '../src/render/catalogo.js';
 import { TAMANHO, desenharPerfil } from '../src/render/index.js';
 
-const vazio = { nivel: null, carteira: { moedas: 0, gemas: 0 }, avatar: null, top8: [], depoimento: null, clube: null, piclog: null, banner: null, conquistas: [], visitas: 0, contagem: { recados: 0, depoimentos: 0 } };
+const vazio = { nivel: null, carteira: { moedas: 0, gemas: 0 }, avatar: null, top8: [], clube: null, piclog: null, banner: null, conquistas: [], visitas: 0, contagem: { recados: 0, depoimentos: 0 } };
 
 test('normalizar aceita lixo e devolve um perfil válido', () => {
   for (const lixo of [undefined, {}, { tema: '__proto__', cores: 'x', blocos: 'y', caixa: { opacidade: NaN }, links: [null] }]) {
     const p = normalizar(lixo);
     assert.equal(p.tema, 'janela');
-    assert.equal(p.blocos.length, 9);
+    assert.equal(p.blocos.length, 6);
     assert.deepEqual(normalizar(p), p, 'normalizar de novo não muda nada');
   }
 });
@@ -36,8 +36,8 @@ test('trocar de tema mantém textos, blocos e imagens', () => {
 test('mover bloco troca com o vizinho da mesma coluna', () => {
   const p = perfilPadrao('Ana');
   const col1 = (x) => x.blocos.filter((b) => b.coluna === 1).map((b) => b.id);
-  assert.deepEqual(col1(p), ['sobre', 'piclog', 'ouvindo', 'jogando', 'links']);
-  assert.deepEqual(col1(moverBloco(p, 'ouvindo', -1)), ['sobre', 'ouvindo', 'piclog', 'jogando', 'links']);
+  assert.deepEqual(col1(p), ['sobre', 'piclog', 'links']);
+  assert.deepEqual(col1(moverBloco(p, 'links', -1)), ['sobre', 'links', 'piclog']);
   assert.deepEqual(col1(moverBloco(p, 'sobre', -1)), col1(p));
 });
 
@@ -56,10 +56,10 @@ test('desenha todas as opções, sempre dentro da altura máxima', async () => {
     const texto = (n) => ['Coração 🐧 ', 'W', 'a\n', '你好 '][i % 4].repeat(n).slice(0, n);
     const perfil = {
       ...normalizar({
-        ...perfilPadrao(texto(32)), sobre: texto(500), status: texto(80), humor: texto(80), ouvindo: texto(80), jogando: texto(80), piclog: 'x', legenda: texto(80),
+        ...perfilPadrao(texto(32)), sobre: texto(500), status: texto(80), humor: texto(80), piclog: 'x', legenda: texto(80),
         links: [1, 2, 3].map(() => ({ rotulo: texto(30), url: 'https://a.co' })),
         // O pior caso: quase tudo em uma coluna estreita só.
-        blocos: ['sobre', 'piclog', 'conquistas', 'top8', 'depoimento', 'clubes', 'jogando', 'links', 'ouvindo'].map((id) => ({ id, coluna: id === 'ouvindo' ? 2 : 1 })),
+        blocos: ['sobre', 'piclog', 'conquistas', 'top8', 'clubes', 'links'].map((id) => ({ id, coluna: id === 'links' ? 2 : 1 })),
       }),
       // As peças entram direto no desenho: um tema novo pode usar qualquer uma.
       fonteTitulo: fontes[i], fonteTexto: fontes[i], moldura: molduras[i % 8], formato: ['classico', 'ficha', 'mensageiro', 'teatro'][Math.floor(n / 10)],

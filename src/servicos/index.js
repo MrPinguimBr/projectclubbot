@@ -213,9 +213,6 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
     const p = editando ? (await rascunho(id)).perfil : await perfil(id);
     const amigos = await listarTop8(id);
     const n = await niveis.verNivel(id);
-    const dep = await um(bd.q,
-      `select d.texto, m.nome as autor from depoimentos d join membros m on m.id = d.autor
-       where d.dono = $1 and d.aceito and m.saiu_em is null order by d.destaque desc, d.id desc limit 1`, [id]);
     return {
       perfil: p,
       avatarUrl: m.avatar_url,
@@ -223,10 +220,8 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
       conquistas: (await colecao.listarConquistas(id)).destaques,
       piclog: await lerImagem(id, p.piclog, { comPendentes: editando }),
       contagem: await um(bd.q,
-        `select (select count(*)::int from recados r join membros a on a.id = r.autor where r.dono = $1 and a.saiu_em is null) as recados,
-           (select count(*)::int from depoimentos d join membros a on a.id = d.autor where d.dono = $1 and d.aceito and a.saiu_em is null) as depoimentos`, [id]),
+        `select (select count(*)::int from recados r join membros a on a.id = r.autor where r.dono = $1 and a.saiu_em is null) as recados`, [id]),
       top8: amigos.map((a) => ({ nome: a.nome, avatarUrl: a.avatar_url })),
-      depoimento: dep,
       clube: await clubeDe(id),
       visitas: m.visitas_total,
       nivel: n.ligado ? { nivel: n.nivel, noNivel: n.noNivel, precisa: n.precisa } : null,
@@ -312,14 +307,6 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
     return l.dono;
   }
 
-  async function destacarDepoimento(dono, id) {
-    await bd.tx(async (q) => {
-      const l = await um(q, 'select 1 from depoimentos where id = $1 and dono = $2 and aceito', [id, dono]);
-      if (!l) throw new ErroUsuario('Só dá para destacar um depoimento aceito do seu perfil.');
-      await q('update depoimentos set destaque = (id = $1) where dono = $2', [id, dono]);
-    });
-  }
-
   // ---------- top 8 ----------
   const listarTop8 = (dono) => bd.q(
     `select m.id, m.nome, m.avatar_url from top8 t join membros m on m.id = t.amigo
@@ -369,17 +356,18 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
     const paginas = Math.max(1, Math.ceil(n / CLUBES_POR_PAGINA));
     const atual = Math.min(Math.max(0, Number(pag) || 0), paginas - 1);
     const itens = await bd.q(
-      `select c.id, c.nome,
+      `select c.id, c.nome, c.foto,
          (select count(*)::int from clube_membros x join membros m on m.id = x.membro where x.clube = c.id and m.saiu_em is null) as total,
          exists (select 1 from clube_membros x where x.clube = c.id and x.membro = $1) as dentro
        from clubes c order by lower(c.nome) limit ${CLUBES_POR_PAGINA} offset $2`, [quem, atual * CLUBES_POR_PAGINA]);
+    for (const c of itens) c.foto = Buffer.from(c.foto);
     return { itens, pagina: atual, paginas, total: n };
   }
 
   async function lerClube(id, quem) {
     const c = await um(bd.q, 'select * from clubes where id = $1', [Number(id) || 0]);
     if (!c) throw new ErroUsuario('Esse clube não existe mais.');
-    const pessoas = await bd.q(`select m.id, m.nome from clube_membros x join membros m on m.id = x.membro
+    const pessoas = await bd.q(`select m.id, m.nome, m.avatar_url from clube_membros x join membros m on m.id = x.membro
       where x.clube = $1 and m.saiu_em is null order by x.entrou_em, m.id`, [c.id]);
     const dentro = pessoas.some((p) => p.id === quem);
     return { ...c, foto: Buffer.from(c.foto), etiqueta: c.etiqueta && Buffer.from(c.etiqueta), pessoas, dentro, outro: quem && !dentro ? ((await clubeDe(quem))?.nome ?? null) : null };
@@ -607,7 +595,7 @@ export function criarServicos(bd, { agora = () => new Date() } = {}) {
     ...colecao, ...painel, ...projectNet, ...niveis, ...carteira, lerCargosDeCor, guardarCargosDeCor, guardarBanner, limparPerfil,
     garantirMembro, atualizarMembro, saiu, exigirAtivo, perfil, rascunho, editar, publicar, descartar, desfazer, dadosDoDesenho,
     guardarImagem, aprovarImagem, removerImagem, enviarRecado, listarRecados, lerItem, apagarRecado,
-    enviarDepoimento, listarDepoimentos, proximoPendente, aceitarDepoimento, apagarDepoimento, destacarDepoimento,
+    enviarDepoimento, listarDepoimentos, proximoPendente, aceitarDepoimento, apagarDepoimento,
     listarClubes, clubeDe, lerClube, entrarNoClube, sairDoClube, criarClube, editarClube, apagarClube,
     listarTop8, definirTop8, subirNoTop8, visitar, visitantes, listarAvisos, preferencias, alternar,
     bloquear, desbloquear, listarBloqueados, estaBloqueado, baixarDados, apagarDados,

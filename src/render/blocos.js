@@ -6,7 +6,7 @@ import { fonte } from './fontes.js';
 import { encurtar, quebrar } from './texto.js';
 
 export function temConteudo(id, d) {
-  return { sobre: d.perfil.sobre, ouvindo: d.perfil.ouvindo, jogando: d.perfil.jogando, links: d.perfil.links.length, top8: d.top8.length, depoimento: d.depoimento, clubes: d.clube, piclog: d.piclog, conquistas: d.conquistas?.length }[id];
+  return { sobre: d.perfil.sobre, links: d.perfil.links.length, top8: d.top8.length, clubes: d.clube, piclog: d.piclog, conquistas: d.conquistas?.length }[id];
 }
 
 export function montar(regua, id, d, { amigos, emblema, piclog }, t, w, corte) {
@@ -26,34 +26,7 @@ export function montar(regua, id, d, { amigos, emblema, piclog }, t, w, corte) {
   };
   if (id === 'vazio') return paragrafo('Perfil novinho em folha. Quando quiser dar uma cara para ele, use /editar.', 4);
   if (id === 'sobre') return paragrafo(p.sobre, Math.round(18 * corte));
-  if (id === 'jogando') return paragrafo(p.jogando, 3);
   if (id === 'links') return paragrafo(p.links.map((l) => `🔗 ${l.rotulo}`).join('\n'), corte < 1 ? 3 : 6);
-  if (id === 'ouvindo') {
-    const recuo = 52;
-    const corpo = paragrafo(p.ouvindo, 3, recuo);
-    return {
-      altura: Math.max(corpo.altura, 40),
-      desenhar(c, x, y) {
-        c.fillStyle = p.cores.destaque;
-        [16, 30, 22, 36].forEach((h, i) => c.fillRect(x + i * 10, y + 38 - h, 7, h));
-        c.fillStyle = p.cores.texto;
-        corpo.desenhar(c, x, y);
-      },
-    };
-  }
-  if (id === 'depoimento') {
-    const corpo = paragrafo(`“${d.depoimento.texto}”`, Math.round(16 * corte));
-    return {
-      altura: corpo.altura + passo,
-      desenhar(c, x, y) {
-        corpo.desenhar(c, x, y);
-        c.fillStyle = p.cores.titulo;
-        c.font = fonte(p.fonteTexto, t, true);
-        c.textAlign = 'right';
-        c.fillText(encurtar(c, d.depoimento.autor, w), x + w, y + corpo.altura + passo * 0.8);
-      },
-    };
-  }
   if (id === 'clubes') {
     const lado = 72;
     const icone = emblema ? encaixe(emblema, Math.min(130, w * 0.4), lado) : { w: lado, h: lado };

@@ -14,7 +14,7 @@ export const VAO = 18;
 const ESQ = 240;
 const DIR = 360;
 const PAD = 18;
-const NA_TABELA = ['sobre', 'ouvindo', 'jogando', 'links'];
+const NA_TABELA = ['sobre', 'links'];
 
 export function planejarFicha(regua, d, fotos, tamanho, corte) {
   const p = d.perfil;
@@ -36,8 +36,6 @@ export function planejarFicha(regua, d, fotos, tamanho, corte) {
     ...(p.humor ? [['Humor', p.humor, 3]] : []),
     ...visiveis.filter((b) => NA_TABELA.includes(b.id)).map((b) => ({
       sobre: ['Sobre mim', p.sobre, Math.max(4, Math.round(20 * corte))],
-      ouvindo: ['Ouvindo', p.ouvindo, 3],
-      jogando: ['Jogando', p.jogando, 3],
       links: ['Links', p.links.map((l) => `🔗 ${l.rotulo}`).join('\n'), corte < 1 ? 3 : 6],
     }[b.id])),
   ];
@@ -76,7 +74,7 @@ export function planejarFicha(regua, d, fotos, tamanho, corte) {
   // ---------- cartão da foto ----------
   regua.font = fonte(p.fonteTitulo, 22, true);
   const nomeCurto = quebrar(regua, p.nome, ESQ - 32, 2);
-  const hFoto = 14 + (ESQ - 28) + 14 + nomeCurto.length * 28 + 12 + 5 * 38 + (d.nivel ? 74 : 0) + 10;
+  const hFoto = 14 + (ESQ - 28) + 14 + nomeCurto.length * 28 + 12 + 4 * 38 + (d.nivel ? 74 : 0) + 10;
 
   const altura = Math.round(Math.max(M + hFicha, M + hFoto, ...blocos.map((b) => b.y + b.h)) + M);
   for (const b of blocos) b.y += fotos.desce;
@@ -107,7 +105,7 @@ export function desenharFicha(c, { ficha: q, foto: q2 }, d, foto) {
     y += 74;
   }
   y += 14;
-  for (const [rotulo, n] of [['recados', d.contagem.recados], ['depoimentos', d.contagem.depoimentos], ['visitas', d.visitas], ['moedas', d.carteira.moedas], ['gemas', d.carteira.gemas]]) {
+  for (const [rotulo, n] of [['recados', d.contagem.recados], ['visitas', d.visitas], ['moedas', d.carteira.moedas], ['gemas', d.carteira.gemas]]) {
     const icone = Object.hasOwn(d.carteira, rotulo);
     c.fillStyle = p.cores.borda;
     c.fillRect(M + 16, y - 16, ESQ - 32, 1.5);

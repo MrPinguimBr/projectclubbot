@@ -24,9 +24,9 @@ test('rascunho só fica público ao salvar, e dá para voltar', async (t) => {
 
 test('edições simultâneas não se perdem e rascunho vence em 24 horas', async (t) => {
   const { s, relogio } = await montar(t);
-  await Promise.all([s.editar(ANA, (p) => ({ ...p, humor: 'bom' })), s.editar(ANA, (p) => ({ ...p, ouvindo: 'rock' }))]);
+  await Promise.all([s.editar(ANA, (p) => ({ ...p, humor: 'bom' })), s.editar(ANA, (p) => ({ ...p, status: 'rock' }))]);
   const { perfil } = await s.rascunho(ANA);
-  assert.deepEqual([perfil.humor, perfil.ouvindo], ['bom', 'rock']);
+  assert.deepEqual([perfil.humor, perfil.status], ['bom', 'rock']);
   relogio.passar(DIA + 1);
   assert.equal((await s.rascunho(ANA)).mudou, false);
 });
@@ -58,13 +58,11 @@ test('depoimento só aparece com o aceite do dono', async (t) => {
   const { s, relogio } = await montar(t);
   await s.enviarDepoimento(ANA, BIA, 'gente boa');
   assert.equal((await s.listarDepoimentos(ANA)).total, 0);
-  assert.equal((await s.dadosDoDesenho(ANA)).depoimento, null);
   const p = await s.proximoPendente(ANA);
   await nega(s.lerItem('depoimentos', p.id, CAIO), /não existe/);
   await nega(s.aceitarDepoimento(BIA, p.id), /esperando/);
   await s.aceitarDepoimento(ANA, p.id);
-  assert.equal((await s.dadosDoDesenho(ANA)).depoimento.texto, 'gente boa');
-  await nega(s.destacarDepoimento(BIA, p.id), /destacar/);
+  assert.equal((await s.listarDepoimentos(ANA)).itens[0].texto, 'gente boa');
   relogio.passar(61_000);
   await s.enviarDepoimento(ANA, BIA, 'trocado depois do aceite');
   assert.equal((await s.listarDepoimentos(ANA)).total, 0, 'o novo volta para aprovação');
@@ -370,9 +368,9 @@ test('toda conquista é possível', () => {
 test('compras: dois cliques cobram uma vez, e o saldo nunca é gasto duas vezes', async (t) => {
   const { s, bd } = await montar(t);
   await s.mudarCarteira(STAFF, ANA, { moedas: 500 });
-  const dois = await Promise.allSettled([s.comprar(ANA, 'tema:fliperama'), s.comprar(ANA, 'tema:fliperama'), s.comprar(ANA, 'tema:locadora')]);
+  const dois = await Promise.allSettled([s.comprar(ANA, 'tema:fliperama'), s.comprar(ANA, 'tema:fliperama'), s.comprar(ANA, 'cor:menta')]);
   assert.equal(dois.filter((r) => r.status === 'fulfilled').length, 1);
-  assert.equal((await s.verCarteira(ANA)).moedas, 100);
+  assert.ok([100, 350].includes((await s.verCarteira(ANA)).moedas));
   await nega(s.comprar(ANA, '__proto__'), /não está mais à venda/);
   assert.equal((await s.baixarDados(ANA)).compras.length, 1);
   await s.apagarDados(ANA);
@@ -415,4 +413,19 @@ test('a atualização da loja mantém o saldo e paga as conquistas antigas, meno
   const saldos = [];
   for (const id of [ANA, BIA, CAIO]) saldos.push(await s.verCarteira(id));
   assert.deepEqual(saldos, [{ moedas: 70, gemas: 5 }, { moedas: 0, gemas: 0 }, { moedas: 0, gemas: 1 }]);
+});
+
+test('tema que saiu da loja: devolve o que foi pago, avisa e o perfil volta ao tema padrão', async (t) => {
+  const { bd, s } = await montar(t);
+  await s.mudarCarteira(STAFF, ANA, { moedas: 10 });
+  await bd.tx(async (q) => {
+    for (const item of ['tema:locadora', 'tema:biblioteca', 'cor:menta']) await q('insert into compras (membro, item, moedas, gemas, comprado_em) values ($1, $2, $3, 0, now())', [ANA, item, item === 'cor:menta' ? 150 : 400]);
+    await q("insert into perfis (membro, publicado) values ($1, $2::jsonb) on conflict (membro) do update set publicado = excluded.publicado", [ANA, JSON.stringify({ nome: 'Ana', tema: 'locadora', ouvindo: 'rock', blocos: [{ id: 'ouvindo' }, { id: 'links' }] })]);
+    await q.exec(readFileSync(new URL('../src/banco/migracoes/010_temas_fora.sql', import.meta.url), 'utf8'));
+  });
+  assert.equal((await s.verCarteira(ANA)).moedas, 810);
+  assert.deepEqual(await s.comprasDe(ANA), ['cor:menta']);
+  assert.match((await s.listarAvisos(ANA))[0].texto, /800 moedas de volta/);
+  const p = await s.perfil(ANA);
+  assert.deepEqual([p.tema, p.ouvindo, p.blocos[0].id], ['janela', undefined, 'links']);
 });

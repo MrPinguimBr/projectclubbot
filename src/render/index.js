@@ -35,7 +35,7 @@ const abrir = async (bytes) => {
 
 /**
  * Desenha um perfil e devolve um PNG.
- * dados: { perfil, avatar: Buffer|null, top8: [{ nome, avatar }], depoimento, clube: { nome, foto, etiqueta }|null, piclog: Buffer|null, banner: Buffer|null, conquistas: [id], visitas, contagem: { recados, depoimentos }, nivel: { nivel, noNivel, precisa }|null, carteira: { moedas, gemas } }
+ * dados: { perfil, avatar: Buffer|null, top8: [{ nome, avatar }], clube: { nome, foto, etiqueta }|null, piclog: Buffer|null, banner: Buffer|null, conquistas: [id], visitas, contagem: { recados, depoimentos }, nivel: { nivel, noNivel, precisa }|null, carteira: { moedas, gemas } }
  */
 export async function desenharPerfil(dados) {
   carregarFontes();

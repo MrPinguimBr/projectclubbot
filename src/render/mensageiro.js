@@ -27,7 +27,6 @@ const RESPOSTA = 78;
 const RODAPE = 48;
 const NA_LISTA = ['top8', 'clubes', 'links'];
 const NO_LADO = ['conquistas', 'piclog'];
-const NA_CONVERSA = ['sobre', 'jogando', 'depoimento'];
 export const BANNER = { x: X, y: Y0, w: DENTRO, h: 160, desce: 160 + VAO };
 
 export function planejarMensageiro(regua, d, fotos, t, corte) {
@@ -44,7 +43,6 @@ export function planejarMensageiro(regua, d, fotos, t, corte) {
   const linhas = [
     ...(p.status ? texto(p.status, 23, wTopo, 2).map((s) => ({ s })) : []),
     ...(p.humor ? texto(`Humor: ${p.humor}`, 21, wTopo, 2).map((s) => ({ s, menor: true })) : []),
-    ...(visiveis.includes('ouvindo') ? texto(p.ouvindo, 21, wTopo - 34, 2).map((s, i) => ({ s, menor: true, musica: i === 0, recuo: 34 })) : []),
   ];
   const hTexto = nome.t * 1.3 + linhas.length * 31;
   const hTopo = Math.max(FOTO, Math.ceil(hTexto) + 8);
@@ -77,21 +75,26 @@ export function planejarMensageiro(regua, d, fotos, t, corte) {
   const espaco = (x) => (x.grupos.length ? x.w + VAO : 0);
   const wConversa = DENTRO - espaco(lista) - espaco(lado);
   const wMsg = wConversa - 36 - 18;
-  const conversa = ajustar(27, (tm) => {
+  const conversa = ajustar(31, (tm) => {
     const passo = Math.round(tm * 1.42);
     const falas = [];
     let y = DICA + 18;
-    const falar = (quem, conteudo, max) => {
-      const partes = texto(conteudo, tm, wMsg, max);
-      falas.push({ y, quem, partes });
-      y += passo * (partes.length + 1) + 24;
+    const falar = (quem, corpo) => {
+      falas.push({ y, quem, corpo });
+      y += passo + corpo.altura + 28;
     };
-    for (const id of visiveis.filter((b) => NA_CONVERSA.includes(b))) {
-      if (id === 'sobre') falar([p.nome, 'diz:'], p.sobre, Math.round(18 * corte));
-      else if (id === 'jogando') falar([p.nome, 'está jogando:'], p.jogando, 3);
-      else falar([d.depoimento.autor, 'diz:'], d.depoimento.texto, Math.round(16 * corte));
-    }
-    if (!falas.length) falar(['Robbie', 'diz:'], 'Ninguém escreveu nada por aqui ainda. Para mudar o perfil, use /editar.', 4);
+    const mensagem = (conteudo, max) => {
+      const partes = texto(conteudo, tm, wMsg, max);
+      return {
+        altura: partes.length * passo,
+        desenhar(c, x, yy) {
+          c.font = fonte(p.fonteTexto, tm);
+          partes.forEach((l, i) => c.fillText(l, x, yy + passo * (i + 0.76)));
+        },
+      };
+    };
+    if (visiveis.includes('sobre')) falar([p.nome, 'diz:'], mensagem(p.sobre, Math.round(18 * corte)));
+    else falar(['Robbie', 'diz:'], mensagem('Ninguém escreveu nada por aqui ainda. Para mudar o perfil, use /editar.', 4));
     return { falas, tm, passo, h: y + VAO + RESPOSTA };
   });
   const h = Math.max(lista.h, lado.h, conversa.h, livre);
@@ -160,10 +163,9 @@ export function desenharMensageiro(c, { janela: q }, d, foto) {
   y += nome.t * 0.7 + 15;
   c.textBaseline = 'middle';
   for (const l of q.linhas) {
-    if (l.musica) notaMusical(c, xt + 4, y, p.cores.destaque);
     c.fillStyle = p.cores.texto;
     c.font = fonte(p.fonteTexto, l.menor ? 21 : 23);
-    c.fillText(l.s, xt + (l.recuo ?? 0), y);
+    c.fillText(l.s, xt, y);
     y += 31;
   }
 
@@ -211,7 +213,7 @@ export function desenharMensageiro(c, { janela: q }, d, foto) {
     const nome = encurtar(c, f.quem[0], q.wConversa - 44 - c.measureText(` ${f.quem[1]}`).width);
     c.fillText(`${nome} ${f.quem[1]}`, xc + 18, fy + q.passo * 0.76);
     c.fillStyle = p.cores.texto;
-    f.partes.forEach((l, i) => c.fillText(l, xc + 36, fy + 4 + q.passo * (i + 1.76)));
+    f.corpo.desenhar(c, xc + 36, fy + q.passo + 6);
   }
 
   // ---------- resposta e barra de baixo ----------
@@ -227,19 +229,10 @@ export function desenharMensageiro(c, { janela: q }, d, foto) {
   const yb = q.yCorpo + q.h + VAO + (RODAPE - 12) / 2;
   c.font = fonte(p.fonteTexto, 18);
   c.fillStyle = p.cores.texto;
-  const { recados, depoimentos } = d.contagem;
+  const { recados } = d.contagem;
   const n = (v, um, varios) => `${v.toLocaleString('pt-BR')} ${v === 1 ? um : varios}`;
-  c.fillText(`${n(recados, 'recado', 'recados')} · ${n(depoimentos, 'depoimento', 'depoimentos')}`, X + 2, yb);
+  c.fillText(n(recados, 'recado', 'recados'), X + 2, yb);
   c.textAlign = 'right';
   c.fillText(n(d.visitas, 'visita', 'visitas'), X + DENTRO - 2, yb);
-  c.restore();
-}
-
-function notaMusical(c, x, y, cor) {
-  c.save();
-  c.strokeStyle = c.fillStyle = cor;
-  c.lineWidth = 3;
-  c.beginPath(); c.moveTo(x + 7, y + 7); c.lineTo(x + 7, y - 9); c.lineTo(x + 20, y - 12); c.lineTo(x + 20, y + 4); c.stroke();
-  for (const [bx, by] of [[x + 3.5, y + 7], [x + 16.5, y + 4]]) { c.beginPath(); c.ellipse(bx, by, 5, 3.8, -0.3, 0, Math.PI * 2); c.fill(); }
   c.restore();
 }

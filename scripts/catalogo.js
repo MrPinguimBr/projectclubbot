@@ -1,5 +1,5 @@
 // Gera a página do catálogo do Robbie a partir do próprio código: npm run catalogo -- pasta
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { CORES } from '../src/cores.js';
 import { PRECOS, quantia } from '../src/loja.js';
@@ -58,10 +58,9 @@ const chao = (x, w, h, cor = '#cfe9e6') => { x.fillStyle = cor; x.fillRect(0, 0,
 
 for (const id of Object.keys(TEMAS)) {
   const png = await desenharPerfil({
-    perfil: normalizar(aplicarTema({ ...base, status: 'online até o modem cair', humor: 'nostálgico 📼', sobre: 'Coleciono consoles esquecidos e aceito indicação de banda que ninguém conhece.', ouvindo: 'uma demo gravada em garagem', jogando: 'um RPG de 1998', piclog: 'exemplo', legenda: 'fim de tarde na serra' }, id)),
+    perfil: normalizar(aplicarTema({ ...base, status: 'online até o modem cair', humor: 'nostálgico 📼', sobre: 'Coleciono consoles esquecidos e aceito indicação de banda que ninguém conhece.', piclog: 'exemplo', legenda: 'fim de tarde na serra' }, id)),
     avatar: null, visitas: 128, nivel: { nivel: 12, noNivel: 340, precisa: 1420 }, carteira: { moedas: 1250, gemas: 18 }, top8: ['Bia', 'Caio', 'Duda', 'Enzo', 'Fê', 'Gui', 'Hel', 'Ivo'].map((nome) => ({ nome, avatar: null })),
-    banner, conquistas: ['caranova', 'turma', 'bemfalado', 'famoso'], piclog, contagem: { recados: 42, depoimentos: 7 }, clube: { nome: 'Clube do Vinil', foto: null, etiqueta },
-    depoimento: { autor: 'Duda', texto: 'Gente boa demais.' },
+    banner, conquistas: ['caranova', 'turma', 'bemfalado', 'famoso'], piclog, contagem: { recados: 42 }, clube: { nome: 'Clube do Vinil', foto: null, etiqueta },
   });
   const img = await loadImage(png);
   const c = createCanvas(1000, Math.round((img.height * 1000) / img.width));
@@ -91,26 +90,34 @@ for (const id of Object.keys(TITULOS)) {
 
 for (const id of Object.keys(CONQUISTAS)) await peca(`conquista-${id}`, 150, 150, (x, w, h) => { chao(x, w, h); desenharMedalha(x, id, w / 2, h / 2, 128); });
 
+const reduzir = async (nome) => {
+  const img = await loadImage(readFileSync(`previas/${nome}.png`));
+  const c = createCanvas(1000, Math.round((img.height * 1000) / img.width));
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  writeFileSync(`${pasta}/img/tela-${nome}.webp`, await c.encode('webp', 86));
+};
+const TELAS = { loja: 'Vitrine da loja', 'loja-cor': 'Uma cor no balcão', clubes: 'Mural dos clubes', clube: 'Página de um clube' };
+for (const nome of Object.keys(TELAS)) await reduzir(nome);
+
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const DETALHE = {
   perfil: 'Sem escolher ninguém, mostra o seu. Conta uma visita por pessoa por dia.',
-  editar: 'Só você vê o editor. Tem abas para tema, Piclog, textos e blocos. A foto e o banner são sempre os do Discord. Ao salvar um Piclog novo, o antigo é apagado. Nada é publicado antes de Salvar, e dá para voltar à versão anterior.',
+  editar: 'Só você vê o editor. Tem abas para tema, Piclog, textos, amigos e blocos. Escolha até 8 amigos e suba cada um de posição. A foto e o banner são sempre os do Discord. Ao salvar um Piclog novo, o antigo é apagado. Nada é publicado antes de Salvar, e dá para voltar à versão anterior.',
   recado: `Até ${LIMITES.recado} caracteres, público. Um por minuto no mesmo perfil e 5 a cada 10 minutos.`,
   depoimento: `Até ${LIMITES.depoimento} caracteres. Só aparece se a pessoa aceitar.`,
-  amigos: 'Escolha até 8 pessoas e suba cada uma de posição.',
   conquistas: 'Mostra as que você tem e o que falta para ganhar as outras. Destaque até 4 no perfil.',
   clubes: 'Cada pessoa participa de um clube só, e entrar em outro troca. A etiqueta do clube aparece ao lado do nome no perfil. Só o dono do servidor cria, edita e apaga clubes.',
   cores: 'Você fica com uma cor por vez. O bot cria e cuida dos cargos sozinho.',
-  loja: 'Mostra o seu saldo, o bônus de 20 moedas do dia e cada item antes de comprar. Nível dá 100 moedas, cada 5 níveis dão 1 gema e cada conquista dá 1 gema.',
+  loja: 'Uma vitrine em imagem, com o seu perfil em cada tema. Mostra o seu saldo, o bônus de 20 moedas do dia e cada item antes de comprar. Nível dá 100 moedas, cada 5 níveis dão 1 gema e cada conquista dá 1 gema.',
   tocar: 'Busca no Audius, com sugestões enquanto você digita, ou toca um MP3 seu. A jukebox aparece no chat com botões de pausar, pular, parar, fila, volume e repetir.',
   jukebox: 'Útil quando o painel subiu demais na conversa.',
   ranking: 'As 10 pessoas com mais XP, e a sua posição. O seu nível e a barra de XP ficam no perfil. Mensagens dão de 15 a 25 XP, uma vez por minuto, e call com companhia dá 10 por minuto.',
   avisos: 'Recados novos, conquistas, quem colocou você nos amigos e depoimentos para aceitar ou recusar.',
   privacidade: 'Liga visitantes recentes e resumo por mensagem, desbloqueia pessoas, baixa ou apaga os seus dados.',
   'Ver perfil': 'Clique com o botão direito em alguém e abra Apps.',
-  'projectnet ligar': 'O bot manda um desenho do antigo Miiverse a cada 30 minutos nesse canal. São 402, sem repetir até passar por todos.',
-  'projectnet desligar': 'Ligar de novo continua de onde parou.',
-  'projectnet agora': 'Bom para testar. A contagem dos 30 minutos recomeça.',
+  'clubnet ligar': 'O bot manda um desenho do antigo Miiverse a cada 30 minutos nesse canal. São 402, sem repetir até passar por todos.',
+  'clubnet desligar': 'Ligar de novo continua de onde parou.',
+  'clubnet agora': 'Bom para testar. A contagem dos 30 minutos recomeça.',
   'mod suspender': 'Por 1, 7 ou 30 dias, ou até a staff liberar. A pessoa vê o motivo.',
   'mod liberar': 'Encerra a suspensão antes do prazo.',
   'mod palavras': 'Vale a palavra inteira, com ou sem acento.',
@@ -130,12 +137,12 @@ const secao = (id, titulo, texto, corpo) => `<section id=${id}><h2>${titulo}</h2
 const BOTOES = [
   ['No perfil', 'Recados, Depoimentos, Clube, Ver em texto, Mais, Conquistas'],
   ['Em Mais, no perfil dos outros', 'Escrever recado, Escrever depoimento, Bloquear, Denunciar'],
-  ['Em Mais, no seu perfil', 'Editar perfil, Amigos, Avisos, Privacidade'],
+  ['Em Mais, no seu perfil', 'Editar perfil, Avisos, Privacidade'],
   ['Dentro de um clube', 'Entrar, Trocar ou Sair, Ver todos. Para o dono do servidor: Editar e Apagar'],
   ['No canal da staff', 'Aprovar ou Remover imagem; Remover, Ignorar ou Suspender em uma denúncia'],
 ];
 const LIM = [
-  ['Nome no perfil', `${LIMITES.nome} caracteres`], ['Status, humor, ouvindo e jogando', `${LIMITES.status} caracteres cada`], ['Sobre mim', `${LIMITES.sobre} caracteres`],
+  ['Nome no perfil', `${LIMITES.nome} caracteres`], ['Status e humor', `${LIMITES.status} caracteres cada`], ['Sobre mim', `${LIMITES.sobre} caracteres`],
   ['Banner', 'Sempre o do Discord. Quem não tem banner lá fica sem'],
   ['Conquistas em destaque', '4'],
   ['Piclog', `Uma imagem, com legenda de até ${LIMITES.legenda} caracteres`],
@@ -183,7 +190,7 @@ nav div{display:flex;gap:4px;overflow-x:auto;flex:1}nav a{color:inherit;font-wei
 #busca{flex:0 1 220px;font:inherit;height:44px;padding:0 12px;border:2px solid #0c2b2e;background:#fff;color:#0c2b2e;border-radius:0}#busca::placeholder{color:#4a6264}
 @media(max-width:600px){nav{flex-wrap:wrap;gap:4px}nav div{flex-basis:100%}#busca{flex:1 1 100%}}
 </style>
-<nav><div>${[['comandos', 'Comandos'], ['temas', 'Temas'], ['cores', 'Cores'], ['conquistas', 'Conquistas'], ['pecas', 'Peças'], ['limites', 'Limites'], ['proximos', 'Próximos']].map(([i, n]) => `<a href="#${i}">${n}</a>`).join('')}</div><input id=busca type=search placeholder="Buscar" aria-label="Buscar comando ou cosmético"></nav>
+<nav><div>${[['comandos', 'Comandos'], ['temas', 'Temas'], ['telas', 'Loja e clubes'], ['cores', 'Cores'], ['conquistas', 'Conquistas'], ['pecas', 'Peças'], ['limites', 'Limites'], ['proximos', 'Próximos']].map(([i, n]) => `<a href="#${i}">${n}</a>`).join('')}</div><input id=busca type=search placeholder="Buscar" aria-label="Buscar comando ou cosmético"></nav>
 <style>
 main{padding-block:8px 40px}section{padding-block:36px 12px}.nota{color:var(--sub);margin:6px 0 0;max-width:68ch}h2+ul,.nota+ul,.nota+dl,h2+dl{margin-top:20px}
 .lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));column-gap:40px}.lista li{padding:14px 0;border-top:2px solid var(--fio)}
@@ -200,6 +207,7 @@ footer{background:#0c6468;color:#fff;padding-block:24px}
 <p id=nada hidden>Nada com esse nome. Tente outra palavra.</p>
 ${secao('comandos', 'Comandos', 'Digite no servidor. O que aparece em rosa é o que o comando pede.', `<ul class=lista>${comandos.filter((c) => !c.staff).map(linhaComando).join('')}</ul><h3 class=sub>Só para a staff</h3><ul class=lista>${comandos.filter((c) => c.staff).map(linhaComando).join('')}</ul><h3 class=sub>Botões</h3><ul class=lista>${BOTOES.map(([a, b]) => `<li class=item data-b="botao ${esc(a + b)}"><h3>${a}</h3><p>${b}</p></li>`).join('')}</ul>`)}
 ${secao('temas', 'Temas', 'Cada tema é um pacote fechado: fundo, cores, fontes, moldura e caixas vêm juntos, e só dá para trocar o tema inteiro. Os textos e as imagens da pessoa continuam. As pessoas das imagens são exemplos.', galeria('tema', TEMAS, 'temas'))}
+${secao('telas', 'Loja e clubes', 'Como aparecem no Discord. As pessoas e os clubes são exemplos.', galeria('tela', TELAS, 'temas'))}
 ${secao('cores', 'Cores', 'Mudam a cor do nome no servidor. Escolha uma em /cores; as que têm preço são da /loja.', `<ul class=lista>${Object.entries(CORES).map(([id, c]) => `<li class=item data-b="cor ${esc(`${c.nome} ${id}`)}"><h3><i class=amostra style="background:#${c.cor.toString(16).padStart(6, '0')}"></i>${esc(c.nome)}</h3><p>${preco(`cor:${id}`)}</p></li>`).join('')}</ul>`)}
 ${secao('conquistas', 'Conquistas', 'Cada uma vem uma vez só e nunca é perdida.', `<ul class="grade mini">${Object.entries(CONQUISTAS).map(([id, q]) => `<li class=item data-b="conquista ${esc(`${q.nome} ${id} ${q.como} ${q.metal}`)}"><img src="img/conquista-${id}.webp" alt="${esc(q.nome)}" loading=lazy><b>${esc(q.nome)}</b><span>${esc(q.como)}</span><code>${id}</code></li>`).join('')}</ul>`)}
 ${secao('pecas', 'Peças para temas novos', 'Ninguém escolhe estas peças no bot. Elas servem para montar temas: use os códigos para pedir um tema novo.', `<h3 class=sub>Fontes</h3>${galeria('fonte', FONTES)}<h3 class=sub>Molduras</h3>${galeria('moldura', MOLDURAS, 'mini')}<h3 class=sub>Desenhos de fundo</h3>${galeria('padrao', PADROES)}<h3 class=sub>Bordas das caixas</h3>${galeria('borda', BORDAS)}<h3 class=sub>Títulos das caixas</h3>${galeria('titulo', TITULOS)}`)}
