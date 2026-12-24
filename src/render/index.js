@@ -5,6 +5,7 @@ import { quebrar } from './texto.js';
 import { montar, temConteudo } from './blocos.js';
 import { BLOCOS } from './catalogo.js';
 import { desenharBanner } from './banner.js';
+import { papelDeParede } from './papel.js';
 import { repartir } from './colunas.js';
 import { L as LARGURA_FICHA, M as M_FICHA, VAO as VAO_FICHA, desenharFicha, planejarFicha } from './ficha.js';
 import { BANNER as BANNER_JANELA, L as LARGURA_JANELA, desenharJanela, desenharMensageiro, planejarMensageiro } from './mensageiro.js';
@@ -35,7 +36,7 @@ const abrir = async (bytes) => {
 
 /**
  * Desenha um perfil e devolve um PNG.
- * dados: { perfil, avatar: Buffer|null, top8: [{ nome, avatar }], clube: { nome, foto }|null, piclog: Buffer|null, banner: Buffer|null, conquistas: [id], visitas, contagem: { recados, depoimentos }, nivel: { nivel, noNivel, precisa }|null, carteira: { moedas, gemas } }
+ * dados: { perfil, avatar: Buffer|null, top8: [{ nome, avatar }], clube: { nome, foto }|null, piclog: Buffer|null, banner: Buffer|null, fundo: Buffer|null, conquistas: [id], visitas, contagem: { recados, depoimentos }, nivel: { nivel, noNivel, precisa }|null, carteira: { moedas, gemas } }
  */
 export async function desenharPerfil(dados) {
   carregarFontes();
@@ -46,6 +47,8 @@ export async function desenharPerfil(dados) {
   const emblema = await abrir(dados.clube?.foto);
   const piclog = await abrir(dados.piclog);
   const banner = await abrir(dados.banner);
+  const imagemDeFundo = await abrir(dados.fundo);
+  const papel = imagemDeFundo && papelDeParede(imagemDeFundo, TAMANHO.largura, TAMANHO.altura, p);
   const clube = dados.clube && { nome: dados.clube.nome, emblema };
   const ehFicha = p.formato === 'ficha';
   const ehJanela = p.formato === 'mensageiro';
@@ -71,13 +74,14 @@ export async function desenharPerfil(dados) {
   const escala = (TAMANHO.largura / W) * Math.min(1, H / plano.altura);
   c.scale(escala, escala);
   const [LT, AT] = [TAMANHO.largura / escala, TAMANHO.altura / escala];
-  desenharFundo(c, LT, AT, p.fundo);
+  if (papel) c.drawImage(papel, 0, 0, LT, AT);
+  else desenharFundo(c, LT, AT, p.fundo);
   // O palco e a janela ocupam a página toda; os outros ficam no meio.
   const cheia = ehTeatro || ehJanela;
   const A = cheia ? AT : plano.altura;
   c.translate((LT - W) / 2, cheia ? 0 : (AT - A) / 2);
   if (ehTeatro) {
-    desenharPalco(c, A, p);
+    desenharPalco(c, A, p, Boolean(papel));
     if (banner) desenharFaixaDoBanner(c, banner, p);
   } else if (ehJanela) {
     desenharJanela(c, A, p);
@@ -97,7 +101,7 @@ export async function desenharPerfil(dados) {
   c.save();
   c.translate(0, desce);
   if (ehTeatro) desenharPlaca(c, dados, foto, clube);
-  else if (ehJanela) desenharMensageiro(c, plano, dados, foto);
+  else if (ehJanela) desenharMensageiro(c, plano, dados, foto, papel);
   else if (ehFicha) desenharFicha(c, plano, dados, foto);
   else {
     cabecalho(c, p, foto, clube, Boolean(banner));

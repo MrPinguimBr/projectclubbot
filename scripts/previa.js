@@ -64,6 +64,17 @@ banner, conquistas: ['caranova', 'turma', 'bemfalado', 'famoso'], piclog, contag
   writeFileSync(`previas/${tema}${cheio ? '-cheio' : ''}.png`, png);
 }
 
+// Foto, banner e fundo enviados pela pessoa, em quatro temas
+if (!cheio) {
+  for (const tema of ['janela', 'madrugada', 'mensageiro', 'teatro']) {
+    const perfil = aplicarTema({ ...perfilPadrao('Mr. Pinguim'), status: 'online até o modem cair', humor: 'nostálgico 📼', sobre: 'Faço vídeos, coleciono consoles esquecidos e aceito indicação de banda que ninguém conhece.' }, tema);
+    writeFileSync(`previas/fundo-${tema}.png`, await desenharPerfil({
+      perfil, avatar: piclog, banner, fundo: piclog, piclog: null, conquistas: ['caranova', 'turma', 'bemfalado', 'famoso'], contagem: { recados: 42 }, clube: { nome: 'Clube do Vinil', foto: marca },
+      visitas: 128, nivel: { nivel: 12, noNivel: 340, precisa: 1420 }, carteira: { moedas: 1250, gemas: 18 }, top8: ['Bia', 'Caio', 'Duda', 'Enzo'].map((nome) => ({ nome, avatar: null })),
+    }));
+  }
+}
+
 // Loja e clubes
 if (!cheio) {
   const saldo = { moedas: 1250, gemas: 18, compras: ['cor:gelo'] };

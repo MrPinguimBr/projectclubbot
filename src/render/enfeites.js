@@ -13,8 +13,11 @@ export function desenharFundo(c, L, A, fundo) {
     c.fillStyle = g;
   }
   c.fillRect(0, 0, L, A);
-  if (fundo.tipo !== 'padrao') return;
+  if (fundo.tipo === 'padrao') desenharEstampa(c, L, A, fundo);
+}
 
+/** Só o desenho repetido do tema, sem a cor de trás. */
+export function desenharEstampa(c, L, A, fundo) {
   c.fillStyle = c.strokeStyle = fundo.cor2;
   const p = fundo.padrao;
   if (p === 'xadrez') {

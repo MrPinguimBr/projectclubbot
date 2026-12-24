@@ -56,14 +56,21 @@ export function normalizar(p = {}) {
     status: limparTexto(p.status, LIMITES.status),
     humor: limparTexto(p.humor, LIMITES.humor),
     sobre: limparTexto(p.sobre, LIMITES.sobre, { linhas: true }),
-    piclog: typeof p.piclog === 'string' ? p.piclog : null,
+    ...Object.fromEntries(['piclog', ...Object.keys(IMAGENS)].map((k) => [k, typeof p[k] === 'string' ? p[k] : null])),
     legenda: limparTexto(p.legenda, LIMITES.legenda),
     blocos,
   };
 }
 
+/** Imagens que a pessoa pode trocar. `caber` é o maior tamanho guardado. */
+export const IMAGENS = {
+  // Não é `foto`: esse nome ficou em perfis antigos, e as fotos deles voltariam sozinhas.
+  retrato: { nome: 'Foto do perfil', caber: [512, 512], dica: 'Melhor quadrada: as sobras dos lados são cortadas.' },
+  faixa: { nome: 'Banner', caber: [1600, 900], dica: 'Melhor bem larga, por exemplo 1500 por 500.' },
+  papel: { nome: 'Fundo do perfil', caber: [1600, 900], dica: 'Melhor deitada. Ela ganha as cores e a textura do seu tema.' },
+};
 /** As imagens guardadas no banco que um perfil usa. */
-export const imagensDoPerfil = (p) => [p?.piclog].filter(Boolean);
+export const imagensDoPerfil = (p) => ['piclog', ...Object.keys(IMAGENS)].map((k) => p?.[k]).filter(Boolean);
 
 function um(valor, opcoes, padrao) {
   return Object.hasOwn(opcoes, valor ?? '') ? valor : padrao;

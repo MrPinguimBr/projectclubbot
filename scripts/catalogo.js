@@ -96,13 +96,13 @@ const reduzir = async (nome) => {
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   writeFileSync(`${pasta}/img/tela-${nome}.webp`, await c.encode('webp', 86));
 };
-const TELAS = { loja: 'Vitrine da loja', 'loja-cor': 'Uma cor no balcão', clubes: 'Mural dos clubes', clube: 'Página de um clube', suporte: 'Painel do suporte', missoes: 'Quadro de missões', minigames: 'Menu dos minigames', tesouro: 'Caça ao tesouro', palavra: 'Palavra secreta', memoria: 'Jogo da memória', blackjack: 'Blackjack' };
+const TELAS = { 'fundo-janela': 'Fundo próprio na Janela 2002', 'fundo-madrugada': 'Fundo próprio na Madrugada online', 'fundo-mensageiro': 'Fundo próprio no Mensageiro', 'fundo-teatro': 'Fundo próprio no Teatro de Papel', loja: 'Vitrine da loja', 'loja-cor': 'Uma cor no balcão', clubes: 'Mural dos clubes', clube: 'Página de um clube', suporte: 'Painel do suporte', missoes: 'Quadro de missões', minigames: 'Menu dos minigames', tesouro: 'Caça ao tesouro', palavra: 'Palavra secreta', memoria: 'Jogo da memória', blackjack: 'Blackjack' };
 for (const nome of Object.keys(TELAS)) await reduzir(nome);
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const DETALHE = {
   perfil: 'Sem escolher ninguém, mostra o seu. Conta uma visita por pessoa por dia.',
-  editar: 'Só você vê o editor. Tem abas para tema, Piclog, textos, amigos e blocos. Escolha até 8 amigos e suba cada um de posição. A foto e o banner são sempre os do Discord. Ao salvar um Piclog novo, o antigo é apagado. Nada é publicado antes de Salvar, e dá para voltar à versão anterior.',
+  editar: 'Só você vê o editor. Tem abas para tema, foto, banner e fundo, Piclog, textos, amigos e blocos. Escolha até 8 amigos e suba cada um de posição. Quem não envia foto nem banner usa os do Discord. A foto de fundo ganha as cores e a textura do tema. Ao salvar uma imagem nova, a antiga é apagada. Nada é publicado antes de Salvar, e dá para voltar à versão anterior.',
   recado: `Até ${LIMITES.recado} caracteres, público. Um por minuto no mesmo perfil e 5 a cada 10 minutos.`,
   depoimento: `Até ${LIMITES.depoimento} caracteres. Só aparece se a pessoa aceitar.`,
   conquistas: 'Mostra as que você tem e o que falta para ganhar as outras. Destaque até 4 no perfil.',
@@ -157,7 +157,7 @@ const BOTOES = [
 ];
 const LIM = [
   ['Nome no perfil', `${LIMITES.nome} caracteres`], ['Status e humor', `${LIMITES.status} caracteres cada`], ['Sobre mim', `${LIMITES.sobre} caracteres`],
-  ['Banner', 'Sempre o do Discord. Quem não tem banner lá fica sem'],
+  ['Foto, banner e fundo', 'Uma imagem de cada, até 8 MB. Sem enviar, valem a foto e o banner do Discord e o fundo do tema'],
   ['Conquistas em destaque', '4'],
   ['Piclog', `Uma imagem, com legenda de até ${LIMITES.legenda} caracteres`],
   ['Nome do clube', `${LIMITES.clube} caracteres, sem repetir`],

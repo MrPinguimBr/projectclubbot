@@ -151,7 +151,7 @@ function painel(c, x, y, w, h, p, cor) {
   c.strokeStyle = p.cores.borda; c.lineWidth = 2; c.stroke();
 }
 
-export function desenharMensageiro(c, { janela: q }, d, foto) {
+export function desenharMensageiro(c, { janela: q }, d, foto, papel) {
   const p = d.perfil;
   c.save();
   // ---------- topo ----------
@@ -198,6 +198,15 @@ export function desenharMensageiro(c, { janela: q }, d, foto) {
   const xc = q.xConversa;
   const hMsg = q.h - RESPOSTA - VAO;
   painel(c, xc, q.yCorpo, q.wConversa, hMsg, p, p.cores.caixa);
+  if (papel) {
+    // Papel de parede da conversa, claro o bastante para ler por cima.
+    c.save();
+    cx(c, xc + 1, q.yCorpo + 1, q.wConversa - 2, hMsg - 2, p.caixa.raio); c.clip();
+    const k = Math.max(q.wConversa / papel.width, hMsg / papel.height);
+    c.globalAlpha = 0.3;
+    c.drawImage(papel, xc + (q.wConversa - papel.width * k) / 2, q.yCorpo + (hMsg - papel.height * k) / 2, papel.width * k, papel.height * k);
+    c.restore();
+  }
   c.save();
   cx(c, xc + 1, q.yCorpo + 1, q.wConversa - 2, DICA, [p.caixa.raio, p.caixa.raio, 0, 0]); pinta(c, '#fff6d6');
   c.fillStyle = '#5c4a12';
@@ -209,7 +218,7 @@ export function desenharMensageiro(c, { janela: q }, d, foto) {
     const fy = q.yCorpo + f.y;
     c.textBaseline = 'alphabetic';
     c.font = fonte(p.fonteTexto, q.tm);
-    c.fillStyle = '#5b6b80';
+    c.fillStyle = papel ? p.cores.titulo : '#5b6b80';
     const nome = encurtar(c, f.quem[0], q.wConversa - 44 - c.measureText(` ${f.quem[1]}`).width);
     c.fillText(`${nome} ${f.quem[1]}`, xc + 18, fy + q.passo * 0.76);
     c.fillStyle = p.cores.texto;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ChannelType, MessageFlags, MessageFlagsBitField, PermissionsBitField } from 'discord.js';
-import { createCanvas } from '@napi-rs/canvas';
+import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { COMANDOS } from '../src/discord/comandos.js';
 import { ErroUsuario } from '../src/erros.js';
 import { criarGaleria } from '../src/discord/galeria.js';
@@ -102,8 +102,8 @@ test('ver perfil conta a visita, e Mais muda para o dono', async (t) => {
 test('todas as abas e formulários do editor abrem', async (t) => {
   const { agir } = await palco(t);
   assert.match(ultimo(await agir(ANA, { comando: 'editar' })).content, /seu perfil agora/);
-  for (const aba of ['tema', 'piclog', 'textos', 'amigos', 'blocos']) assert.equal(ultimo(await agir(ANA, { id: 'ed:aba', valores: [aba] })).tipo, 'edit', aba);
-  for (const f of ['frases', 'sobre', 'piclog']) assert.equal(ultimo(await agir(ANA, { id: `ed:form:${f}` })).tipo, 'form', f);
+  for (const aba of ['tema', 'imagens', 'piclog', 'textos', 'amigos', 'blocos']) assert.equal(ultimo(await agir(ANA, { id: 'ed:aba', valores: [aba] })).tipo, 'edit', aba);
+  for (const f of ['frases', 'sobre', 'piclog', 'retrato', 'faixa', 'papel']) assert.equal(ultimo(await agir(ANA, { id: `ed:form:${f}` })).tipo, 'form', f);
 });
 
 test('cada controle do editor muda o rascunho certo', async (t) => {
@@ -262,7 +262,7 @@ test('piclog: enviar, mudar só a legenda e tirar', async (t) => {
   assert.equal((await s.dadosDoDesenho(ANA)).piclog, null);
 });
 
-test('banner: é sempre o do Discord', async (t) => {
+test('banner: sem um próprio, é o do Discord', async (t) => {
   const png = createCanvas(600, 240).toBuffer('image/png');
   const pedidos = [];
   const { agir, s } = await palco(t, { buscar: async (u) => { pedidos.push(String(u)); return new Response(png); }, desenhar: async (d) => Buffer.from(d.banner ? 'com' : 'sem') });
@@ -536,4 +536,54 @@ test('missões: o quadro abre, e recado, visita, bônus e partida contam', async
   // O prêmio aparece para a pessoa na próxima ação.
   await original(ANA, { jogos: 50 });
   assert.match((await agir(ANA, { id: 'mis:abrir' })).at(-1).content, /cumprida/i);
+});
+
+test('foto, banner e fundo próprios: enviar, trocar de tema, tirar e a staff remover', async (t) => {
+  const png = createCanvas(900, 600).toBuffer('image/png');
+  const vistos = [];
+  const { agir, s, bd, paraStaff } = await palco(t, { buscar: async (u) => { if (String(u).includes('/a.')) throw new Error('sem rede'); return new Response(png); }, desenhar: async (d) => { vistos.push(d); return createCanvas(16, 9).toBuffer('image/png'); } });
+  const arquivo = { size: png.length, url: 'https://cdn.discordapp.com/x.png' };
+  for (const qual of ['retrato', 'faixa', 'papel']) {
+    const r = ultimo(await agir(ANA, { id: `ed:enviarimagem:${qual}`, arquivo }));
+    assert.equal(r.tipo, 'edit', r.content);
+  }
+  assert.ok(['avatar', 'banner', 'fundo'].every((k) => Buffer.isBuffer(vistos.at(-1)[k])), 'a prévia mostra as três');
+  await agir(BIA, { comando: 'perfil', membro: ANA });
+  assert.equal(vistos.at(-1).fundo, null, 'antes de salvar, ninguém vê');
+  await agir(ANA, { id: 'ed:tema', valores: ['zine'] });
+  await agir(ANA, { id: 'ed:salvar' });
+  assert.equal(paraStaff.length, 3);
+  const p = await s.perfil(ANA);
+  assert.ok(p.tema === 'zine' && p.retrato && p.faixa && p.papel, 'trocar de tema mantém as imagens');
+  const foto = await loadImage((await s.dadosDoDesenho(ANA)).retrato);
+  assert.deepEqual([foto.width, foto.height], [512, 341]);
+  // Quem tem a Ana nos amigos vê a foto nova.
+  await s.definirTop8(BIA, [ANA]);
+  await agir(ANA, { comando: 'perfil', membro: BIA });
+  assert.ok(Buffer.isBuffer(vistos.at(-1).top8[0].avatar));
+  // Trocar apaga a antiga; tirar volta para o do Discord ou do tema.
+  await agir(ANA, { id: 'ed:enviarimagem:papel', arquivo });
+  await agir(ANA, { id: 'ed:tirarimagem:faixa' });
+  await agir(ANA, { id: 'ed:salvar' });
+  assert.equal((await bd.q('select count(*)::int as n from imagens'))[0].n, 2);
+  assert.equal((await s.perfil(ANA)).faixa, null);
+  const remover = paraStaff.at(-1).components[0].components.find((b) => b.label === 'Remover').custom_id;
+  await agir(STAFF, { id: remover });
+  assert.equal((await s.dadosDoDesenho(ANA)).papel, null);
+  for (const id of ['ed:enviarimagem:tema', 'ed:enviarimagem:constructor']) assert.match(ultimo(await agir(ANA, { id, arquivo })).content, /saiu do editor/);
+  assert.match(ultimo(await agir(ANA, { id: 'ed:tirarimagem:nome' })).content, /saiu do editor/);
+  assert.equal((await s.perfil(ANA)).nome, 'Ana');
+});
+
+test('imagem de quem é novo espera a staff; até lá vale a do Discord', async (t) => {
+  const { s } = await palco(t);
+  const NOVO = '100000000000000077';
+  await s.garantirMembro({ id: NOVO, nome: 'Novo', entrouEm: new Date('2026-12-21') });
+  const id = await s.guardarImagem(NOVO, Buffer.from([1, 2]));
+  await s.editar(NOVO, (p) => ({ ...p, papel: id, retrato: id }));
+  await s.publicar(NOVO);
+  await s.definirTop8(BIA, [NOVO]);
+  assert.deepEqual([(await s.dadosDoDesenho(NOVO)).papel, (await s.dadosDoDesenho(BIA)).top8[0].foto], [null, null]);
+  await s.aprovarImagem(STAFF, id);
+  assert.ok((await s.dadosDoDesenho(NOVO)).papel && (await s.dadosDoDesenho(BIA)).top8[0].foto);
 });

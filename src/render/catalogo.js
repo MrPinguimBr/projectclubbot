@@ -64,10 +64,12 @@ export const BLOCOS = {
  * Os temas com preço em src/loja.js só aparecem no editor de quem comprou.
  * Trocar de tema não mexe nos textos, nos blocos nem nas imagens da pessoa.
  */
+// `veu` é quanto a cor do tema cobre a foto de fundo enviada pela pessoa: 0 mostra a foto crua, 1 some com ela.
 export const TEMAS = {
   janela: {
     nome: 'Janela 2002',
     banner: { tinta: 0.12, efeito: 'vidro', fim: 'linha' },
+    veu: 0.3,
     fundo: { tipo: 'degrade', cor: '#3f8fc4', cor2: '#9ed8c6' },
     cores: { texto: '#1c2733', titulo: '#0f3f66', caixa: '#eef3f4', borda: '#7f97a6', destaque: '#1f6fb2' },
     caixa: { opacidade: 1, raio: 4, borda: 'relevo', titulo: 'barra' },
@@ -76,6 +78,7 @@ export const TEMAS = {
   comunidade: {
     nome: 'Vizinhança',
     banner: { tinta: 0.25, fim: 'fusao' },
+    veu: 0.4,
     fundo: { tipo: 'padrao', padrao: 'pontos', cor: '#d9e2f5', cor2: '#c5d2ee' },
     cores: { texto: '#33394d', titulo: '#a02f6f', caixa: '#ffffff', borda: '#b5c3e3', destaque: '#d4578f' },
     caixa: { opacidade: 1, raio: 14, borda: 'solida', titulo: 'linha' },
@@ -84,6 +87,7 @@ export const TEMAS = {
   terminal: {
     nome: 'Terminal',
     banner: { tinta: 1, efeito: 'monitor', fim: 'linha' },
+    veu: 0.4,
     fundo: { tipo: 'padrao', padrao: 'grade', cor: '#06110a', cor2: '#0d2616' },
     cores: { texto: '#8dfcae', titulo: '#d6ffe1', caixa: '#030a06', borda: '#2f8f50', destaque: '#46e07c' },
     caixa: { opacidade: 0.92, raio: 0, borda: 'tracejada', titulo: 'linha' },
@@ -92,6 +96,7 @@ export const TEMAS = {
   zine: {
     nome: 'Zine de porão',
     banner: { tinta: 1, cor: '#808080', efeito: 'reticula', fim: 'linha' },
+    veu: 0.35,
     fundo: { tipo: 'padrao', padrao: 'xadrez', cor: '#d8d4c9', cor2: '#c9c4b6' },
     cores: { texto: '#161616', titulo: '#161616', caixa: '#fffdf5', borda: '#161616', destaque: '#d8261c' },
     caixa: { opacidade: 1, raio: 0, borda: 'sombra', titulo: 'etiqueta' },
@@ -100,6 +105,7 @@ export const TEMAS = {
   madrugada: {
     nome: 'Madrugada online',
     banner: { tinta: 0.6, cor: '#8f5bff', efeito: 'noite', fim: 'fusao' },
+    veu: 0.38,
     fundo: { tipo: 'padrao', padrao: 'estrelas', cor: '#170f2e', cor2: '#4b3a8c' },
     cores: { texto: '#f0e8ff', titulo: '#ff9be3', caixa: '#0d0820', borda: '#8f5bff', destaque: '#ff4fc8' },
     caixa: { opacidade: 0.82, raio: 18, borda: 'dupla', titulo: 'linha' },
@@ -108,6 +114,7 @@ export const TEMAS = {
   diario: {
     nome: 'Diário secreto',
     banner: { tinta: 0.45, cor: '#e0558e', efeito: 'papel', fim: 'fusao' },
+    veu: 0.42,
     fundo: { tipo: 'padrao', padrao: 'coracoes', cor: '#ffd9e4', cor2: '#ffc2d4' },
     cores: { texto: '#5a2340', titulo: '#c2256b', caixa: '#fff8ec', borda: '#e58aae', destaque: '#c2256b' },
     caixa: { opacidade: 0.96, raio: 10, borda: 'tracejada', titulo: 'etiqueta' },
@@ -116,6 +123,7 @@ export const TEMAS = {
   rede2005: {
     nome: 'Rede 2005',
     banner: { tinta: 0.3, cor: '#6d7fd0', efeito: 'vidro', fim: 'linha' },
+    veu: 0.4,
     formato: 'ficha',
     fundo: { tipo: 'degrade', cor: '#c9d9f2', cor2: '#e3d6f1' },
     cores: { texto: '#2f3550', titulo: '#34549c', caixa: '#ffffff', borda: '#aebfe0', destaque: '#a83f8c' },
@@ -125,6 +133,7 @@ export const TEMAS = {
   mensageiro: {
     nome: 'Mensageiro',
     banner: { tinta: 0.15, cor: '#2f74bd', efeito: 'vidro', fim: 'linha' },
+    veu: 0.25,
     formato: 'mensageiro',
     fundo: { tipo: 'degrade', cor: '#7fb4e6', cor2: '#bfe3d0' },
     cores: { texto: '#1d2b3d', titulo: '#174f8f', caixa: '#ffffff', borda: '#8fb3d9', destaque: '#1c5ca6' },
@@ -134,6 +143,7 @@ export const TEMAS = {
   teatro: {
     nome: 'Teatro de Papel',
     banner: { tinta: 0.18, cor: '#e0902f', fim: 'linha' },
+    veu: 0.12,
     formato: 'teatro',
     fundo: { tipo: 'degrade', cor: '#9fd6e8', cor2: '#ffe9bd' },
     cores: { texto: '#43241a', titulo: '#9c1c2e', caixa: '#fff6e2', borda: '#d9a441', destaque: '#b3202f' },
@@ -143,6 +153,7 @@ export const TEMAS = {
   fliperama: {
     nome: 'Fliperama',
     banner: { tinta: 0.5, cor: '#19c2c9', efeito: 'monitor', fim: 'linha' },
+    veu: 0.4,
     fundo: { tipo: 'padrao', padrao: 'grade', cor: '#120a2a', cor2: '#2b1a5c' },
     cores: { texto: '#e8f7ff', titulo: '#ffe14d', caixa: '#0b0720', borda: '#19c2c9', destaque: '#ff3d81' },
     caixa: { opacidade: 0.94, raio: 0, borda: 'dupla', titulo: 'barra' },

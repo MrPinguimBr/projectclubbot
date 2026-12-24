@@ -3,7 +3,7 @@ import { criarCores } from './cores.js';
 import { ErroUsuario } from '../erros.js';
 import { CABER_CLUBE, MAX_BYTES, baixarDoDiscord, prepararImagem } from '../imagens/index.js';
 import { GANHOS, PRECOS, nomeDoItem, quantia } from '../loja.js';
-import { aplicarTema, moverBloco } from '../perfil.js';
+import { IMAGENS, aplicarTema, moverBloco } from '../perfil.js';
 import * as t from './telas.js';
 
 const SO_EU = MessageFlags.Ephemeral;
@@ -226,6 +226,21 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
       await editor(i, { aba: 'piclog' });
     },
     tirarpiclog: mudar('piclog', (p) => ({ ...p, piclog: null, legenda: '' })),
+    async enviarimagem(i, qual) {
+      const tipo = Object.hasOwn(IMAGENS, qual) && IMAGENS[qual];
+      if (!tipo) throw new ErroUsuario('Essa opção saiu do editor. Abra /editar de novo.');
+      await i.deferUpdate();
+      await s.exigirAtivo(eu(i));
+      const bytes = await lerEnvio(i, { caber: tipo.caber });
+      if (!bytes) throw new ErroUsuario('Envie uma imagem.');
+      const id = await s.guardarImagem(eu(i), bytes);
+      await s.editar(eu(i), (p) => ({ ...p, [qual]: id }));
+      await editor(i, { aba: 'imagens' });
+    },
+    tirarimagem: mudar('imagens', (p, _v, _x, qual) => {
+      if (!Object.hasOwn(IMAGENS, qual)) throw new ErroUsuario('Essa opção saiu do editor. Abra /editar de novo.');
+      return { ...p, [qual]: null };
+    }),
     async salvar(i) {
       await i.deferUpdate();
       const novas = await s.publicar(eu(i));

@@ -146,3 +146,19 @@ test('os cartões vão para os lados, e o lado escolhido vale quando não estica
   const muitos = repartir(Array(9).fill(c(200, 1)), [500, 500, 0], 2, 10);
   assert.ok(muitos.filter((k) => k === 2).length >= 4, 'reparte mesmo que tudo esteja na coluna 1');
 });
+
+test('foto de fundo: cada tema dá a sua cara, e o tamanho não muda', async () => {
+  const foto = createCanvas(300, 900);
+  foto.getContext('2d').fillStyle = '#ffffff';
+  foto.getContext('2d').fillRect(0, 0, 300, 900);
+  const cores = new Set();
+  for (const tema of Object.keys(TEMAS)) {
+    const img = await loadImage(await desenharPerfil({ ...vazio, perfil: aplicarTema(perfilPadrao('Ana'), tema), fundo: foto.toBuffer('image/png') }));
+    assert.deepEqual([img.width, img.height], [TAMANHO.largura, TAMANHO.altura]);
+    const c = createCanvas(img.width, img.height).getContext('2d');
+    c.drawImage(img, 0, 0);
+    cores.add([...c.getImageData(6, 450, 1, 1).data].join());
+  }
+  assert.ok(cores.size >= 9, `a mesma foto deu só ${cores.size} fundos diferentes`);
+  assert.ok((await desenharPerfil({ ...vazio, perfil: perfilPadrao('Ana'), fundo: Buffer.from('lixo') })).length > 1000);
+});

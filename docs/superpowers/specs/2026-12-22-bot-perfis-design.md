@@ -150,7 +150,7 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 - **Conquistas:** 13, dadas sozinhas quando a pessoa cumpre a condição. Nunca são perdidas. A pessoa destaca até 4 no perfil.
 - As artes são originais. Personagens de outras empresas não entram.
 - **Visual do banner:** ele fica dentro do cartão do perfil, com a borda do tema, e cada tema trata a imagem do seu jeito: tom, textura e acabamento embaixo.
-- **Banner:** sempre o do Discord, lido no máximo a cada 10 minutos.
+- **Banner:** o enviado pela pessoa ou, sem ele, o do Discord, lido no máximo a cada 10 minutos.
 
 ### Painel web (pedido em 22/12/2026)
 
@@ -160,7 +160,7 @@ Os temas lembram a época, mas são originais: nada de logotipos, nomes ou telas
 ### Menos imagens (pedido em 22/12/2026)
 
 - O álbum, as figurinhas e os adesivos saíram do bot.
-- A foto e o banner do perfil são sempre os do Discord. Só o Piclog aceita imagem enviada.
+- A foto e o banner do perfil são os do Discord, a não ser que a pessoa envie os seus (0.26.0).
 - Ao salvar um Piclog novo, o antigo é apagado. "Voltar à versão anterior" troca textos e tema, e mantém a imagem atual.
 
 ### ClubNet, antes Project Net (pedido em 23/12/2026)
@@ -372,3 +372,10 @@ Nomes de arquivos e tabelas, desenho exato dos temas e das molduras, quais fonte
 - 11 cargos do servidor, achados pelo desenho do nome. Começam nos níveis 1, 5, 10, 21, 40, 60, 80, 91, 96, 100 e 200, e cada um vale até o próximo.
 - Os níveis 91 e 96 são escolha minha: o dono deixou esses dois em branco. `/estrelas nivel` muda qualquer um.
 - Um cargo por pessoa. O bot não rebaixa quem tem um cargo acima do nível, dado à mão. Desligar o XP apaga o nível e tira o cargo.
+
+## Foto, banner e fundo próprios (0.26.0)
+
+- Em `/editar`, a aba **Foto, banner e fundo** recebe uma imagem de cada. Valem as regras do Piclog: até 8 MB, a staff vê, quem entrou há menos de 7 dias espera aprovação, e a imagem trocada é apagada ao salvar.
+- O fundo não é uma peça solta do tema: ele passa pelo mesmo tratamento do banner (tom, retícula, linhas de monitor), ganha a cor do tema por cima (`veu`, em `src/render/catalogo.js`) e a estampa. Ao trocar de tema, a mesma foto muda de cara.
+- No Mensageiro, vira papel de parede da conversa. No Teatro, vira o cenário do palco.
+- A foto própria aparece no perfil da pessoa e na lista de amigos dos outros. Nos clubes e na loja, continua a do Discord.

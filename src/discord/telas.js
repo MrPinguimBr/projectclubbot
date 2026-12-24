@@ -7,7 +7,7 @@ import {
 import { CORES } from '../cores.js';
 import { GANHOS, PRECOS, itensDaLoja, nomeDoItem, quantia } from '../loja.js';
 import { FIGURAS_MEMORIA, JOGOS, LADO, LADO_MEMORIA, LETRAS, PISTAS, PREMIO_MAXIMO, nomeDaCarta, nomeDaCasa } from '../jogos.js';
-import { LIMITES } from '../perfil.js';
+import { IMAGENS, LIMITES } from '../perfil.js';
 import { BLOCOS, CONQUISTAS, FONTES, MOLDURAS, TEMAS } from '../render/catalogo.js';
 import { ASSUNTOS } from '../servicos/suporte.js';
 
@@ -133,7 +133,12 @@ export const formSuspender = (denuncia) => formulario(`mod:suspender:${denuncia}
   campo('motivo', 'Motivo', { max: LIMITES.motivo, longo: true, obrigatorio: true, dica: 'A pessoa vê este texto.' }));
 export const formPalavras = (lista) => formulario('mod:palavras', 'Palavras proibidas', campo('lista', 'Uma por linha', { max: 4000, longo: true, valor: lista.join('\n'), dica: 'Vale a palavra inteira, com ou sem acento.' }));
 
+const formImagem = (id) => () => new ModalBuilder().setCustomId(`ed:enviarimagem:${id}`).setTitle(IMAGENS[id].nome).addLabelComponents(
+  new LabelBuilder().setLabel('Imagem').setDescription(cortar(`${IMAGENS[id].dica} PNG, JPG ou WebP, até 8 MB.`, 100))
+    .setFileUploadComponent(new FileUploadBuilder().setCustomId('arquivo').setMinValues(1).setMaxValues(1).setRequired(true)),
+);
 export const FORMS_EDITOR = {
+  ...Object.fromEntries(Object.keys(IMAGENS).map((id) => [id, formImagem(id)])),
   frases: (p) => formulario('ed:salvarfrases', 'Nome e frases',
     campo('nome', 'Nome no perfil', { max: LIMITES.nome, valor: p.nome, obrigatorio: true }), campo('status', 'Frase de status', { max: LIMITES.status, valor: p.status }),
     campo('humor', 'Humor', { max: LIMITES.humor, valor: p.humor })),
@@ -207,11 +212,15 @@ export function telaConquistas({ ganhas, destaques }, png, { nome, ehDono }) {
 export const textoConquistaNova = (ids) => `🏅 **Conquista nova: ${ids.map((id) => CONQUISTAS[id].nome).join(', ')}!** Você ganhou ${quantia({ gemas: ids.length * GANHOS.gemasPorConquista })}. Destaque no seu perfil em /conquistas.`;
 
 // ---------- editor ----------
-export const ABAS = { tema: 'Tema', piclog: 'Piclog', textos: 'Textos', amigos: 'Amigos', blocos: 'Blocos' };
+export const ABAS = { tema: 'Tema', imagens: 'Foto, banner e fundo', piclog: 'Piclog', textos: 'Textos', amigos: 'Amigos', blocos: 'Blocos' };
 
 export function telaEditor({ perfil: p, mudou, podeDesfazer }, png, { aba = 'tema', sel, nota, compras = [], amigos = [] } = {}) {
   const meio = {
     tema: () => [linha(menu('ed:tema', 'Escolha um tema', Object.entries(TEMAS).filter(([id]) => !PRECOS[`tema:${id}`] || compras.includes(`tema:${id}`) || id === p.tema).map(([id, x]) => [id, x.nome, `Fonte ${FONTES[x.fonteTexto].nome.toLowerCase()}, moldura ${MOLDURAS[x.moldura].toLowerCase()}`]), p.tema))],
+    imagens: () => [
+      linha(...Object.entries(IMAGENS).map(([id, x]) => botao(`ed:form:${id}`, `${p[id] ? 'Trocar' : 'Enviar'}: ${x.nome}`, Primary))),
+      linha(botao('ed:tirarimagem:retrato', 'Usar a foto do Discord', undefined, !p.retrato), botao('ed:tirarimagem:faixa', 'Usar o banner do Discord', undefined, !p.faixa), botao('ed:tirarimagem:papel', 'Usar o fundo do tema', undefined, !p.papel)),
+    ],
     piclog: () => [linha(botao('ed:form:piclog', p.piclog ? 'Trocar imagem ou legenda' : 'Enviar imagem', Primary), botao('ed:tirarpiclog', 'Tirar do perfil', undefined, !p.piclog))],
     textos: () => [linha(botao('ed:form:frases', 'Nome e frases', Primary), botao('ed:form:sobre', 'Sobre mim', Primary))],
     amigos: () => {
@@ -228,7 +237,7 @@ export function telaEditor({ perfil: p, mudou, podeDesfazer }, png, { aba = 'tem
     },
   };
   return {
-    content: [mudou ? '**Editando.** Só você vê isto. Clique em Salvar para publicar.' : '**Este é o seu perfil agora.** Mude à vontade: nada é publicado antes de Salvar.', { tema: 'Tem mais temas em /loja.', amigos: 'Os amigos mudam na hora, sem precisar de Salvar.' }[aba], nota].filter(Boolean).join('\n'),
+    content: [mudou ? '**Editando.** Só você vê isto. Clique em Salvar para publicar.' : '**Este é o seu perfil agora.** Mude à vontade: nada é publicado antes de Salvar.', { tema: 'Tem mais temas em /loja.', imagens: 'O fundo ganha as cores e a textura do tema, e muda junto quando você troca de tema.', amigos: 'Os amigos mudam na hora, sem precisar de Salvar.' }[aba], nota].filter(Boolean).join('\n'),
     files: [imagem(png, p.nome)],
     attachments: [],
     components: [

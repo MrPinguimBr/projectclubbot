@@ -36,7 +36,7 @@ export function desenharBanner(c, img, x, y, w, h, p, { inteiro = false } = {}) 
   }
 }
 
-function tratar(img, w, h, p, { tinta = 0, cor = p.cores.destaque, efeito, fim }, inteiro) {
+export function tratar(img, w, h, p, { tinta = 0, cor = p.cores.destaque, efeito, fim }, inteiro) {
   const tela = createCanvas(w, h);
   const c = tela.getContext('2d');
   const e = Math.max(w / img.width, h / img.height);

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { aliviarMemoria } from '../memoria.js';
 import { Recentes } from '../recentes.js';
 import { baixarDoDiscord } from '../imagens/index.js';
 import { aplicarTema } from '../perfil.js';
@@ -23,6 +24,7 @@ export function criarGaleria(servicos, { buscar = fetch, desenhar = desenharPerf
     try {
       return await fn();
     } finally {
+      aliviarMemoria();
       const proximo = fila.shift();
       if (proximo) proximo(); // passa a vaga adiante sem soltá-la
       else ativos--;
@@ -50,14 +52,14 @@ export function criarGaleria(servicos, { buscar = fetch, desenhar = desenharPerf
       return comVaga(async () => {
         const d = await servicos.dadosDoDesenho(id, opcoes);
         if (tema) d.perfil = aplicarTema(d.perfil, tema);
-        const banner = await avatar(d.bannerUrl, 6 * 1024 * 1024);
-        const [proprio, ...amigos] = await Promise.all([avatar(d.avatarUrl), ...d.top8.map((a) => avatar(a.avatarUrl))]);
+        const banner = d.faixa ?? await avatar(d.bannerUrl, 6 * 1024 * 1024);
+        const [proprio, ...amigos] = await Promise.all([d.retrato ?? avatar(d.avatarUrl), ...d.top8.map((a) => a.foto ?? avatar(a.avatarUrl))]);
         const chave = createHash('sha256').update(JSON.stringify([
-          d.perfil, d.avatarUrl, d.top8, d.visitas, d.clube && [d.clube.id, d.clube.versao, d.clube.nome], d.contagem, d.conquistas, d.nivel, d.carteira, d.bannerUrl, Boolean(banner), Boolean(d.piclog), Boolean(proprio), amigos.map(Boolean),
+          d.perfil, d.avatarUrl, d.top8.map((a) => [a.nome, a.avatarUrl, a.fotoId]), d.visitas, d.clube && [d.clube.id, d.clube.versao, d.clube.nome], d.contagem, d.conquistas, d.nivel, d.carteira, d.bannerUrl, Boolean(banner), Boolean(d.piclog), Boolean(d.retrato), Boolean(d.faixa), Boolean(d.papel), Boolean(proprio), amigos.map(Boolean),
         ])).digest('hex');
         const guardado = prontos.get(chave);
         if (guardado) return guardado;
-        const png = await desenhar({ ...d, banner, avatar: proprio, top8: d.top8.map((a, i) => ({ nome: a.nome, avatar: amigos[i] })) });
+        const png = await desenhar({ ...d, banner, fundo: d.papel, avatar: proprio, top8: d.top8.map((a, i) => ({ nome: a.nome, avatar: amigos[i] })) });
         prontos.set(chave, png);
         return png;
       });

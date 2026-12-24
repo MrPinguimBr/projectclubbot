@@ -66,11 +66,8 @@ function cordas(c, x1, x2, ate, cor) {
   c.restore();
 }
 
-/** Cenário, piso, cortinas e plateia. Cobre a imagem inteira. */
-export function desenharPalco(c, A, p) {
-  const chao = A - 150;
-  // Cenário: sol e morros de papel
-  c.save();
+/** Sol e morros de papel. */
+function solEMorros(c, chao) {
   c.save();
   c.translate(L / 2, 260);
   c.globalAlpha = 0.5;
@@ -89,6 +86,13 @@ export function desenharPalco(c, A, p) {
     c.lineTo(L, chao + 10); c.closePath(); pinta(c, cor);
     c.restore();
   }
+}
+
+/** Cenário, piso, cortinas e plateia. Cobre a imagem inteira. */
+export function desenharPalco(c, A, p, comFoto) {
+  const chao = A - 150;
+  c.save();
+  if (!comFoto) solEMorros(c, chao); // com foto, ela é o cenário
   // Piso de madeira
   const madeira = c.createLinearGradient(0, chao, 0, chao + 96);
   madeira.addColorStop(0, '#d79a5b'); madeira.addColorStop(1, '#a9662f');

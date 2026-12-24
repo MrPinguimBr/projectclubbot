@@ -8,7 +8,7 @@ import { criarServicosDosMinigames } from './minigames.js';
 import { criarServicosDasMissoes } from './missoes.js';
 import { criarServicosDoPainel } from './painel.js';
 import { criarServicosDoProjectNet } from './projectnet.js';
-import { LIMITES, imagensDoPerfil, limparTexto, normalizar, perfilPadrao, textosDoPerfil } from '../perfil.js';
+import { IMAGENS, LIMITES, imagensDoPerfil, limparTexto, normalizar, perfilPadrao, textosDoPerfil } from '../perfil.js';
 
 const MIN = 60_000;
 const DIA = 24 * 60 * MIN;
@@ -163,7 +163,7 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
       await q('select 1 from perfis where membro = $1 for update', [id]);
       const l = await linhaPerfil(q, id);
       // A versão anterior fica com as imagens atuais: as antigas são apagadas.
-      const anterior = { ...publicadoDe(l), piclog: p.piclog, legenda: p.legenda };
+      const anterior = { ...publicadoDe(l), piclog: p.piclog, legenda: p.legenda, ...Object.fromEntries(Object.keys(IMAGENS).map((k) => [k, p[k]])) };
       await q('update perfis set anterior = $3::jsonb, publicado = $2::jsonb, rascunho = null, rascunho_em = null where membro = $1',
         [id, JSON.stringify(p), JSON.stringify(anterior)]);
       await apagarTrocadas(q, id, [l.publicado, l.anterior, l.rascunho], [p]);
@@ -230,6 +230,8 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
     const m = await membro(id);
     const p = editando ? (await rascunho(id)).perfil : await perfil(id);
     const amigos = await listarTop8(id);
+    const fotos = new Map((await bd.q(`select i.dono, i.id, i.dados from imagens i join perfis p on p.membro = i.dono
+      where i.dono = any($1::text[]) and i.id = p.publicado->>'retrato' and i.status = 'aprovada'`, [amigos.map((a) => a.id)])).map((l) => [l.dono, l]));
     const n = await niveis.verNivel(id);
     return {
       perfil: p,
@@ -237,9 +239,13 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
       bannerUrl: m.banner_url,
       conquistas: (await colecao.listarConquistas(id)).destaques,
       piclog: await lerImagem(id, p.piclog, { comPendentes: editando }),
+      // As próprias, quando a pessoa enviou. Sem elas, valem a foto e o banner do Discord.
+      retrato: await lerImagem(id, p.retrato, { comPendentes: editando }),
+      faixa: await lerImagem(id, p.faixa, { comPendentes: editando }),
+      papel: await lerImagem(id, p.papel, { comPendentes: editando }),
       contagem: await um(bd.q,
         `select (select count(*)::int from recados r join membros a on a.id = r.autor where r.dono = $1 and a.saiu_em is null) as recados`, [id]),
-      top8: amigos.map((a) => ({ nome: a.nome, avatarUrl: a.avatar_url })),
+      top8: amigos.map((a) => ({ nome: a.nome, avatarUrl: a.avatar_url, fotoId: fotos.get(a.id)?.id ?? null, foto: fotos.get(a.id) ? Buffer.from(fotos.get(a.id).dados) : null })),
       clube: await clubeDe(id),
       visitas: m.visitas_total,
       nivel: n.ligado ? { nivel: n.nivel, noNivel: n.noNivel, precisa: n.precisa } : null,

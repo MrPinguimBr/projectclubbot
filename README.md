@@ -1,6 +1,6 @@
 # Project Club Bot
 
-Bot de Discord com perfis personalizados no estilo das redes sociais antigas: temas prontos, banner, Piclog, recados, depoimentos, amigos, clubes, conquistas, níveis e uma jukebox para as calls.
+Bot de Discord com perfis personalizados no estilo das redes sociais antigas: temas prontos, foto, banner e fundo próprios, Piclog, recados, depoimentos, amigos, clubes, conquistas, níveis e uma jukebox para as calls.
 
 ![Os dez temas](docs/imagens/temas.jpg)
 
@@ -44,7 +44,7 @@ O banco fica na pasta `dados/`. Não precisa instalar PostgreSQL.
 | Comando | Faz |
 |---|---|
 | `/perfil` | Mostra um perfil |
-| `/editar` | Abre o editor, com prévia: tema, Piclog, textos, amigos e blocos |
+| `/editar` | Abre o editor, com prévia: tema, foto, banner e fundo, Piclog, textos, amigos e blocos |
 | `/recado`, `/depoimento` | Escreve para alguém |
 | `/conquistas` | Mostra as conquistas e destaca até 4 |
 | `/clubes` | Mostra os clubes, entra, troca e sai. O dono do servidor também cria, edita e apaga |
