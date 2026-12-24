@@ -341,7 +341,7 @@ export const telaRegistro = (itens) => ({
 const BALCAO = 0x1f4e5f;
 const numeroDoTicket = (id) => String(id).padStart(4, '0');
 export const telaSuporte = (png) => quadro({
-  cor: BALCAO, png, nome: 'suporte.png', descricao: 'Atendimento: abra um atendimento e fale com a staff em particular',
+  cor: BALCAO, png, nome: 'suporte.png', descricao: 'Precisa de ajuda? Dúvida, problema ou sugestão: conte para a gente. Clique no botão, conte o que houve e fale com a staff em particular.',
   texto: 'Clique no botão, escolha o assunto e conte o que houve. Abro um tópico que só você e a staff veem.',
   linhas: [linha(botao('tic:novo', 'Abrir atendimento', Success))],
 });
