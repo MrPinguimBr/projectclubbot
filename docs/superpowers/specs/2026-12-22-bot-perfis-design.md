@@ -360,3 +360,9 @@ Nomes de arquivos e tabelas, desenho exato dos temas e das molduras, quais fonte
 - O que conta: mensagem e call pela mesma régua do XP, partida terminada, vitória, recado, primeira visita do dia a um perfil e bônus da loja.
 - Comunidade: a meta é decidida no começo da semana e não muda; cada pessoa conta até 25% dela; só ganha quem fez o mínimo, inclusive depois de batida, na mesma semana.
 - O progresso é apagado depois de 30 dias.
+
+## Cargos de entrada (0.24.0)
+
+- `/entrada ligar` guarda até dois cargos, dá para quem não tem e passa a dar para quem entra. O bot confere de novo quando liga.
+- Recusa cargo com poder de staff, de integração, acima do Robbie ou acima de quem usou o comando. Bots não recebem.
+- Com a triagem de regras do Discord ligada, a pessoa recebe quando aceita as regras: dar antes pularia essa etapa.

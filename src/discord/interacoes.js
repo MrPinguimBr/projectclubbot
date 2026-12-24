@@ -12,7 +12,7 @@ const SO_EU = MessageFlags.Ephemeral;
  * Liga os cliques e comandos às regras.
  * Todo clique é tratado como pedido de quem clicou: o texto do botão nunca prova permissão.
  */
-export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, musica, suporte, cores = criarCores({ s }), buscar = fetch }) {
+export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, musica, suporte, entrada, cores = criarCores({ s }), buscar = fetch }) {
   const ficha = (membro) => ({
     id: membro.id, nome: membro.displayName, avatar: membro.displayAvatarURL({ extension: 'png', size: 256, forceStatic: true }), entrouEm: membro.joinedAt,
   });
@@ -162,6 +162,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
       }
       return dizer(i, ligado);
     },
+    entrada: (i) => entrada.comando(i),
     async suporte(i) { exigirStaff(i); await suporte.comando(i); },
     async mod(i) {
       exigirStaff(i);

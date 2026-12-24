@@ -7,13 +7,13 @@ Bot de Discord com perfis personalizados no estilo das redes sociais antigas: te
 ## 1. Criar o bot no Discord
 
 1. Abra o [Discord Developer Portal](https://discord.com/developers/applications) e crie um aplicativo.
-2. Em **Bot**, gere o token e ligue **Server Members Intent**. Ele serve para esconder o perfil de quem sai.
+2. Em **Bot**, gere o token e ligue **Server Members Intent**. Ele serve para dar os cargos de entrada e esconder o perfil de quem sai.
 3. Desligue **Public Bot**. O bot é só do Project Club.
 4. Convide o bot trocando `ID_DO_APP` neste endereço:
 
    `https://discord.com/oauth2/authorize?client_id=ID_DO_APP&scope=bot%20applications.commands&permissions=361048951808`
 
-   As permissões são: ver canais, enviar mensagens, inserir links, anexar arquivos, ver histórico, conectar, falar, gerenciar cargos (só para as cores) e criar, usar e gerenciar tópicos (para o suporte).
+   As permissões são: ver canais, enviar mensagens, inserir links, anexar arquivos, ver histórico, conectar, falar, gerenciar cargos (para as cores e os cargos de entrada) e criar, usar e gerenciar tópicos (para o suporte).
 5. Crie um canal privado para a staff e dê acesso ao bot. As denúncias e as imagens enviadas chegam lá.
 
 Teste primeiro em um servidor de teste, com outro aplicativo.
@@ -57,6 +57,7 @@ O banco fica na pasta `dados/`. Não precisa instalar PostgreSQL.
 | `/ranking` | Mostra quem tem mais XP |
 | `/avisos` | Recados novos e depoimentos para aceitar |
 | `/privacidade` | Visitantes, bloqueios, baixar ou apagar os dados |
+| `/entrada` | Para quem gerencia cargos: escolhe até dois cargos que todo mundo recebe ao entrar e dá para quem não tem |
 | `/suporte` | Só para a staff: liga e desliga o painel de atendimento e lista os abertos |
 | `/mod` | Suspender, liberar, palavras proibidas e registro da staff |
 

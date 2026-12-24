@@ -34,6 +34,13 @@ export const COMANDOS = [
     .addSubcommand((s) => s.setName('liberar').setDescription('Encerra uma suspensão').addUserOption((o) => pessoa(o)).addStringOption(motivo))
     .addSubcommand((s) => s.setName('palavras').setDescription('Edita a lista de palavras proibidas'))
     .addSubcommand((s) => s.setName('registro').setDescription('Mostra as últimas ações da staff')),
+  cmd('entrada', 'Cargos que todo mundo recebe ao entrar')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
+    .addSubcommand((s) => s.setName('ligar').setDescription('Escolhe os cargos e já dá para quem não tem')
+      .addRoleOption((o) => o.setName('pinguim').setDescription('O cargo de pinguim').setRequired(true))
+      .addRoleOption((o) => o.setName('divisoria').setDescription('O cargo da estrelinha, que serve de divisória')))
+    .addSubcommand((s) => s.setName('conferir').setDescription('Dá os cargos para quem ainda não tem'))
+    .addSubcommand((s) => s.setName('desligar').setDescription('Para de dar cargos a quem entra')),
   cmd('clubnet', 'Desenhos do Miiverse no chat, de 30 em 30 minutos')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .addSubcommand((s) => s.setName('ligar').setDescription('Escolhe o canal e já manda o primeiro')

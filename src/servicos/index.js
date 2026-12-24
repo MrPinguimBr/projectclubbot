@@ -94,6 +94,12 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
   const niveis = criarServicosDeNiveis(bd, { um, garantirMembro, pagarNiveis: carteira.pagarNiveis });
   const lerCargosDeCor = async () => (await um(bd.q, "select valor from configuracao where chave = 'cores'"))?.valor ?? {};
   const guardarCargosDeCor = (cargos) => bd.q("insert into configuracao (chave, valor) values ('cores', $1::jsonb) on conflict (chave) do update set valor = $1::jsonb", [JSON.stringify(cargos)]);
+  /** Cargos que todo mundo recebe ao entrar. */
+  const lerEntrada = async () => (await um(bd.q, "select valor from configuracao where chave = 'entrada'"))?.valor ?? [];
+  async function definirEntrada(staff, cargos) {
+    await bd.q("insert into configuracao (chave, valor) values ('entrada', $1::jsonb) on conflict (chave) do update set valor = $1::jsonb", [JSON.stringify(cargos)]);
+    await registrar(staff, cargos.length ? 'ligou os cargos de entrada' : 'desligou os cargos de entrada', 'servidor', cargos.join(', ') || 'Nenhum');
+  }
   const guardarBanner = (id, url) => bd.q('update membros set banner_url = $2 where id = $1', [id, url ?? null]);
 
   // ---------- perfil ----------
@@ -607,7 +613,7 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
   }
 
   return {
-    ...colecao, ...painel, ...projectNet, ...suporte, ...niveis, ...carteira, ...minigames, ...missoes, lerCargosDeCor, guardarCargosDeCor, guardarBanner, limparPerfil,
+    ...colecao, ...painel, ...projectNet, ...suporte, ...niveis, ...carteira, ...minigames, ...missoes, lerCargosDeCor, guardarCargosDeCor, lerEntrada, definirEntrada, guardarBanner, limparPerfil,
     garantirMembro, atualizarMembro, saiu, exigirAtivo, perfil, rascunho, editar, publicar, descartar, desfazer, dadosDoDesenho,
     guardarImagem, aprovarImagem, removerImagem, enviarRecado, listarRecados, lerItem, apagarRecado,
     enviarDepoimento, listarDepoimentos, proximoPendente, aceitarDepoimento, apagarDepoimento,
