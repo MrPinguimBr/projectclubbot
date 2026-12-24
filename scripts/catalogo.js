@@ -96,7 +96,7 @@ const reduzir = async (nome) => {
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   writeFileSync(`${pasta}/img/tela-${nome}.webp`, await c.encode('webp', 86));
 };
-const TELAS = { loja: 'Vitrine da loja', 'loja-cor': 'Uma cor no balcão', clubes: 'Mural dos clubes', clube: 'Página de um clube', suporte: 'Painel do suporte', minigames: 'Menu dos minigames', tesouro: 'Caça ao tesouro', palavra: 'Palavra secreta', memoria: 'Jogo da memória', blackjack: 'Blackjack' };
+const TELAS = { loja: 'Vitrine da loja', 'loja-cor': 'Uma cor no balcão', clubes: 'Mural dos clubes', clube: 'Página de um clube', suporte: 'Painel do suporte', missoes: 'Quadro de missões', minigames: 'Menu dos minigames', tesouro: 'Caça ao tesouro', palavra: 'Palavra secreta', memoria: 'Jogo da memória', blackjack: 'Blackjack' };
 for (const nome of Object.keys(TELAS)) await reduzir(nome);
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -109,6 +109,7 @@ const DETALHE = {
   clubes: 'Cada pessoa participa de um clube só, e entrar em outro troca. A imagem do clube aparece ao lado do nome no perfil. Só o dono do servidor cria, edita e apaga clubes.',
   cores: 'Você fica com uma cor por vez. O bot cria e cuida dos cargos sozinho.',
   loja: 'Uma vitrine em imagem, com o seu perfil em cada tema. Mostra o seu saldo, o bônus de 20 moedas do dia e cada item antes de comprar. Nível dá 100 moedas, cada 5 níveis dão 1 gema e cada conquista dá 1 gema.',
+  missoes: 'São 5 diárias, 4 semanais e 1 da comunidade, com prêmios em moedas. Fechar todas as diárias dá 1 gema, e todas as semanais, 2. Na da comunidade, todos somam juntos e quem ajudou ganha 100 moedas e 1 gema. O prêmio cai sozinho.',
   minigames: 'Na caça ao tesouro, você tem 4 pás e cada buraco diz se o baú está perto. Na palavra secreta, cada letra errada estoura um dos 6 balões. No jogo da memória, ache os 8 pares com até 8 erros. No blackjack, chegue perto de 21 sem passar. Ninguém aposta: perder não custa nada, e ganhar rende moedas, até 60 por dia.',
   tocar: 'Busca no Audius, com sugestões enquanto você digita, ou toca um MP3 seu. A jukebox aparece no chat com botões de pausar, pular, parar, fila, volume e repetir.',
   jukebox: 'Útil quando o painel subiu demais na conversa.',
@@ -143,6 +144,7 @@ const BOTOES = [
   ['Em Mais, no perfil dos outros', 'Escrever recado, Escrever depoimento, Bloquear, Denunciar'],
   ['Em Mais, no seu perfil', 'Editar perfil, Avisos, Privacidade'],
   ['Dentro de um clube', 'Entrar, Trocar ou Sair, Ver todos. Para o dono do servidor: Editar e Apagar'],
+  ['Nas missões', 'Minigames, Loja, Como funciona e Atualizar'],
   ['Nos minigames', 'As 25 casas do mapa; as 23 letras; as 16 cartas da memória; Pedir carta e Parar; Jogar de novo e Minigames'],
   ['No canal da staff', 'Aprovar ou Remover imagem; Remover, Ignorar ou Suspender em uma denúncia'],
 ];

@@ -270,6 +270,31 @@ export function telaItemDaLoja(item, estado, png, nota) {
   });
 }
 
+// ---------- missões ----------
+export const AJUDA_DAS_MISSOES = [
+  '**Como funcionam as missões**',
+  'O prêmio cai sozinho na carteira quando você cumpre. Não precisa resgatar.',
+  '• **Mensagens:** conta uma por minuto, igual ao XP. Mandar várias seguidas não adianta.',
+  '• **Call:** precisa de outra pessoa junto, com o seu som ligado.',
+  '• **Minigames:** conta quando a partida acaba. O limite diário de prêmio dos jogos não atrapalha.',
+  '• **Visitas:** abra o perfil de outras pessoas com /perfil. Cada perfil conta uma vez por dia.',
+  '• **Comunidade:** todo mundo soma junto, e cada pessoa conta até um quarto da meta. Quem fez a sua parte ganha o prêmio quando a meta é batida.',
+  'As diárias mudam à meia-noite, e as semanais na segunda-feira, no horário de Brasília.',
+].join('\n');
+const premioDe = (p) => `**${p.texto}**: ${quantia(p)}`;
+export const textoDasMissoes = (premios) => `🎯 ${premios.length === 1 ? 'Missão cumprida!' : 'Missões cumpridas!'}\n${premios.map(premioDe).join('\n')}`;
+
+export function telaMissoes(estado, png) {
+  const { diarias, semanais, comunidade: k } = estado;
+  const ler = (g) => g.lista.map((x) => `${x.texto}, ${x.feita ? 'cumprida' : `${x.valor} de ${x.alvo}`}, ${x.moedas} moedas`).join('; ');
+  return quadro({
+    cor: 0xc99763, png, nome: 'missoes.png',
+    descricao: `Diárias: ${ler(diarias)}. Todas: ${quantia({ gemas: diarias.gemas })}. Semanais: ${ler(semanais)}. Todas: ${quantia({ gemas: semanais.gemas })}. Comunidade: ${k.texto}, ${k.cumprida ? 'cumprida' : `${k.total} de ${k.meta}`}. Sua parte: ${k.minha}.`,
+    texto: [`Diárias novas ${quando(estado.viraDia)} · Semanais novas ${quando(estado.viraSemana)}`, estado.semXp && 'O seu XP está desligado em /privacidade, então mensagens e call não contam para as missões.'].filter(Boolean).join('\n'),
+    linhas: [linha(botao('jog:abrir', 'Minigames', Primary), botao('loj:abrir', 'Loja', Primary), botao('mis:ajuda', 'Como funciona'), botao('mis:abrir', 'Atualizar'))],
+  });
+}
+
 // ---------- minigames ----------
 const ROXO = 0x2b2350;
 const premioEmTexto = (v) => (v.fim !== 'ganhou' ? '' : v.recebeu ? ` Você ganhou ${quantia({ moedas: v.recebeu })}.` : ' O prêmio de hoje já acabou, mas dá para continuar jogando.');
@@ -281,7 +306,7 @@ export function telaMinigames(estado, png) {
     cor: ROXO, png, nome: 'minigames.png',
     descricao: `Minigames. ${lista.map(([jogo, nome]) => `${nome}: até ${PREMIO_MAXIMO[jogo]} moedas, ${jogos[jogo].vitorias} vitória(s)`).join('. ')}. Perder não custa nada. Prêmio de hoje: ${hoje} de ${limite} moedas. Você tem ${saldo(estado)}.`,
     // Em duas linhas, como na imagem.
-    linhas: [0, 2].map((n) => linha(...lista.slice(n, n + 2).map(([jogo, nome]) => botao(`jog:jogar:${jogo}`, `${jogos[jogo].aberta ? 'Continuar: ' : ''}${nome}`, Primary)))),
+    linhas: [0, 2].map((n) => linha(...lista.slice(n, n + 2).map(([jogo, nome]) => botao(`jog:jogar:${jogo}`, `${jogos[jogo].aberta ? 'Continuar: ' : ''}${nome}`, Primary)))).concat(linha(botao('mis:abrir', 'Missões'))),
   });
 }
 
@@ -370,7 +395,7 @@ export function telaPrivacidade(m, bloqueados, xpLigado = true) {
       `**Resumo por mensagem direta:** ${m.dm_ligada ? 'ligado, no máximo um por dia.' : 'desligado.'}`,
       `**Níveis e XP:** ${xpLigado ? 'ligado. Conto quantas mensagens você manda e seus minutos em call.' : 'desligado. Não conto nada seu.'}`,
       '',
-      'Eu guardo seu ID, nome, perfil, imagens, recados, depoimentos, amigos, clube, conquistas, XP, moedas, gemas, compras, partidas dos minigames, bloqueios, visitas (30 dias) e avisos (60 dias). Não leio o texto das conversas. Se você sair, seu perfil some na hora e é apagado em 30 dias.',
+      'Eu guardo seu ID, nome, perfil, imagens, recados, depoimentos, amigos, clube, conquistas, XP, moedas, gemas, compras, partidas dos minigames, missões, bloqueios, visitas (30 dias) e avisos (60 dias). Não leio o texto das conversas. Se você sair, seu perfil some na hora e é apagado em 30 dias.',
       'Denúncias e ações da staff ficam por 180 dias, mesmo que você apague os seus dados.',
     ].join('\n'),
     components: [

@@ -45,7 +45,7 @@ export function criarServicosDosMinigames(bd, { um, membro, exigirAtivo, somar, 
       }
       await q('update partidas set numero = $3, estado = $4::jsonb, jogadas = jogadas + $5::int, vitorias = vitorias + $6::int where membro = $1 and jogo = $2',
         [id, jogo, novo.numero, JSON.stringify(novo.estado), acabou ? 1 : 0, novo.estado.fim === 'ganhou' ? 1 : 0]);
-      return mostrar(jogo, novo, ganho);
+      return { ...mostrar(jogo, novo, ganho), acabouAgora: acabou };
     });
   }
 

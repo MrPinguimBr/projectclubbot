@@ -50,6 +50,7 @@ O banco fica na pasta `dados/`. Não precisa instalar PostgreSQL.
 | `/clubes` | Mostra os clubes, entra, troca e sai. O dono do servidor também cria, edita e apaga |
 | `/cores` | Escolhe a cor do nome no servidor, por cargo |
 | `/loja` | Vende temas e cores por moedas e gemas, com prévia |
+| `/missoes` | Missões do dia, da semana e da comunidade |
 | `/minigames` | Caça ao tesouro, palavra secreta, jogo da memória e blackjack, valendo moedas |
 | `/tocar` | Toca uma música na sua call: nome, link do Audius ou um MP3 |
 | `/jukebox` | Traz o painel da música para o fim do chat |
@@ -95,6 +96,10 @@ São 402 desenhos, guardados em `src/projectnet` e vistos um a um antes de entra
 
 **Moedas e gemas:** aparecem no perfil. Cada nível rende 100 moedas, cada 5 níveis rendem 1 gema, cada conquista rende 1 gema e o bônus do dia, em `/loja`, dá 20 moedas. O dono também dá ou tira no painel web, em **Membros**. Preços e ganhos ficam em `src/loja.js`.
 
+**Missões:** `/missoes` mostra 5 diárias, 4 semanais e 1 da comunidade. Todas pagam moedas. Fechar as 5 do dia dá 1 gema, e as 4 da semana, 2 gemas. Elas se revezam sozinhas: as diárias mudam à meia-noite e as semanais na segunda-feira, no horário de Brasília. O prêmio cai sem precisar resgatar. Mensagens e call contam igual ao XP, então quem desligou o XP não avança nessas duas.
+
+Na missão da comunidade, a meta cresce com quantas pessoas participaram na semana anterior. Cada pessoa conta até um quarto da meta, então ninguém cumpre sozinho, e quem fez a parte mínima ganha 100 moedas e 1 gema. Missões, metas e prêmios ficam em `src/missoes.js`.
+
 **Minigames:** `/minigames` abre um menu só para quem usou o comando. Na caça ao tesouro, são 4 pás em um mapa de 25 casas, com pistas de distância: 15 moedas, mais 3 por pá que sobrar. Na palavra secreta, cada letra errada estoura um dos 6 balões: 10 moedas, mais 1 por balão que sobrar. No jogo da memória, são 8 pares e o oitavo erro acaba a partida: 10 moedas, mais 1 por chance que sobrar. O blackjack é contra o Robbie, que para no 17: 10 moedas, ou 15 com 21 nas duas primeiras cartas. Ninguém aposta: perder não custa nada. Os prêmios somam até 60 moedas por dia. A partida fica guardada, então dá para fechar e continuar. Prêmios, limite e regras ficam em `src/jogos.js`, e as palavras em `src/palavras.js`.
 
 ## Backup
@@ -117,6 +122,7 @@ npm run previa    # desenha os temas na pasta previas/
 |---|---|
 | `src/servicos` | Regras do bot, sem nada do Discord |
 | `src/loja.js`, `src/cores.js` | O que a loja vende, preços, ganhos e as cores |
+| `src/missoes.js` | Missões, metas e prêmios |
 | `src/jogos.js`, `src/palavras.js` | Regras, prêmios e limite dos minigames, e as palavras |
 | `src/render` | Desenho do perfil; `catalogo.js` tem os temas e as peças para criar outros |
 | `src/discord` | Comandos, telas e cliques |

@@ -70,3 +70,17 @@ test('ranking, quem saiu some, e desligar apaga e resiste a apagar os dados', as
   assert.equal(await s.alternarXp(ANA), true);
   assert.deepEqual(await s.somarXp([ganho(ANA, 500)]), [{ id: ANA, nivel: 3, premio: { moedas: 300, gemas: 0 } }]);
 });
+
+test('o contador leva para as missões só o que vale XP', async () => {
+  const contados = [];
+  const s = { somarXp: async () => [], contarMissoes: async (id, f) => contados.push([id, f]) };
+  let agora = 1_000_000;
+  const c = criarContador({ s, config: { guildId: '1' }, avisar: async () => {}, agora: () => agora });
+  const msg = { guildId: '1', author: { id: '7', bot: false }, member: { id: '7', displayName: 'Ana', displayAvatarURL: () => null } };
+  for (let k = 0; k < 5; k++) c.mensagem(msg);
+  agora += 61_000;
+  c.mensagem(msg);
+  await c.gravar();
+  await c.gravar();
+  assert.deepEqual(contados, [['7', { mensagens: 2, call: 0 }]]);
+});

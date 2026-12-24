@@ -6,6 +6,7 @@ import { itensDaLoja } from '../loja.js';
 import { desenharClube, desenharMural } from '../render/clubes.js';
 import { desenharConquistas } from '../render/colecao.js';
 import { desenharItem, desenharVitrine } from '../render/loja.js';
+import { desenharMissoes } from '../render/missoes.js';
 import { PARTIDAS, desenharMenuDeJogos } from '../render/minigames.js';
 import { desenharPerfil } from '../render/index.js';
 
@@ -76,6 +77,7 @@ export function criarGaleria(servicos, { buscar = fetch, desenhar = desenharPerf
       const { perfil, avatarUrl } = tipo === 'cor' ? await servicos.dadosDoDesenho(id) : {};
       return comVaga(async () => desenharItem(item, { ...saldo, previa, nome: perfil?.nome, avatar: await avatar(avatarUrl) }));
     },
+    missoes: (estado) => comVaga(() => desenharMissoes(estado)),
     menuDeJogos: (estado) => comVaga(() => desenharMenuDeJogos(estado)),
     partida: (v) => comVaga(() => PARTIDAS[v.jogo](v)),
     mural: (lista) => comVaga(() => desenharMural(lista)),

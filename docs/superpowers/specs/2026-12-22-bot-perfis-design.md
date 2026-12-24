@@ -351,3 +351,12 @@ Nomes de arquivos e tabelas, desenho exato dos temas e das molduras, quais fonte
 - Palavra secreta: 92 palavras em 6 assuntos, 23 botões de letra (sem K, W e Y), 6 balões no lugar do boneco da forca. A mesma palavra não sai duas vezes seguidas.
 - Jogo da memória: 16 cartas, 8 pares, 8 erros. Um par errado fica à vista até a próxima jogada. Simulação: quem lembra das últimas 4 cartas ganha perto de 64%.
 - O limite de 60 moedas por dia vale para os quatro jogos juntos.
+
+## Missões (0.23.0)
+
+- `/missoes`: 5 diárias, 4 semanais e 1 da comunidade, em uma imagem só para quem usou.
+- As missões saem da data, sem sorteio guardado: todo mundo tem as mesmas. Mensagens e minigames aparecem todo dia; as outras três se revezam.
+- Prêmio automático. `missoes_premios` tem uma linha por prêmio pago e impede pagar duas vezes.
+- O que conta: mensagem e call pela mesma régua do XP, partida terminada, vitória, recado, primeira visita do dia a um perfil e bônus da loja.
+- Comunidade: a meta é decidida no começo da semana e não muda; cada pessoa conta até 25% dela; só ganha quem fez o mínimo, inclusive depois de batida, na mesma semana.
+- O progresso é apagado depois de 30 dias.

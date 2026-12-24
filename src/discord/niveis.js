@@ -8,11 +8,11 @@ export const XP_POR_MINUTO_EM_CALL = 10;
  * O texto das mensagens nunca é lido: o bot nem pede essa permissão ao Discord.
  */
 export function criarContador({ s, config, avisar, agora = Date.now, sortear = () => 15 + Math.floor(Math.random() * 11) }) {
-  let juntos = new Map(); // id -> { ficha, xp, mensagens, minutos, canal }
+  let juntos = new Map(); // id -> { ficha, xp, mensagens, minutos, conversas, canal }
   const ultimoXp = new Map();
   const ficha = (m) => ({ id: m.id, nome: m.displayName, avatar: m.displayAvatarURL({ extension: 'png', size: 256, forceStatic: true }), entrouEm: m.joinedAt });
   function de(m) {
-    if (!juntos.has(m.id)) juntos.set(m.id, { ficha: ficha(m), xp: 0, mensagens: 0, minutos: 0, canal: null });
+    if (!juntos.has(m.id)) juntos.set(m.id, { ficha: ficha(m), xp: 0, mensagens: 0, minutos: 0, conversas: 0, canal: null });
     return juntos.get(m.id);
   }
 
@@ -26,6 +26,7 @@ export function criarContador({ s, config, avisar, agora = Date.now, sortear = (
     if (agora() - (ultimoXp.get(msg.author.id) ?? 0) < MINUTO) return;
     ultimoXp.set(msg.author.id, agora());
     g.xp += sortear();
+    g.conversas++; // as missões contam igual ao XP
   }
 
   /** Conta um minuto para quem está em call de verdade: com companhia, ouvindo e fora do canal de ausentes. */
@@ -54,6 +55,7 @@ export function criarContador({ s, config, avisar, agora = Date.now, sortear = (
     juntos = new Map();
     for (const [id, t] of ultimoXp) if (agora() - t > MINUTO) ultimoXp.delete(id);
     for (const { id, nivel, premio } of await s.somarXp([...ganhos.values()])) await avisar(ganhos.get(id).canal, id, nivel, premio);
+    for (const [id, g] of ganhos) if (g.conversas || g.minutos) await s.contarMissoes(id, { mensagens: g.conversas, call: g.minutos }).catch((erro) => console.error('[missões]', erro.message));
   }
   return { mensagem, gravar };
 }

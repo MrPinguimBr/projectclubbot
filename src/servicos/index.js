@@ -5,6 +5,7 @@ import { criarServicosDoSuporte } from './suporte.js';
 import { criarServicosDaCarteira } from './carteira.js';
 import { criarServicosDeNiveis } from './niveis.js';
 import { criarServicosDosMinigames } from './minigames.js';
+import { criarServicosDasMissoes } from './missoes.js';
 import { criarServicosDoPainel } from './painel.js';
 import { criarServicosDoProjectNet } from './projectnet.js';
 import { LIMITES, imagensDoPerfil, limparTexto, normalizar, perfilPadrao, textosDoPerfil } from '../perfil.js';
@@ -88,6 +89,7 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
   const suporte = criarServicosDoSuporte(bd, { um, agora, registrar: (...a) => registrar(...a) });
   const carteira = criarServicosDaCarteira(bd, { um, membro, avisar, exigirAtivo, agora, hoje, registrar: (...a) => registrar(...a) });
   const minigames = criarServicosDosMinigames(bd, { um, membro, exigirAtivo, hoje, sortear, somar: carteira.somar });
+  const missoes = criarServicosDasMissoes(bd, { um, membro, avisar, hoje, agora, somar: carteira.somar });
   const colecao = criarColecao(bd, { agora, um, membro, exigirAtivo, avisar, somar: carteira.somar });
   const niveis = criarServicosDeNiveis(bd, { um, garantirMembro, pagarNiveis: carteira.pagarNiveis });
   const lerCargosDeCor = async () => (await um(bd.q, "select valor from configuracao where chave = 'cores'"))?.valor ?? {};
@@ -421,12 +423,14 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
   }
 
   // ---------- visitas ----------
+  /** Devolve se foi a primeira visita do dia a esse perfil. */
   async function visitar(dono, visitante) {
-    if (dono === visitante) return;
-    await bd.tx(async (q) => {
+    if (dono === visitante) return false;
+    return bd.tx(async (q) => {
       const nova = await q('insert into visitas (dono, visitante, dia, criado_em) values ($1, $2, $3, $4) on conflict do nothing returning 1',
         [dono, visitante, hoje(), agora()]);
       if (nova.length) await q('update membros set visitas_total = visitas_total + 1 where id = $1', [dono]);
+      return nova.length > 0;
     });
   }
 
@@ -482,6 +486,8 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
       compras: await t('select item, moedas, gemas, comprado_em from compras where membro = $1 order by comprado_em'),
       // O estado de uma partida aberta mostraria a resposta.
       minigames: await t('select jogo, jogadas, vitorias from partidas where membro = $1 order by jogo'),
+      missoes: await t('select periodo, metrica, valor from missoes_progresso where membro = $1 order by periodo, metrica'),
+      premiosDeMissoes: await t('select periodo, missao, ganho_em from missoes_premios where membro = $1 order by ganho_em'),
       atendimentos: await t('select id, assunto, criado_em, fechado_em from tickets where membro = $1 order by id'),
       figurinhas: await t('select id, quantidade, primeira_em from figurinhas where membro = $1 order by id'),
       amigos: await t('select amigo, posicao from top8 where dono = $1 order by posicao'),
@@ -574,6 +580,7 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
   async function faxina() {
     await bd.q('update perfis set rascunho = null, rascunho_em = null where rascunho_em < $1', [antes(DIA)]);
     await bd.q('delete from visitas where criado_em < $1', [antes(30 * DIA)]);
+    await missoes.limparMissoes();
     await bd.q('delete from envios where criado_em < $1', [antes(DIA)]);
     await bd.q('delete from avisos where criado_em < $1', [antes(60 * DIA)]);
     await bd.q('delete from membros where saiu_em < $1', [antes(30 * DIA)]);
@@ -600,7 +607,7 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
   }
 
   return {
-    ...colecao, ...painel, ...projectNet, ...suporte, ...niveis, ...carteira, ...minigames, lerCargosDeCor, guardarCargosDeCor, guardarBanner, limparPerfil,
+    ...colecao, ...painel, ...projectNet, ...suporte, ...niveis, ...carteira, ...minigames, ...missoes, lerCargosDeCor, guardarCargosDeCor, guardarBanner, limparPerfil,
     garantirMembro, atualizarMembro, saiu, exigirAtivo, perfil, rascunho, editar, publicar, descartar, desfazer, dadosDoDesenho,
     guardarImagem, aprovarImagem, removerImagem, enviarRecado, listarRecados, lerItem, apagarRecado,
     enviarDepoimento, listarDepoimentos, proximoPendente, aceitarDepoimento, apagarDepoimento,

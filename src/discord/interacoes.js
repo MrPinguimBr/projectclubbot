@@ -34,10 +34,13 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
     return m.id;
   }
 
+  /** Conta para as missões. Se falhar, a ação da pessoa já deu certo. */
+  const contar = (i, feitos) => s.contarMissoes(i.user.id, feitos).catch((erro) => console.error('[missões]', erro.message));
+
   // ---------- telas que se repetem ----------
   async function mostrarPerfil(i, dono) {
     await i.deferReply();
-    await s.visitar(dono, i.user.id);
+    if (await s.visitar(dono, i.user.id)) await contar(i, { visitas: 1 });
     if (dono !== i.user.id) await s.conferirConquistas(dono); // o próprio dono é avisado no fim
     const perfil = await s.perfil(dono);
     await atualizarBanner(i, dono);
@@ -104,7 +107,11 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
     await i.editReply(t.telaItemDaLoja(item, estado, await galeria.item(i.user.id, item, estado), nota));
   }
   const minigames = async (i) => { const estado = await s.verMinigames(i.user.id); await i.editReply(t.telaMinigames(estado, await galeria.menuDeJogos(estado))); };
-  const partida = async (i, v) => i.editReply(t.TELAS_DE_JOGO[v.jogo](v, await galeria.partida(v)));
+  const missoes = async (i) => { const estado = await s.verMissoes(i.user.id); await i.editReply(t.telaMissoes(estado, await galeria.missoes(estado))); };
+  async function partida(i, v) {
+    if (v.acabouAgora) await contar(i, { jogos: 1, vitorias: v.fim === 'ganhou' ? 1 : 0 });
+    await i.editReply(t.TELAS_DE_JOGO[v.jogo](v, await galeria.partida(v)));
+  }
   const privacidade = async (i) => i.editReply(t.telaPrivacidade(await s.preferencias(i.user.id), await s.listarBloqueados(i.user.id), (await s.verNivel(i.user.id)).ligado));
 
   /** Botões em mensagens públicas abrem uma resposta só para quem clicou; nas privadas, atualizam a tela. */
@@ -130,6 +137,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
     async ranking(i) { await i.deferReply(); await i.editReply(t.telaRanking(await s.ranking(), await s.verNivel(i.user.id), i.user.id)); },
     cores: (i) => cores.abrir(i),
     loja: async (i) => { await i.deferReply({ flags: SO_EU }); await loja(i); },
+    missoes: async (i) => { await i.deferReply({ flags: SO_EU }); await missoes(i); },
     minigames: async (i) => { await i.deferReply({ flags: SO_EU }); await minigames(i); },
     ...musica?.comandos,
     async clubnet(i) {
@@ -236,7 +244,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
     novo: async (i, dono) => i.showModal((tipo === 'rec' ? t.formRecado : t.formDepoimento)(dono)),
     async enviar(i, dono) {
       await i.deferReply({ flags: SO_EU });
-      if (tipo === 'rec') await s.enviarRecado(dono, eu(i), texto(i, 'texto'));
+      if (tipo === 'rec') { await s.enviarRecado(dono, eu(i), texto(i, 'texto')); await contar(i, { recados: 1 }); }
       else await s.enviarDepoimento(dono, eu(i), texto(i, 'texto'));
       await dizer(i, tipo === 'rec' ? 'Recado enviado!' : 'Depoimento enviado! Ele aparece se a pessoa aceitar.');
     },
@@ -337,7 +345,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
       abrir: async (i) => { await i.deferUpdate(); await loja(i); },
       tema: async (i) => { await i.deferUpdate(); await itemDaLoja(i, i.values[0]); },
       cor: async (i) => { await i.deferUpdate(); await itemDaLoja(i, i.values[0]); },
-      bonus: async (i) => { await i.deferUpdate(); await s.pegarBonus(eu(i)); await loja(i, `Você pegou ${quantia({ moedas: GANHOS.bonusDoDia })}. Volte amanhã!`); },
+      bonus: async (i) => { await i.deferUpdate(); await s.pegarBonus(eu(i)); await contar(i, { bonus: 1 }); await loja(i, `Você pegou ${quantia({ moedas: GANHOS.bonusDoDia })}. Volte amanhã!`); },
       async comprar(i, tipo, id) {
         await i.deferUpdate();
         await s.comprar(eu(i), `${tipo}:${id}`);
@@ -350,6 +358,10 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
         await s.editar(eu(i), (p) => aplicarTema(p, id));
         return editor(i, { aba: 'tema', nota: `${nomeDoItem(`tema:${id}`)} aplicado. Clique em Salvar para todo mundo ver.` });
       },
+    },
+    mis: {
+      abrir: async (i) => { await i.deferUpdate(); await missoes(i); },
+      ajuda: async (i) => { await i.deferReply({ flags: SO_EU }); await dizer(i, t.AJUDA_DAS_MISSOES); },
     },
     jog: {
       abrir: async (i) => { await i.deferUpdate(); await minigames(i); },
@@ -406,6 +418,8 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
       const novas = await s.conferirConquistas(i.user.id);
       // Quem abriu um formulário ainda não respondeu: o aviso fica em /avisos.
       if (novas.length && i.deferred) await i.followUp({ content: t.textoConquistaNova(novas), flags: SO_EU });
+      const premios = i.deferred ? s.pegarNovidades(i.user.id) : [];
+      if (premios.length) await i.followUp({ content: t.textoDasMissoes(premios), flags: SO_EU });
     } catch (erro) {
       console.error('[conquistas]', erro.message); // a ação da pessoa já deu certo
     }

@@ -26,7 +26,7 @@ async function palco(t, extra = {}) {
     const saidas = [];
     const pessoa = (uid) => ({ id: uid, displayName: { [ANA]: 'Ana', [BIA]: 'Bia' }[uid] ?? 'Staff', user: { bot: false }, joinedAt: new Date('2025-01-01'), displayAvatarURL: () => 'https://cdn.discordapp.com/a.png' });
     // As telas de clubes, da loja e dos minigames são V2; o perfil, que abre um clube, não.
-    const telaV2 = !publica && /^(clu|loj|jog):/.test(id ?? '');
+    const telaV2 = !publica && /^(clu|loj|jog|mis):/.test(id ?? '');
     const i = {
       customId: id, commandName: comando, values: valores, guildId: GUILD, guild: { ownerId: STAFF, ...extra.discord?.servidor }, user: { id: quem }, deferred: false, replied: false,
       member: { ...pessoa(quem), roles: { cache: new Map(quem === STAFF ? [[CARGO, 1]] : []) } }, memberPermissions: new PermissionsBitField(),
@@ -80,7 +80,7 @@ const ehPremio = (r) => r.content?.startsWith('🏅');
 const ultimo = (s) => s.filter((r) => !ehPremio(r)).at(-1);
 
 test('os comandos são válidos e sem nomes repetidos', () => {
-  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 18);
+  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 19);
 });
 
 test('texto de membro não vira link disfarçado nem marcação', () => {
@@ -334,7 +334,9 @@ test('loja: ver, comprar e usar; sem comprar não dá para usar', async (t) => {
   await s.conferirConquistas(ANA); // 1 gema
   const inicio = ultimo(await agir(ANA, { comando: 'loja' }));
   assert.match(inicio.alt, /0 moedas e 1 gema\./);
-  assert.match(ultimo(await agir(ANA, { id: 'loj:bonus' })).alt, /20 moedas e 1 gema/);
+  const bonus = await agir(ANA, { id: 'loj:bonus' });
+  assert.match(bonus.find((x) => x.tipo === 'edit').alt, /30 moedas e 1 gema/); // 20 do bônus e 10 da missão do dia
+  assert.match(ultimo(bonus).content, /Missão cumprida!\n\*\*Pegue o bônus na loja\*\*: 10 moedas/);
   assert.match(ultimo(await agir(ANA, { id: 'loj:bonus' })).content, /já pegou/);
   const tela = ultimo(await agir(ANA, { id: 'loj:tema', valores: ['tema:teatro'] }));
   assert.equal(tela.files.length, 1);
@@ -476,7 +478,7 @@ test('minigames: menu, mapa com 25 casas e blackjack até o fim', async (t) => {
   const ids = (m) => todos(m.components.map((c) => c.toJSON?.() ?? c)).filter((c) => c.custom_id);
   const menu = await agir(ANA, { comando: 'minigames' });
   assert.equal(menu[0].so_eu, true);
-  assert.deepEqual(ids(fim(menu)).map((b) => b.custom_id), ['jog:jogar:tesouro', 'jog:jogar:palavra', 'jog:jogar:memoria', 'jog:jogar:blackjack']);
+  assert.deepEqual(ids(fim(menu)).map((b) => b.custom_id), ['jog:jogar:tesouro', 'jog:jogar:palavra', 'jog:jogar:memoria', 'jog:jogar:blackjack', 'mis:abrir']);
 
   let tela = fim(await agir(ANA, { id: 'jog:jogar:tesouro' }));
   assert.equal(ids(tela).filter((b) => b.custom_id.startsWith('jog:cavar:')).length, 25);
@@ -510,4 +512,28 @@ test('minigames: palavra secreta e memória jogadas pelos botões até o fim', a
     }
     assert.equal((await s.verMinigames(ANA)).jogos[jogo].jogadas, 1, jogo);
   }
+});
+
+test('missões: o quadro abre, e recado, visita, bônus e partida contam', async (t) => {
+  const { agir, s } = await palco(t);
+  const contados = {};
+  const original = s.contarMissoes;
+  s.contarMissoes = async (id, feitos) => { for (const [k, n] of Object.entries(feitos)) contados[k] = (contados[k] ?? 0) + n; return original(id, feitos); };
+  const quadro = await agir(ANA, { comando: 'missoes' });
+  assert.equal(quadro[0].so_eu, true);
+  assert.match(quadro.find((x) => x.tipo === 'edit').alt, /Diárias: .*Semanais: .*Comunidade: /);
+  assert.match((await agir(ANA, { id: 'mis:ajuda' })).find((x) => x.tipo === 'edit').content, /Como funcionam/);
+  await agir(ANA, { id: `rec:enviar:${BIA}`, campos: { texto: 'oi' } });
+  await agir(ANA, { comando: 'perfil', membro: BIA });
+  await agir(ANA, { comando: 'perfil', membro: BIA });
+  await agir(ANA, { id: 'loj:bonus' });
+  await agir(ANA, { id: 'loj:bonus' });
+  let tela = (await agir(ANA, { id: 'jog:jogar:blackjack' })).filter((x) => x.tipo === 'edit').at(-1);
+  const parar = todos(tela.components.map((c) => c.toJSON?.() ?? c)).find((b) => b.custom_id?.startsWith('jog:parar:'));
+  if (parar) { await agir(ANA, { id: parar.custom_id }); await agir(ANA, { id: parar.custom_id }); }
+  delete contados.vitorias;
+  assert.deepEqual(contados, { recados: 1, visitas: 1, bonus: 1, jogos: 1 });
+  // O prêmio aparece para a pessoa na próxima ação.
+  await original(ANA, { jogos: 50 });
+  assert.match((await agir(ANA, { id: 'mis:abrir' })).at(-1).content, /cumprida/i);
 });

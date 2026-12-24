@@ -15,6 +15,7 @@ export const COMANDOS = [
   cmd('clubes', 'Mostra os clubes para entrar'),
   cmd('cores', 'Escolhe a cor do seu nome no servidor'),
   cmd('loja', 'Compre temas e cores com as suas moedas e gemas'),
+  cmd('missoes', 'Missões do dia, da semana e da comunidade'),
   cmd('minigames', 'Quatro jogos rápidos, valendo moedas'),
   cmd('tocar', 'Toca uma música na sua call')
     .addStringOption((o) => o.setName('musica').setDescription('Nome da música ou link do Audius').setMaxLength(200).setAutocomplete(true))
