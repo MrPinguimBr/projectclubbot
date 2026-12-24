@@ -54,7 +54,7 @@ export const MAX_DESTAQUES = 4;
 
 export const BLOCOS = {
   sobre: 'Sobre mim', piclog: 'Piclog', conquistas: 'Conquistas', top8: 'Amigos',
-  clubes: 'Clube', links: 'Links',
+  clubes: 'Clube',
 };
 
 /**

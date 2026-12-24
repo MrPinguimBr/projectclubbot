@@ -83,7 +83,7 @@ No PC, use `PAINEL_URL=http://localhost:3000` e adicione `http://localhost:3000/
 
 `/clubnet ligar` escolhe um canal, e o bot manda nele um desenho do antigo Miiverse a cada 30 minutos. `/clubnet agora` manda um na hora e `/clubnet desligar` para. Só a staff usa.
 
-São 402 desenhos, guardados em `src/clubnet` e vistos um a um antes de entrar. Quando acabam, a lista recomeça. Os créditos estão em `src/clubnet/CREDITOS.txt`. O bot precisa da permissão **Inserir links** no canal.
+São 402 desenhos, guardados em `src/projectnet` e vistos um a um antes de entrar. Quando acabam, a lista recomeça. Os créditos estão em `src/projectnet/CREDITOS.txt`. O bot precisa da permissão **Inserir links** no canal.
 
 ## 6. Música e níveis
 

@@ -20,7 +20,7 @@ async function palco(t, extra = {}) {
     config: { guildId: GUILD, staffRoleId: CARGO }, avisarStaff: async (m) => paraStaff.push(conferir(m)), ...extra,
   });
   /** Simula um clique, formulário ou comando e devolve tudo o que o bot respondeu. */
-  async function agir(quem, { id, valores, campos, comando, membro, arquivo, etiqueta, publica = false, sub, opcoes = {}, membros, banner = null }) {
+  async function agir(quem, { id, valores, campos, comando, membro, arquivo, publica = false, sub, opcoes = {}, membros, banner = null }) {
     const saidas = [];
     const pessoa = (uid) => ({ id: uid, displayName: { [ANA]: 'Ana', [BIA]: 'Bia' }[uid] ?? 'Staff', user: { bot: false }, joinedAt: new Date('2025-01-01'), displayAvatarURL: () => 'https://cdn.discordapp.com/a.png' });
     // As telas de clubes e da loja são V2; o perfil, que abre um clube, não.
@@ -31,7 +31,7 @@ async function palco(t, extra = {}) {
       members: new Map((membros ?? []).map((m) => [m, pessoa(m)])), users: new Map(),
       message: id ? { flags: new MessageFlagsBitField((publica ? 0 : MessageFlags.Ephemeral) | (telaV2 ? MessageFlags.IsComponentsV2 : 0)), content: 'original' } : undefined,
       options: { getMember: () => (membro ? pessoa(membro) : null), getUser: () => (membro ? { id: membro } : null), getSubcommand: () => sub, getString: (k) => opcoes[k], getInteger: (k) => opcoes[k], getChannel: (k) => opcoes[k] },
-      fields: { getTextInputValue: (k) => campos[k] ?? '', getUploadedFiles: (k) => ({ first: () => (k === 'etiqueta' ? etiqueta : arquivo) }) },
+      fields: { getTextInputValue: (k) => campos[k] ?? '', getUploadedFiles: () => ({ first: () => arquivo }) },
       inCachedGuild: () => true, isRepliable: () => true, isChatInputCommand: () => Boolean(comando), isUserContextMenuCommand: () => false,
       isMessageComponent: () => Boolean(id) && !campos && !arquivo, isModalSubmit: () => Boolean(campos || arquivo),
       deferReply: async (o) => { assert.ok(!i.deferred); i.deferred = i.nova = true; saidas.push({ tipo: 'espera', so_eu: Boolean(o?.flags) }); },
@@ -108,9 +108,9 @@ test('cada controle do editor muda o rascunho certo', async (t) => {
   const { agir, s } = await palco(t);
   const casos = [
     [{ id: 'ed:tema', valores: ['zine'] }, (p) => p.tema, 'zine'],
-    [{ id: 'ed:mostrar:links' }, (p) => p.blocos.find((b) => b.id === 'links').visivel, false], [{ id: 'ed:coluna:sobre' }, (p) => p.blocos.find((b) => b.id === 'sobre').coluna, 2],
-    [{ id: 'ed:mover:piclog:1' }, (p) => p.blocos.findIndex((b) => b.id === 'links') < p.blocos.findIndex((b) => b.id === 'piclog'), true],
-    [{ id: 'ed:salvarfrases', campos: { nome: 'Nova', humor: 'ok' } }, (p) => p.nome + p.humor, 'Novaok'], [{ id: 'ed:salvarsobre', campos: { sobre: 'a\nb', links: 'X | https://a.co' } }, (p) => p.sobre + p.links[0].rotulo, 'a\nbX'],
+    [{ id: 'ed:mostrar:piclog' }, (p) => p.blocos.find((b) => b.id === 'piclog').visivel, false], [{ id: 'ed:coluna:sobre' }, (p) => p.blocos.find((b) => b.id === 'sobre').coluna, 2],
+    [{ id: 'ed:mover:top8:-1' }, (p) => p.blocos.findIndex((b) => b.id === 'conquistas') > p.blocos.findIndex((b) => b.id === 'top8'), true],
+    [{ id: 'ed:salvarfrases', campos: { nome: 'Nova', humor: 'ok' } }, (p) => p.nome + p.humor, 'Novaok'], [{ id: 'ed:salvarsobre', campos: { sobre: 'a\nb' } }, (p) => p.sobre, 'a\nb'],
   ];
   for (const [acao, ler, esperado] of casos) {
     const r = ultimo(await agir(ANA, acao));
@@ -123,9 +123,9 @@ test('cada controle do editor muda o rascunho certo', async (t) => {
 
 test('erro no formulário avisa sem estragar o rascunho', async (t) => {
   const { agir, s } = await palco(t);
-  const r = await agir(ANA, { id: 'ed:salvarsobre', campos: { sobre: 'x', links: 'sem endereço' } });
+  const r = await agir(ANA, { id: 'ed:enviarpiclog', campos: { legenda: 'x' } });
   assert.deepEqual([r.length, r[0].tipo], [1, 'extra']);
-  assert.match(r[0].content, /https/);
+  assert.match(r[0].content, /Envie uma imagem/);
   assert.equal((await s.rascunho(ANA)).mudou, false);
 });
 
@@ -221,7 +221,7 @@ test('clubes: só o dono cria, edita e apaga; todo mundo entra', async (t) => {
   assert.ok(rotulos(ultimo(await agir(STAFF, { comando: 'clubes' }))).includes('Criar clube'));
   assert.equal(ultimo(await agir(STAFF, { id: 'clu:novo' })).tipo, 'form');
   assert.match(ultimo(await agir(ANA, { id: 'clu:criar', campos: { nome: 'Pirata' }, arquivo })).content, /só o dono/);
-  const criado = ultimo(await agir(STAFF, { id: 'clu:criar', campos: { nome: 'Vinil' }, arquivo, etiqueta: arquivo }));
+  const criado = ultimo(await agir(STAFF, { id: 'clu:criar', campos: { nome: 'Vinil' }, arquivo }));
   assert.match(criado.texto, /Clube criado/);
   const { id } = (await s.listarClubes(ANA)).itens[0];
   for (const acao of [{ id: `clu:editar:${id}` }, { id: `clu:salvar:${id}`, campos: { nome: 'x' } }, { id: `clu:apagar:${id}` }, { id: `clu:confirmar:${id}` }]) {
@@ -235,7 +235,7 @@ test('clubes: só o dono cria, edita e apaga; todo mundo entra', async (t) => {
   assert.match(ultimo(await agir(BIA, { id: `per:texto:${ANA}`, publica: true })).content, /Clube:\*\* Vinil/);
   assert.equal(ultimo(await agir(STAFF, { id: `clu:editar:${id}` })).tipo, 'form');
   assert.match(ultimo(await agir(STAFF, { id: `clu:salvar:${id}`, campos: { nome: 'Vinil 2' } })).texto, /atualizado/);
-  assert.ok((await s.lerClube(id)).etiqueta, 'editar sem enviar etiqueta mantém a antiga');
+  assert.ok((await s.lerClube(id)).foto.length > 50, 'editar sem enviar imagem mantém a antiga');
   assert.match(ultimo(await agir(STAFF, { id: `clu:apagar:${id}` })).texto, /perfil de 1 pessoa\b/);
   assert.match(ultimo(await agir(STAFF, { id: `clu:confirmar:${id}` })).alt, /Nenhum clube/);
   assert.equal((await s.listarClubes(ANA)).total, 0);

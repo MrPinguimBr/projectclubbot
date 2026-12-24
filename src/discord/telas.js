@@ -71,10 +71,9 @@ export function telaTexto(perfil, { top8, clube, conquistas, visitas, nivel, car
   if (perfil.piclog && perfil.legenda && ver('piclog')) partes.push(`**Piclog:** ${seguro(perfil.legenda)}`);
   if (clube && ver('clubes')) partes.push(`**Clube:** ${seguro(clube.nome)}`);
   partes.push(`**Visitas:** ${visitas}`);
-  const links = ver('links') ? perfil.links : [];
   return {
     content: cortar(partes.join('\n'), 2000),
-    components: links.length ? [linha(...links.map((l) => new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(l.rotulo).setURL(l.url)))] : [],
+    components: [],
   };
 }
 
@@ -136,9 +135,8 @@ export const FORMS_EDITOR = {
   frases: (p) => formulario('ed:salvarfrases', 'Nome e frases',
     campo('nome', 'Nome no perfil', { max: LIMITES.nome, valor: p.nome, obrigatorio: true }), campo('status', 'Frase de status', { max: LIMITES.status, valor: p.status }),
     campo('humor', 'Humor', { max: LIMITES.humor, valor: p.humor })),
-  sobre: (p) => formulario('ed:salvarsobre', 'Sobre mim e links',
-    campo('sobre', 'Sobre mim', { max: LIMITES.sobre, longo: true, valor: p.sobre }),
-    campo('links', 'Links, um por linha (até 3)', { max: 750, longo: true, valor: p.links.map((l) => `${l.rotulo} | ${l.url}`).join('\n'), dica: 'Exemplo: Meu canal | https://youtube.com/@canal' })),
+  sobre: (p) => formulario('ed:salvarsobre', 'Sobre mim',
+    campo('sobre', 'Sobre mim', { max: LIMITES.sobre, longo: true, valor: p.sobre })),
   piclog: (p) => new ModalBuilder().setCustomId('ed:enviarpiclog').setTitle('Piclog').addLabelComponents(
     new LabelBuilder().setLabel(p.piclog ? 'Imagem nova (opcional)' : 'Imagem').setDescription('PNG, JPG ou WebP, até 8 MB. A staff também vê as imagens enviadas.')
       .setFileUploadComponent(new FileUploadBuilder().setCustomId('arquivo').setMinValues(p.piclog ? 0 : 1).setMaxValues(1).setRequired(!p.piclog)),
@@ -147,10 +145,8 @@ export const FORMS_EDITOR = {
 // ---------- clubes ----------
 export const formClube = (clube) => new ModalBuilder().setCustomId(clube ? `clu:salvar:${clube.id}` : 'clu:criar').setTitle(clube ? 'Editar clube' : 'Criar clube').addLabelComponents(
   campo('nome', 'Nome do clube', { max: LIMITES.clube, valor: clube?.nome, obrigatorio: true }),
-  new LabelBuilder().setLabel(clube ? 'Foto nova (opcional)' : 'Foto do clube').setDescription('PNG, JPG ou WebP, até 8 MB. Aparece inteira, sem corte.')
-    .setFileUploadComponent(new FileUploadBuilder().setCustomId('arquivo').setMinValues(clube ? 0 : 1).setMaxValues(1).setRequired(!clube)),
-  new LabelBuilder().setLabel(clube ? 'Etiqueta nova (opcional)' : 'Etiqueta (opcional)').setDescription('Aparece ao lado do nome de quem participa. PNG sem fundo, mais larga que alta.')
-    .setFileUploadComponent(new FileUploadBuilder().setCustomId('etiqueta').setMinValues(0).setMaxValues(1).setRequired(false)));
+  new LabelBuilder().setLabel(clube ? 'Imagem nova (opcional)' : 'Imagem do clube').setDescription('Aparece ao lado do nome de quem participa. PNG sem fundo fica melhor. Até 8 MB.')
+    .setFileUploadComponent(new FileUploadBuilder().setCustomId('arquivo').setMinValues(clube ? 0 : 1).setMaxValues(1).setRequired(!clube)));
 
 const pessoas = (n) => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`;
 export function telaClubes({ itens, pagina, paginas, total }, png, { podeCriar = false } = {}) {
@@ -215,7 +211,7 @@ export function telaEditor({ perfil: p, mudou, podeDesfazer }, png, { aba = 'tem
   const meio = {
     tema: () => [linha(menu('ed:tema', 'Escolha um tema', Object.entries(TEMAS).filter(([id]) => !PRECOS[`tema:${id}`] || compras.includes(`tema:${id}`) || id === p.tema).map(([id, x]) => [id, x.nome, `Fonte ${FONTES[x.fonteTexto].nome.toLowerCase()}, moldura ${MOLDURAS[x.moldura].toLowerCase()}`]), p.tema))],
     piclog: () => [linha(botao('ed:form:piclog', p.piclog ? 'Trocar imagem ou legenda' : 'Enviar imagem', Primary), botao('ed:tirarpiclog', 'Tirar do perfil', undefined, !p.piclog))],
-    textos: () => [linha(botao('ed:form:frases', 'Nome e frases', Primary), botao('ed:form:sobre', 'Sobre mim e links', Primary))],
+    textos: () => [linha(botao('ed:form:frases', 'Nome e frases', Primary), botao('ed:form:sobre', 'Sobre mim', Primary))],
     amigos: () => {
       const escolha = new UserSelectMenuBuilder().setCustomId('top:definir').setPlaceholder('Escolha até 8 pessoas').setMinValues(0).setMaxValues(8);
       if (amigos.length) escolha.setDefaultUsers(amigos.map((a) => a.id));

@@ -105,7 +105,6 @@ test('clubes, moderação e membros pelo painel', async (t) => {
   await p.entrar();
   const foto = (await p.api('POST', 'arte/foto', await desenho())).corpo.arte;
   assert.equal((await p.api('POST', 'clubes', { nome: 'Sem foto' })).status, 400);
-  assert.equal((await p.api('POST', 'clubes', { nome: 'Trocado', foto, etiqueta: foto })).status, 400, 'foto não vira etiqueta');
   const { id } = (await p.api('POST', 'clubes', { nome: 'Pinguins', foto })).corpo;
   assert.equal((await p.api('GET', `clubes/${id}/foto`)).status, 200);
   assert.equal((await p.api('PATCH', `clubes/${id}`, { nome: 'Pinguins FC' })).status, 200);

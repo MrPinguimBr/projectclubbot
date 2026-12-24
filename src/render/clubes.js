@@ -106,7 +106,7 @@ export async function desenharMural({ itens, total, pagina, paginas }) {
 }
 
 /** pessoas: [{ nome, avatar: Buffer|null }], na ordem em que entraram. */
-export async function desenharClube({ nome, foto, etiqueta, pessoas }) {
+export async function desenharClube({ nome, foto, pessoas }) {
   carregarFontes();
   const visiveis = pessoas.slice(0, pessoas.length > PESSOAS ? PESSOAS - 1 : PESSOAS);
   const resto = pessoas.length - visiveis.length;
@@ -116,7 +116,7 @@ export async function desenharClube({ nome, foto, etiqueta, pessoas }) {
   const A = 430 + linhas * 166 + 34;
   const tela = createCanvas(L, A);
   const c = tela.getContext('2d');
-  const [img, marca] = [await abrir(foto), await abrir(etiqueta)];
+  const img = await abrir(foto);
   quadra(c, A, corDoIcone(img));
 
   icone(c, img, M + 24, 48, 290, nome);
@@ -126,15 +126,9 @@ export async function desenharClube({ nome, foto, etiqueta, pessoas }) {
   c.fillStyle = '#ffffff';
   let t = 92;
   while (t > 50) { c.font = fonte('inter', t, true); if (c.measureText(nome).width <= larg) break; t -= 4; }
-  c.fillText(encurtar(c, nome, larg), x, 144);
+  c.fillText(encurtar(c, nome, larg), x, 164);
   c.font = fonte('inter', 34);
-  c.fillText(pessoas.length ? `${gente(pessoas.length)} no clube` : 'Ninguém entrou ainda', x, 220);
-  if (marca) {
-    const e = encaixe(marca, 300, 72);
-    c.drawImage(marca, x, 262, e.w, e.h);
-    c.font = fonte('inter', 24);
-    c.fillText('aparece ao lado do nome de quem participa', x + e.w + 22, 262 + e.h / 2);
-  }
+  c.fillText(pessoas.length ? `${gente(pessoas.length)} no clube` : 'Ninguém entrou ainda', x, 244);
 
   c.fillStyle = 'rgba(0,0,0,.28)';
   cx(c, M, 384, L - M * 2, linhas * 166 + 32, 18); c.fill();

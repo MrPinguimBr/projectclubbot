@@ -4,7 +4,7 @@ import { montar, temConteudo } from './blocos.js';
 import { BLOCOS } from './catalogo.js';
 import { alturaTitulo, desenharCaixa, desenharFoto } from './enfeites.js';
 import { fonte } from './fontes.js';
-import { nomeComEtiqueta } from './nome.js';
+import { nomeComClube } from './nome.js';
 import { desenharBarra, desenharIcone, numero } from './progresso.js';
 import { encurtar, quebrar } from './texto.js';
 
@@ -14,7 +14,7 @@ export const VAO = 18;
 const ESQ = 240;
 const DIR = 360;
 const PAD = 18;
-const NA_TABELA = ['sobre', 'links'];
+const NA_TABELA = ['sobre'];
 
 export function planejarFicha(regua, d, fotos, tamanho, corte) {
   const p = d.perfil;
@@ -29,14 +29,13 @@ export function planejarFicha(regua, d, fotos, tamanho, corte) {
   // ---------- tabela do meio ----------
   const f = fonte(p.fonteTexto, t);
   const w = wMeio - PAD * 2;
-  const nome = nomeComEtiqueta(regua, p, fotos.clube, w, 40);
+  const nome = nomeComClube(regua, p, fotos.clube, w, 40);
   regua.font = f;
   const status = p.status ? quebrar(regua, `“${p.status}”`, w, 3) : [];
   const dados = [
     ...(p.humor ? [['Humor', p.humor, 3]] : []),
     ...visiveis.filter((b) => NA_TABELA.includes(b.id)).map((b) => ({
       sobre: ['Sobre mim', p.sobre, Math.max(4, Math.round(20 * corte))],
-      links: ['Links', p.links.map((l) => `🔗 ${l.rotulo}`).join('\n'), corte < 1 ? 3 : 6],
     }[b.id])),
   ];
   if (!dados.length && !cartoes.length) dados.push(['Sobre mim', 'Perfil novinho em folha. Para mudar, use /editar.', 4]);
@@ -125,7 +124,7 @@ export function desenharFicha(c, { ficha: q, foto: q2 }, d, foto) {
   desenharCaixa(c, q.x, M, q.w, q.h, p);
   const x = q.x + PAD;
   const w = q.w - PAD * 2;
-  const nome = nomeComEtiqueta(c, p, q.clube, w, 40);
+  const nome = nomeComClube(c, p, q.clube, w, 40);
   nome.desenhar(x, M + 24 + nome.t * 0.55);
   c.textAlign = 'left';
   c.fillStyle = p.cores.texto;

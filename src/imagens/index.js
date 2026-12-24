@@ -1,6 +1,8 @@
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { ErroUsuario } from '../erros.js';
 
+/** A imagem do clube guarda o formato original, reduzida para caber aqui. */
+export const CABER_CLUBE = [480, 256];
 export const MAX_BYTES = 8 * 1024 * 1024;
 const MAX_PIXELS = 25_000_000;
 const MAX_LADO = 1200;

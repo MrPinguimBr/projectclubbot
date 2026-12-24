@@ -3,7 +3,7 @@ import { BLOCOS, TEMAS } from './render/catalogo.js';
 
 export const LIMITES = {
   nome: 32, status: 80, humor: 80, sobre: 500,
-  links: 3, rotulo: 30, url: 200, legenda: 80, clube: 32, recado: 300, depoimento: 500, motivo: 300,
+  legenda: 80, clube: 32, recado: 300, depoimento: 500, motivo: 300,
 };
 
 /** Tira caracteres invisíveis de controle e pilhas de acentos que quebram a tela. */
@@ -13,31 +13,6 @@ export function limparTexto(texto, limite, { linhas = false } = {}) {
   t = t.replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/(\p{M}{3})\p{M}+/gu, '$1');
   t = t.replace(/\n{3,}/g, '\n\n').trim();
   return [...t].slice(0, limite).join('').trim();
-}
-
-/** Uma linha por link, no formato: nome | endereço */
-export function lerLinks(texto) {
-  const linhas = String(texto ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
-  if (linhas.length > LIMITES.links) throw new ErroUsuario(`Use no máximo ${LIMITES.links} links, um por linha.`);
-  return linhas.map((linha) => {
-    const corte = linha.indexOf('|');
-    const url = (corte < 0 ? linha : linha.slice(corte + 1)).trim();
-    const endereco = lerUrl(url);
-    if (!endereco) throw new ErroUsuario('Cada link precisa começar com https:// e ter até 200 caracteres.');
-    const rotulo = limparTexto(corte < 0 ? '' : linha.slice(0, corte), LIMITES.rotulo);
-    return { rotulo: rotulo || new URL(endereco).hostname.slice(0, LIMITES.rotulo), url: endereco };
-  });
-}
-
-function lerUrl(texto) {
-  try {
-    const u = new URL(texto);
-    // Usuário e senha no endereço servem para disfarçar o site verdadeiro.
-    if (u.protocol !== 'https:' || u.username || u.password || u.href.length > LIMITES.url) return null;
-    return u.href;
-  } catch {
-    return null;
-  }
 }
 
 export function perfilPadrao(nome) {
@@ -81,10 +56,6 @@ export function normalizar(p = {}) {
     status: limparTexto(p.status, LIMITES.status),
     humor: limparTexto(p.humor, LIMITES.humor),
     sobre: limparTexto(p.sobre, LIMITES.sobre, { linhas: true }),
-    links: (Array.isArray(p.links) ? p.links : [])
-      .map((l) => ({ rotulo: limparTexto(l?.rotulo, LIMITES.rotulo) || 'Link', url: lerUrl(l?.url) }))
-      .filter((l) => l.url)
-      .slice(0, LIMITES.links),
     piclog: typeof p.piclog === 'string' ? p.piclog : null,
     legenda: limparTexto(p.legenda, LIMITES.legenda),
     blocos,
@@ -110,7 +81,7 @@ export function moverBloco(perfil, id, direcao) {
 }
 
 export function textosDoPerfil(p) {
-  return [p.nome, p.status, p.humor, p.sobre, p.legenda, ...p.links.flatMap((l) => [l.rotulo, l.url])];
+  return [p.nome, p.status, p.humor, p.sobre, p.legenda];
 }
 
 const canais = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));

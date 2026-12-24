@@ -106,7 +106,7 @@ test('palavras proibidas ignoram acento e não pegam pedaço de palavra', async 
   await s.definirPalavras(STAFF, 'bobão, cu\n***');
   await nega(s.enviarRecado(ANA, BIA, 'seu BOBAO!'), /não é permitida/);
   await s.enviarRecado(ANA, BIA, 'que escuro e curioso');
-  await s.editar(CAIO, (p) => ({ ...p, links: [{ rotulo: 'bobão', url: 'https://example.com' }] }));
+  await s.editar(CAIO, (p) => ({ ...p, status: 'bobão' }));
   await nega(s.publicar(CAIO), /não é permitida/);
   relogio.passar(1);
   assert.deepEqual(await s.palavras(), ['bobão', 'cu']);
@@ -420,12 +420,12 @@ test('tema que saiu da loja: devolve o que foi pago, avisa e o perfil volta ao t
   await s.mudarCarteira(STAFF, ANA, { moedas: 10 });
   await bd.tx(async (q) => {
     for (const item of ['tema:locadora', 'tema:biblioteca', 'cor:menta']) await q('insert into compras (membro, item, moedas, gemas, comprado_em) values ($1, $2, $3, 0, now())', [ANA, item, item === 'cor:menta' ? 150 : 400]);
-    await q("insert into perfis (membro, publicado) values ($1, $2::jsonb) on conflict (membro) do update set publicado = excluded.publicado", [ANA, JSON.stringify({ nome: 'Ana', tema: 'locadora', ouvindo: 'rock', blocos: [{ id: 'ouvindo' }, { id: 'links' }] })]);
+    await q("insert into perfis (membro, publicado) values ($1, $2::jsonb) on conflict (membro) do update set publicado = excluded.publicado", [ANA, JSON.stringify({ nome: 'Ana', tema: 'locadora', ouvindo: 'rock', blocos: [{ id: 'ouvindo' }, { id: 'links' }, { id: 'clubes' }] })]);
     await q.exec(readFileSync(new URL('../src/banco/migracoes/010_temas_fora.sql', import.meta.url), 'utf8'));
   });
   assert.equal((await s.verCarteira(ANA)).moedas, 810);
   assert.deepEqual(await s.comprasDe(ANA), ['cor:menta']);
   assert.match((await s.listarAvisos(ANA))[0].texto, /800 moedas de volta/);
   const p = await s.perfil(ANA);
-  assert.deepEqual([p.tema, p.ouvindo, p.blocos[0].id], ['janela', undefined, 'links']);
+  assert.deepEqual([p.tema, p.ouvindo, p.blocos[0].id], ['janela', undefined, 'clubes']);
 });

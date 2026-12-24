@@ -1,9 +1,9 @@
 import { AttachmentBuilder, MessageFlags, PermissionFlagsBits } from 'discord.js';
 import { criarCores } from './cores.js';
 import { ErroUsuario } from '../erros.js';
-import { MAX_BYTES, baixarDoDiscord, prepararImagem } from '../imagens/index.js';
+import { CABER_CLUBE, MAX_BYTES, baixarDoDiscord, prepararImagem } from '../imagens/index.js';
 import { GANHOS, PRECOS, nomeDoItem, quantia } from '../loja.js';
-import { aplicarTema, lerLinks, moverBloco } from '../perfil.js';
+import { aplicarTema, moverBloco } from '../perfil.js';
 import * as t from './telas.js';
 
 const SO_EU = MessageFlags.Ephemeral;
@@ -177,14 +177,12 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
   const texto = (i, id) => i.fields.getTextInputValue(id);
 
   /** Imagem anexada em um formulário, já conferida e regravada. Devolve null se não veio nenhuma. */
-  async function lerEnvio(i, opcoes, campo = 'arquivo') {
-    const arquivo = i.fields.getUploadedFiles(campo, false)?.first();
+  async function lerEnvio(i, opcoes) {
+    const arquivo = i.fields.getUploadedFiles('arquivo', false)?.first();
     if (!arquivo) return null;
     if (arquivo.size > MAX_BYTES) throw new ErroUsuario('A imagem passa de 8 MB. Envie uma menor.');
     return prepararImagem(await baixarDoDiscord(arquivo.url, { buscar }), opcoes);
   }
-
-  const lerEtiqueta = (i) => lerEnvio(i, { caber: [480, 120] }, 'etiqueta');
 
   const ed = {
     abrir: async (i) => { await preparar(i); await s.exigirAtivo(eu(i)); await atualizarBanner(i, eu(i)); await editor(i); },
@@ -200,7 +198,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
     coluna: mudar('blocos', (p, _v, x, id) => { x.sel = id; return { ...p, blocos: p.blocos.map((b) => (b.id === id ? { ...b, coluna: 3 - b.coluna } : b)) }; }),
     mostrar: mudar('blocos', (p, _v, x, id) => { x.sel = id; return { ...p, blocos: p.blocos.map((b) => (b.id === id ? { ...b, visivel: !b.visivel } : b)) }; }),
     salvarfrases: mudarForm('textos', (p, i) => ({ ...p, ...Object.fromEntries(['nome', 'status', 'humor'].map((k) => [k, texto(i, k)])) })),
-    salvarsobre: mudarForm('textos', (p, i) => ({ ...p, sobre: texto(i, 'sobre'), links: lerLinks(texto(i, 'links')) })),
+    salvarsobre: mudarForm('textos', (p, i) => ({ ...p, sobre: texto(i, 'sobre') })),
     async enviarpiclog(i) {
       await i.deferUpdate();
       await s.exigirAtivo(eu(i));
@@ -311,15 +309,15 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
       async criar(i) {
         exigirClubes(i);
         await i.deferUpdate();
-        const foto = await lerEnvio(i, { caber: [256, 256] });
-        if (!foto) throw new ErroUsuario('Envie uma foto para o clube.');
-        await clube(i, await s.criarClube(eu(i), texto(i, 'nome'), foto, await lerEtiqueta(i)), 'Clube criado! O pessoal entra por /clubes.');
+        const foto = await lerEnvio(i, { caber: CABER_CLUBE });
+        if (!foto) throw new ErroUsuario('Envie uma imagem para o clube.');
+        await clube(i, await s.criarClube(eu(i), texto(i, 'nome'), foto), 'Clube criado! O pessoal entra por /clubes.');
       },
       editar: async (i, id) => { exigirClubes(i); await i.showModal(t.formClube(await s.lerClube(id))); },
       async salvar(i, id) {
         exigirClubes(i);
         await i.deferUpdate();
-        await s.editarClube(eu(i), id, texto(i, 'nome'), await lerEnvio(i, { caber: [256, 256] }), await lerEtiqueta(i));
+        await s.editarClube(eu(i), id, texto(i, 'nome'), await lerEnvio(i, { caber: CABER_CLUBE }));
         await clube(i, id, 'Clube atualizado.');
       },
       apagar: async (i, id) => { exigirClubes(i); await i.deferUpdate(); await i.editReply(t.telaApagarClube(await s.lerClube(id))); },

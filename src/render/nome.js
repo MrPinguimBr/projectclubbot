@@ -3,15 +3,14 @@ import { fonte } from './fontes.js';
 import { encurtar } from './texto.js';
 
 /**
- * Nome da pessoa com a etiqueta do clube ao lado, no maior tamanho que couber em `larg`.
- * Sem etiqueta própria, vale a foto do clube.
+ * Nome da pessoa com a imagem do clube ao lado, no maior tamanho que couber em `larg`.
  */
-export function nomeComEtiqueta(c, p, clube, larg, maior) {
+export function nomeComClube(c, p, clube, larg, maior) {
   let t = maior;
   const marca = () => {
     if (!clube) return { w: 0, h: 0, vao: 0 };
     const h = Math.max(30, t * 0.9);
-    const img = clube.etiqueta ?? clube.emblema;
+    const img = clube.emblema;
     return { ...(img ? encaixe(img, Math.min(190, larg * 0.38), h) : { w: h, h }), vao: 14 };
   };
   const largNome = () => larg - marca().w - marca().vao;
@@ -31,7 +30,7 @@ export function nomeComEtiqueta(c, p, clube, larg, maior) {
       if (clube) {
         const m = marca();
         const mx = x + w + m.vao;
-        const img = clube.etiqueta ?? clube.emblema;
+        const img = clube.emblema;
         if (img) c.drawImage(img, mx, y - m.h / 2, m.w, m.h);
         else fotoOuLetra(c, null, mx, y - m.h / 2, m.h, clube.nome, p.cores, 0);
       }

@@ -10,7 +10,7 @@ import { L as LARGURA_FICHA, M as M_FICHA, VAO as VAO_FICHA, desenharFicha, plan
 import { BANNER as BANNER_JANELA, L as LARGURA_JANELA, desenharJanela, desenharMensageiro, planejarMensageiro } from './mensageiro.js';
 import { DESCE as DESCE_TEATRO, L as LARGURA_TEATRO, desenharFaixaDoBanner, desenharPalco, desenharCartoes, desenharPlaca, desenharPlateia, planejarTeatro } from './teatro.js';
 import { ALTURA_FAIXA, desenharFaixa } from './progresso.js';
-import { nomeComEtiqueta } from './nome.js';
+import { nomeComClube } from './nome.js';
 
 /** Toda imagem de perfil sai deste tamanho, em qualquer tema e com qualquer conteúdo. */
 export const TAMANHO = { largura: 1600, altura: 900 };
@@ -35,7 +35,7 @@ const abrir = async (bytes) => {
 
 /**
  * Desenha um perfil e devolve um PNG.
- * dados: { perfil, avatar: Buffer|null, top8: [{ nome, avatar }], clube: { nome, foto, etiqueta }|null, piclog: Buffer|null, banner: Buffer|null, conquistas: [id], visitas, contagem: { recados, depoimentos }, nivel: { nivel, noNivel, precisa }|null, carteira: { moedas, gemas } }
+ * dados: { perfil, avatar: Buffer|null, top8: [{ nome, avatar }], clube: { nome, foto }|null, piclog: Buffer|null, banner: Buffer|null, conquistas: [id], visitas, contagem: { recados, depoimentos }, nivel: { nivel, noNivel, precisa }|null, carteira: { moedas, gemas } }
  */
 export async function desenharPerfil(dados) {
   carregarFontes();
@@ -44,10 +44,9 @@ export async function desenharPerfil(dados) {
     abrir(dados.avatar), ...dados.top8.map((a) => abrir(a.avatar)),
   ]);
   const emblema = await abrir(dados.clube?.foto);
-  const etiqueta = await abrir(dados.clube?.etiqueta);
   const piclog = await abrir(dados.piclog);
   const banner = await abrir(dados.banner);
-  const clube = dados.clube && { nome: dados.clube.nome, etiqueta, emblema };
+  const clube = dados.clube && { nome: dados.clube.nome, emblema };
   const ehFicha = p.formato === 'ficha';
   const ehJanela = p.formato === 'mensageiro';
   const ehTeatro = p.formato === 'teatro';
@@ -129,7 +128,7 @@ function cabecalho(c, p, foto, clube, comBanner) {
   const larg = MARGEM + w - x - 24;
   c.save();
   c.textBaseline = 'middle';
-  const nome = nomeComEtiqueta(c, p, clube, larg, 54);
+  const nome = nomeComClube(c, p, clube, larg, 54);
   const { t } = nome;
   const linhas = [];
   if (p.status) linhas.push(`“${p.status}”`);

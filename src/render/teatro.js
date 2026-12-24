@@ -7,7 +7,7 @@ import { BLOCOS } from './catalogo.js';
 import { fotoOuLetra } from './enfeites.js';
 import { repartir } from './colunas.js';
 import { fonte } from './fontes.js';
-import { nomeComEtiqueta } from './nome.js';
+import { nomeComClube } from './nome.js';
 import { ALTURA_FAIXA, desenharFaixa } from './progresso.js';
 import { quebrar } from './texto.js';
 
@@ -192,7 +192,7 @@ export function desenharPlaca(c, d, foto, clube) {
   const xt = X + FOTO + 58;
   const larg = X + PLACA - xt - 28;
   c.save();
-  const nome = nomeComEtiqueta(c, p, clube, larg, 58);
+  const nome = nomeComClube(c, p, clube, larg, 58);
   const linhas = [...(p.status ? [`“${p.status}”`] : []), ...(p.humor ? [`Humor: ${p.humor}`] : [])];
   c.font = fonte(p.fonteTexto, 23);
   const textos = linhas.flatMap((l) => quebrar(c, l, larg, linhas.length > 1 ? 2 : 3));

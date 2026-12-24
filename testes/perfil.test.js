@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { baixarDoDiscord, inspecionar, prepararImagem } from '../src/imagens/index.js';
-import { aplicarTema, avisoDeLeitura, lerLinks, limparTexto, moverBloco, normalizar, perfilPadrao } from '../src/perfil.js';
+import { aplicarTema, avisoDeLeitura, limparTexto, moverBloco, normalizar, perfilPadrao } from '../src/perfil.js';
 import { repartir } from '../src/render/colunas.js';
 import { FONTES, MOLDURAS, PADROES, TEMAS } from '../src/render/catalogo.js';
 import { TAMANHO, desenharPerfil } from '../src/render/index.js';
@@ -13,18 +13,14 @@ test('normalizar aceita lixo e devolve um perfil válido', () => {
   for (const lixo of [undefined, {}, { tema: '__proto__', cores: 'x', blocos: 'y', caixa: { opacidade: NaN }, links: [null] }]) {
     const p = normalizar(lixo);
     assert.equal(p.tema, 'janela');
-    assert.equal(p.blocos.length, 6);
+    assert.equal(p.blocos.length, 5);
     assert.deepEqual(normalizar(p), p, 'normalizar de novo não muda nada');
   }
 });
 
-test('textos, cores e links', () => {
+test('textos e cores', () => {
   assert.equal(limparTexto('a\u202eb\u0000c', 10), 'ab c');
   assert.equal([...limparTexto('🐧'.repeat(50), 32)].length, 32);
-  assert.deepEqual(lerLinks('Canal | https://youtube.com/@x\nhttps://example.com'), [
-    { rotulo: 'Canal', url: 'https://youtube.com/@x' }, { rotulo: 'example.com', url: 'https://example.com/' }]);
-  for (const ruim of ['x | http://a.com', 'x | javascript:alert(1)', 'x | https://discord.com@mal.com', 'x']) assert.throws(() => lerLinks(ruim), /https/);
-  assert.throws(() => lerLinks('https://a.co\n'.repeat(4)), /no máximo 3/);
 });
 
 test('trocar de tema mantém textos, blocos e imagens', () => {
@@ -36,8 +32,8 @@ test('trocar de tema mantém textos, blocos e imagens', () => {
 test('mover bloco troca com o vizinho da mesma coluna', () => {
   const p = perfilPadrao('Ana');
   const col1 = (x) => x.blocos.filter((b) => b.coluna === 1).map((b) => b.id);
-  assert.deepEqual(col1(p), ['sobre', 'piclog', 'links']);
-  assert.deepEqual(col1(moverBloco(p, 'links', -1)), ['sobre', 'links', 'piclog']);
+  assert.deepEqual(col1(p), ['sobre', 'piclog']);
+  assert.deepEqual(col1(moverBloco(p, 'piclog', -1)), ['piclog', 'sobre']);
   assert.deepEqual(col1(moverBloco(p, 'sobre', -1)), col1(p));
 });
 
@@ -57,9 +53,8 @@ test('desenha todas as opções, sempre dentro da altura máxima', async () => {
     const perfil = {
       ...normalizar({
         ...perfilPadrao(texto(32)), sobre: texto(500), status: texto(80), humor: texto(80), piclog: 'x', legenda: texto(80),
-        links: [1, 2, 3].map(() => ({ rotulo: texto(30), url: 'https://a.co' })),
         // O pior caso: quase tudo em uma coluna estreita só.
-        blocos: ['sobre', 'piclog', 'conquistas', 'top8', 'clubes', 'links'].map((id) => ({ id, coluna: id === 'links' ? 2 : 1 })),
+        blocos: ['sobre', 'piclog', 'conquistas', 'top8', 'clubes'].map((id) => ({ id, coluna: id === 'clubes' ? 2 : 1 })),
       }),
       // As peças entram direto no desenho: um tema novo pode usar qualquer uma.
       fonteTitulo: fontes[i], fonteTexto: fontes[i], moldura: molduras[i % 8], formato: ['classico', 'ficha', 'mensageiro', 'teatro'][Math.floor(n / 10)],
@@ -77,7 +72,7 @@ test('imagem quebrada não derruba o desenho', async () => {
   assert.ok((await desenharPerfil({ ...vazio, perfil: p, banner: lixo, avatar: lixo })).length > 1000);
 });
 
-test('etiqueta reduz sem cortar e mantém a transparência', async () => {
+test('imagem do clube reduz sem cortar e mantém a transparência', async () => {
   const c = createCanvas(1200, 200);
   c.getContext('2d').fillRect(600, 0, 600, 200);
   const img = await loadImage(await prepararImagem(c.toBuffer('image/png'), { caber: [480, 120] }));
@@ -87,15 +82,14 @@ test('etiqueta reduz sem cortar e mantém a transparência', async () => {
   assert.equal(v.getImageData(10, 10, 1, 1).data[3], 0);
 });
 
-test('etiqueta aparece ao lado do nome, em qualquer formato e com nome longo', async () => {
+test('imagem do clube aparece ao lado do nome, em qualquer formato e com nome longo', async () => {
   const cor = async (w, h) => { const c = createCanvas(w, h); const x = c.getContext('2d'); x.fillStyle = '#00ff00'; x.fillRect(0, 0, w, h); return c.toBuffer('image/png'); };
   for (const formato of ['classico', 'ficha', 'mensageiro', 'teatro']) for (const nome of ['Ana', 'W'.repeat(32)]) {
-    for (const [w, h] of [[480, 120], [40, 120], [480, 4], [null]]) {
+    for (const [w, h] of [[480, 120], [40, 120], [480, 4], [50, 50]]) {
       const perfil = perfilPadrao(nome);
       perfil.formato = formato;
       perfil.blocos.forEach((b) => { b.visivel = false; });
-      const foto = await cor(50, 50);
-      const img = await loadImage(await desenharPerfil({ ...vazio, perfil, clube: { nome: 'X', foto, etiqueta: w && (await cor(w, h)) } }));
+      const img = await loadImage(await desenharPerfil({ ...vazio, perfil, clube: { nome: 'X', foto: await cor(w, h) } }));
       const x = createCanvas(img.width, img.height).getContext('2d');
       x.drawImage(img, 0, 0);
       const { data } = x.getImageData(0, 0, img.width, img.height);

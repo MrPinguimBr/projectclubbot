@@ -17,7 +17,7 @@ const exemplo = createCanvas(220, 72);
   x.strokeStyle = '#111111'; x.lineWidth = 4; x.stroke();
   x.fillStyle = '#111111'; x.font = fonte('cartaz', 44); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('VINIL', 110, 38);
 }
-const etiqueta = exemplo.toBuffer('image/png');
+const marca = exemplo.toBuffer('image/png');
 /** Foto de exemplo para o Piclog: um pôr do sol desenhado. */
 const cena = createCanvas(640, 400);
 {
@@ -51,11 +51,10 @@ for (const tema of Object.keys(TEMAS)) {
     humor: cheio ? longo(80) : 'nostálgico 📼',
     sobre: cheio ? longo(500) : 'Faço vídeos, coleciono consoles esquecidos e aceito indicação de banda que ninguém conhece.\n\nDeixa um recado antes de sair!',
     legenda: cheio ? longo(80) : 'fim de tarde na serra', piclog: 'exemplo',
-    links: [{ rotulo: 'Meu canal', url: 'https://example.com/' }],
   }, tema);
   const nomes = ['Bia', 'Caio', 'Duda', 'Enzo 🎮', 'Fernanda Lima', 'Gui', 'Hel', 'Ivo'];
   const png = await desenharPerfil({
-banner, conquistas: ['caranova', 'turma', 'bemfalado', 'famoso'], piclog, contagem: { recados: 42 }, clube: { nome: cheio ? 'W'.repeat(32) : 'Clube do Vinil', foto: null, etiqueta },
+banner, conquistas: ['caranova', 'turma', 'bemfalado', 'famoso'], piclog, contagem: { recados: 42 }, clube: { nome: cheio ? 'W'.repeat(32) : 'Clube do Vinil', foto: marca },
     perfil, avatar: null, visitas: 128, nivel: { nivel: 12, noNivel: 340, precisa: 1420 }, carteira: { moedas: 1250, gemas: 18 },
     top8: nomes.map((nome) => ({ nome: cheio ? nome.repeat(4) : nome, avatar: null })),
   });
@@ -83,7 +82,7 @@ if (!cheio) {
   writeFileSync('previas/clubes-um.png', await desenharMural({ itens: clubes.slice(0, 1), total: 1, pagina: 0, paginas: 1 }));
   const nomes = ['Bia', 'Caio', 'Duda', 'Enzo 🎮', 'Fernanda Lima', 'Gui', 'Hel', 'Ivo'];
   const gente = (n) => Array.from({ length: n }, (_, i) => ({ nome: nomes[i % 8], avatar: null }));
-  writeFileSync('previas/clube.png', await desenharClube({ ...clubes[0], etiqueta, pessoas: gente(12) }));
-  writeFileSync('previas/clube-cheio.png', await desenharClube({ nome: 'W'.repeat(32), foto: clubes[3].foto, etiqueta: null, pessoas: gente(57) }));
-  writeFileSync('previas/clube-vazio.png', await desenharClube({ ...clubes[1], etiqueta: null, pessoas: [] }));
+  writeFileSync('previas/clube.png', await desenharClube({ ...clubes[0], pessoas: gente(12) }));
+  writeFileSync('previas/clube-cheio.png', await desenharClube({ nome: 'W'.repeat(32), foto: clubes[3].foto, pessoas: gente(57) }));
+  writeFileSync('previas/clube-vazio.png', await desenharClube({ ...clubes[1], pessoas: [] }));
 }

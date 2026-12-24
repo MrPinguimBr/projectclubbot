@@ -106,10 +106,10 @@ async function verClubes() {
 }
 function editarClube(c) {
   const nome = el('input', { value: c?.nome ?? '', maxLength: 32, required: true });
-  const arquivos = { foto: null, etiqueta: null };
+  const arquivos = { foto: null };
   for (const k of Object.keys(arquivos)) arquivos[k] = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', required: k === 'foto' && !c });
   abrirJanela(c ? 'Editar clube' : 'Novo clube', el('div', { className: 'campo' }, campo('Nome', nome),
-    campo(c ? 'Trocar a foto' : 'Foto', arquivos.foto, 'Aparece inteira, no formato original. PNG sem fundo fica melhor.'), campo(c ? 'Trocar a etiqueta' : 'Etiqueta (opcional)', arquivos.etiqueta, 'Aparece ao lado do nome de quem participa.')), {
+    campo(c ? 'Trocar a imagem' : 'Imagem', arquivos.foto, 'Aparece no clube e ao lado do nome de quem participa, inteira. PNG sem fundo fica melhor.')), {
     salvar: async () => {
       const d = { nome: nome.value };
       for (const [k, e] of Object.entries(arquivos)) if (e.files[0]) d[k] = (await pedir('POST', `arte/${k}`, await reduzir(e.files[0]))).arte;

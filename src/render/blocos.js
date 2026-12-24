@@ -6,7 +6,7 @@ import { fonte } from './fontes.js';
 import { encurtar, quebrar } from './texto.js';
 
 export function temConteudo(id, d) {
-  return { sobre: d.perfil.sobre, links: d.perfil.links.length, top8: d.top8.length, clubes: d.clube, piclog: d.piclog, conquistas: d.conquistas?.length }[id];
+  return { sobre: d.perfil.sobre, top8: d.top8.length, clubes: d.clube, piclog: d.piclog, conquistas: d.conquistas?.length }[id];
 }
 
 export function montar(regua, id, d, { amigos, emblema, piclog }, t, w, corte) {
@@ -26,7 +26,6 @@ export function montar(regua, id, d, { amigos, emblema, piclog }, t, w, corte) {
   };
   if (id === 'vazio') return paragrafo('Perfil novinho em folha. Quando quiser dar uma cara para ele, use /editar.', 4);
   if (id === 'sobre') return paragrafo(p.sobre, Math.round(18 * corte));
-  if (id === 'links') return paragrafo(p.links.map((l) => `🔗 ${l.rotulo}`).join('\n'), corte < 1 ? 3 : 6);
   if (id === 'clubes') {
     const lado = 72;
     const icone = emblema ? encaixe(emblema, Math.min(130, w * 0.4), lado) : { w: lado, h: lado };

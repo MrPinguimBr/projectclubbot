@@ -198,6 +198,9 @@ Valem no lugar do que estiver diferente nas outras partes.
 - Loja e clubes usam Components V2. Uma mensagem V2 não volta a ser comum, então o editor e as cores abrem em outra resposta.
 - O Project Net agora se chama **ClubNet**, e o comando é `/clubnet`. No código e no banco, o nome antigo continua.
 
+- Cada clube tem uma imagem só: ela aparece na página do clube, no mural e ao lado do nome de quem participa. A etiqueta separada saiu, e o banco guarda as antigas sem usar.
+- Os links saíram do perfil, do editor e do "Ver em texto".
+
 ### Loja (pedida em 23/12/2026)
 
 - `/loja` vende temas e cores. O que já existia continua grátis: só itens novos têm preço, em `src/loja.js`.

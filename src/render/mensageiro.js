@@ -5,7 +5,7 @@ import { montar, temConteudo } from './blocos.js';
 import { BLOCOS } from './catalogo.js';
 import { desenharFoto } from './enfeites.js';
 import { fonte } from './fontes.js';
-import { nomeComEtiqueta } from './nome.js';
+import { nomeComClube } from './nome.js';
 import { ALTURA_FAIXA, desenharFaixa } from './progresso.js';
 import { encurtar, quebrar } from './texto.js';
 
@@ -25,7 +25,7 @@ const Y0 = M + TITULO + PAD;
 const DICA = 40;
 const RESPOSTA = 78;
 const RODAPE = 48;
-const NA_LISTA = ['top8', 'clubes', 'links'];
+const NA_LISTA = ['top8', 'clubes'];
 const NO_LADO = ['conquistas', 'piclog'];
 export const BANNER = { x: X, y: Y0, w: DENTRO, h: 160, desce: 160 + VAO };
 
@@ -39,7 +39,7 @@ export function planejarMensageiro(regua, d, fotos, t, corte) {
 
   // ---------- topo: foto, nome e recado pessoal ----------
   const wTopo = DENTRO - FOTO - 28 - NIVEL - 28;
-  const nome = nomeComEtiqueta(regua, p, fotos.clube, wTopo, 46);
+  const nome = nomeComClube(regua, p, fotos.clube, wTopo, 46);
   const linhas = [
     ...(p.status ? texto(p.status, 23, wTopo, 2).map((s) => ({ s })) : []),
     ...(p.humor ? texto(`Humor: ${p.humor}`, 21, wTopo, 2).map((s) => ({ s, menor: true })) : []),
@@ -157,7 +157,7 @@ export function desenharMensageiro(c, { janela: q }, d, foto) {
   // ---------- topo ----------
   desenharFoto(c, foto, X, Y0, FOTO, p.nome, p);
   const xt = X + FOTO + 28;
-  const nome = nomeComEtiqueta(c, p, q.clube, DENTRO - FOTO - 28 - NIVEL - 28, 46);
+  const nome = nomeComClube(c, p, q.clube, DENTRO - FOTO - 28 - NIVEL - 28, 46);
   let y = Y0 + (q.hTopo - q.hTexto) / 2 + nome.t * 0.6;
   nome.desenhar(xt, y);
   y += nome.t * 0.7 + 15;

@@ -22,7 +22,7 @@ const exemplo = createCanvas(220, 72);
   x.strokeStyle = '#111111'; x.lineWidth = 4; x.stroke();
   x.fillStyle = '#111111'; x.font = fonte('cartaz', 44); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('VINIL', 110, 38);
 }
-const etiqueta = exemplo.toBuffer('image/png');
+const marca = exemplo.toBuffer('image/png');
 /** Foto de exemplo para o Piclog: um pôr do sol desenhado. */
 const cena = createCanvas(640, 400);
 {
@@ -60,7 +60,7 @@ for (const id of Object.keys(TEMAS)) {
   const png = await desenharPerfil({
     perfil: normalizar(aplicarTema({ ...base, status: 'online até o modem cair', humor: 'nostálgico 📼', sobre: 'Coleciono consoles esquecidos e aceito indicação de banda que ninguém conhece.', piclog: 'exemplo', legenda: 'fim de tarde na serra' }, id)),
     avatar: null, visitas: 128, nivel: { nivel: 12, noNivel: 340, precisa: 1420 }, carteira: { moedas: 1250, gemas: 18 }, top8: ['Bia', 'Caio', 'Duda', 'Enzo', 'Fê', 'Gui', 'Hel', 'Ivo'].map((nome) => ({ nome, avatar: null })),
-    banner, conquistas: ['caranova', 'turma', 'bemfalado', 'famoso'], piclog, contagem: { recados: 42 }, clube: { nome: 'Clube do Vinil', foto: null, etiqueta },
+    banner, conquistas: ['caranova', 'turma', 'bemfalado', 'famoso'], piclog, contagem: { recados: 42 }, clube: { nome: 'Clube do Vinil', foto: marca },
   });
   const img = await loadImage(png);
   const c = createCanvas(1000, Math.round((img.height * 1000) / img.width));
@@ -106,7 +106,7 @@ const DETALHE = {
   recado: `Até ${LIMITES.recado} caracteres, público. Um por minuto no mesmo perfil e 5 a cada 10 minutos.`,
   depoimento: `Até ${LIMITES.depoimento} caracteres. Só aparece se a pessoa aceitar.`,
   conquistas: 'Mostra as que você tem e o que falta para ganhar as outras. Destaque até 4 no perfil.',
-  clubes: 'Cada pessoa participa de um clube só, e entrar em outro troca. A etiqueta do clube aparece ao lado do nome no perfil. Só o dono do servidor cria, edita e apaga clubes.',
+  clubes: 'Cada pessoa participa de um clube só, e entrar em outro troca. A imagem do clube aparece ao lado do nome no perfil. Só o dono do servidor cria, edita e apaga clubes.',
   cores: 'Você fica com uma cor por vez. O bot cria e cuida dos cargos sozinho.',
   loja: 'Uma vitrine em imagem, com o seu perfil em cada tema. Mostra o seu saldo, o bônus de 20 moedas do dia e cada item antes de comprar. Nível dá 100 moedas, cada 5 níveis dão 1 gema e cada conquista dá 1 gema.',
   tocar: 'Busca no Audius, com sugestões enquanto você digita, ou toca um MP3 seu. A jukebox aparece no chat com botões de pausar, pular, parar, fila, volume e repetir.',
@@ -147,8 +147,8 @@ const LIM = [
   ['Conquistas em destaque', '4'],
   ['Piclog', `Uma imagem, com legenda de até ${LIMITES.legenda} caracteres`],
   ['Nome do clube', `${LIMITES.clube} caracteres, sem repetir`],
-  ['Etiqueta do clube', 'PNG, JPG ou WebP até 8 MB, reduzida para caber em 480 x 120 px'],
-  ['Links', `${LIMITES.links}, sempre com https`], ['Imagem enviada', '8 MB; PNG, JPG ou WebP parado'],
+  ['Imagem do clube', 'Uma só, inteira. PNG, JPG ou WebP até 8 MB'],
+  ['Imagem enviada', '8 MB; PNG, JPG ou WebP parado'],
   ['Blocos do perfil', Object.values(BLOCOS).join(', ')],
 ];
 const IDEIAS = [

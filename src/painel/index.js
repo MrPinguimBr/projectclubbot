@@ -5,7 +5,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { ErroUsuario } from '../erros.js';
-import { MAX_BYTES, conferirImagem, prepararImagem } from '../imagens/index.js';
+import { CABER_CLUBE, MAX_BYTES, conferirImagem, prepararImagem } from '../imagens/index.js';
 import { Recentes } from '../recentes.js';
 
 const HORA = 3_600_000;
@@ -130,12 +130,12 @@ export function criarPainel({ s, galeria, url, segredo, donoId, appId, buscar = 
   const rotas = [
     ['GET', /^\/api\/inicio$/, async (eu) => ({ nome: eu.nome, resumo: await s.resumo() })],
     // Recebe o arquivo cru, prepara e guarda por um tempo. O clube só muda ao salvar.
-    ['POST', /^\/api\/arte\/(foto|etiqueta)$/, async (_eu, [tipo], req) => {
+    ['POST', /^\/api\/arte\/(foto)$/, async (_eu, [tipo], req) => {
       const bytes = await lerCorpo(req, MAX_BYTES);
       conferirImagem(bytes, MAX_PIXELS_NO_PAINEL);
       return galeria.comVaga(async () => {
         const codigo = randomBytes(12).toString('hex');
-        artes.set(codigo, { tipo, bytes: await prepararImagem(bytes, { caber: tipo === 'foto' ? [256, 256] : [480, 120] }) });
+        artes.set(codigo, { tipo, bytes: await prepararImagem(bytes, { caber: CABER_CLUBE }) });
         return { arte: codigo };
       });
     }],
@@ -144,19 +144,19 @@ export function criarPainel({ s, galeria, url, segredo, donoId, appId, buscar = 
       for (let p = 0, paginas = 1; p < paginas; p++) { const l = await s.listarClubes(eu.id, p); paginas = l.paginas; todos.push(...l.itens); }
       return todos.map(({ id, nome, total }) => ({ id, nome, total }));
     }],
-    ['GET', /^\/api\/clubes\/(\d+)\/(foto|etiqueta)$/, async (_eu, [id, qual]) => {
+    ['GET', /^\/api\/clubes\/(\d+)\/(foto)$/, async (_eu, [id, qual]) => {
       const c = await s.lerClube(id);
       if (!c[qual]) throw new ErroHttp(404, 'Sem imagem.');
       return imagem(c[qual], 'image/webp');
     }],
     ['POST', /^\/api\/clubes$/, async (eu, _p, req) => {
       const d = await lerJson(req);
-      if (!d.foto) throw new ErroUsuario('Envie uma foto para o clube.');
-      return { id: await s.criarClube(eu.id, d.nome, arteGuardada(d.foto, 'foto'), arteGuardada(d.etiqueta, 'etiqueta') ?? null) };
+      if (!d.foto) throw new ErroUsuario('Envie uma imagem para o clube.');
+      return { id: await s.criarClube(eu.id, d.nome, arteGuardada(d.foto, 'foto')) };
     }],
     ['PATCH', /^\/api\/clubes\/(\d+)$/, async (eu, [id], req) => {
       const d = await lerJson(req);
-      await s.editarClube(eu.id, id, d.nome, arteGuardada(d.foto, 'foto') ?? null, arteGuardada(d.etiqueta, 'etiqueta') ?? null);
+      await s.editarClube(eu.id, id, d.nome, arteGuardada(d.foto, 'foto') ?? null);
     }],
     ['DELETE', /^\/api\/clubes\/(\d+)$/, (eu, [id]) => s.apagarClube(eu.id, id)],
     ['GET', /^\/api\/moderacao$/, async () => ({ imagens: await s.imagensPendentes(), denuncias: await s.denunciasAbertas(), suspensos: await s.suspensos(), palavras: await s.palavras() })],
