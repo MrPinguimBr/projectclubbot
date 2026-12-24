@@ -6,7 +6,7 @@ import { itensDaLoja } from '../loja.js';
 import { desenharClube, desenharMural } from '../render/clubes.js';
 import { desenharConquistas } from '../render/colecao.js';
 import { desenharItem, desenharVitrine } from '../render/loja.js';
-import { desenharBlackjack, desenharMenuDeJogos, desenharTesouro } from '../render/minigames.js';
+import { PARTIDAS, desenharMenuDeJogos } from '../render/minigames.js';
 import { desenharPerfil } from '../render/index.js';
 
 /** Junta os dados, busca as fotos e desenha, um por vez, para caber em 512 MB. */
@@ -77,7 +77,7 @@ export function criarGaleria(servicos, { buscar = fetch, desenhar = desenharPerf
       return comVaga(async () => desenharItem(item, { ...saldo, previa, nome: perfil?.nome, avatar: await avatar(avatarUrl) }));
     },
     menuDeJogos: (estado) => comVaga(() => desenharMenuDeJogos(estado)),
-    partida: (v) => comVaga(() => (v.jogo === 'tesouro' ? desenharTesouro : desenharBlackjack)(v)),
+    partida: (v) => comVaga(() => PARTIDAS[v.jogo](v)),
     mural: (lista) => comVaga(() => desenharMural(lista)),
     clube: (c) => comVaga(async () => desenharClube({ ...c, pessoas: await Promise.all(c.pessoas.map(async (p, i) => ({ nome: p.nome, avatar: i < 20 ? await avatar(p.avatar_url) : null }))) })),
   };

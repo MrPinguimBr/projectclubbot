@@ -6,7 +6,7 @@ import {
 } from 'discord.js';
 import { CORES } from '../cores.js';
 import { GANHOS, PRECOS, itensDaLoja, nomeDoItem, quantia } from '../loja.js';
-import { JOGOS, LADO, PAS, PISTAS, nomeDaCasa } from '../jogos.js';
+import { FIGURAS_MEMORIA, JOGOS, LADO, LADO_MEMORIA, LETRAS, PISTAS, PREMIO_MAXIMO, nomeDaCarta, nomeDaCasa } from '../jogos.js';
 import { LIMITES } from '../perfil.js';
 import { BLOCOS, CONQUISTAS, FONTES, MOLDURAS, TEMAS } from '../render/catalogo.js';
 import { ASSUNTOS } from '../servicos/suporte.js';
@@ -276,11 +276,12 @@ const premioEmTexto = (v) => (v.fim !== 'ganhou' ? '' : v.recebeu ? ` Você ganh
 
 export function telaMinigames(estado, png) {
   const { jogos, hoje, limite } = estado;
-  const abrir = (jogo, estilo) => botao(`jog:jogar:${jogo}`, `${jogos[jogo].aberta ? 'Continuar: ' : ''}${JOGOS[jogo]}`, estilo);
+  const lista = Object.entries(JOGOS);
   return quadro({
     cor: ROXO, png, nome: 'minigames.png',
-    descricao: `Minigames. Caça ao tesouro: ache o baú com ${PAS} pás, ${jogos.tesouro.vitorias} vitória(s). Blackjack: chegue perto de 21, ${jogos.blackjack.vitorias} vitória(s). Perder não custa nada. Prêmio de hoje: ${hoje} de ${limite} moedas. Você tem ${saldo(estado)}.`,
-    linhas: [linha(abrir('tesouro', Primary), abrir('blackjack', Success))],
+    descricao: `Minigames. ${lista.map(([jogo, nome]) => `${nome}: até ${PREMIO_MAXIMO[jogo]} moedas, ${jogos[jogo].vitorias} vitória(s)`).join('. ')}. Perder não custa nada. Prêmio de hoje: ${hoje} de ${limite} moedas. Você tem ${saldo(estado)}.`,
+    // Em duas linhas, como na imagem.
+    linhas: [0, 2].map((n) => linha(...lista.slice(n, n + 2).map(([jogo, nome]) => botao(`jog:jogar:${jogo}`, `${jogos[jogo].aberta ? 'Continuar: ' : ''}${nome}`, Primary)))),
   });
 }
 
@@ -313,6 +314,35 @@ export function telaBlackjack(v, png) {
     ],
   });
 }
+
+/** Um botão para cada carta, na mesma posição da imagem. */
+export function telaMemoria(v, png) {
+  const carta = (n) => {
+    const achada = v.achadas.includes(n);
+    return botao(`jog:virar:${v.numero}:${n}:${v.vez}`, nomeDaCarta(n), achada ? Success : v.viradas.includes(n) ? Primary : ButtonStyle.Secondary, Boolean(achada || v.fim || (v.viradas.length === 1 && v.viradas[0] === n)));
+  };
+  const vistas = v.cartas.map((f, n) => f && `${nomeDaCarta(n)}: ${FIGURAS_MEMORIA[f]}`).filter(Boolean).join(', ');
+  const fim = v.fim === 'ganhou' ? `Você achou todos os pares!${premioEmTexto(v)}` : v.fim ? 'Acabaram as chances.' : v.restam === 1 ? 'Só mais um erro.' : `Você pode errar mais ${v.restam} vezes.`;
+  return quadro({
+    cor: 0xb93a5a, png, nome: 'memoria.png',
+    descricao: `Jogo da memória com 16 cartas. ${vistas ? `À vista: ${vistas}` : 'Todas viradas para baixo'}. ${fim}`,
+    linhas: [...Array.from({ length: LADO_MEMORIA }, (_, y) => linha(...Array.from({ length: LADO_MEMORIA }, (_x, x) => carta(y * LADO_MEMORIA + x)))), depoisDoJogo(v)],
+  });
+}
+
+export function telaPalavra(v, png) {
+  const letra = (l) => {
+    const feita = v.tentadas.find((x) => x.letra === l);
+    return botao(`jog:letra:${v.numero}:${l}`, l, feita ? (feita.certa ? Success : Danger) : ButtonStyle.Secondary, Boolean(feita));
+  };
+  const fim = v.fim === 'ganhou' ? `Você acertou!${premioEmTexto(v)}` : v.fim ? 'Os balões acabaram.' : v.baloes === 1 ? 'Resta 1 balão.' : `Restam ${v.baloes} balões.`;
+  return quadro({
+    cor: 0x1f6fb2, png, nome: 'palavra.png',
+    descricao: `Palavra secreta. Dica: ${v.dica}. ${v.casas.map((l) => l ?? 'vazio').join(' ')}. ${fim}`,
+    linhas: [...(v.fim ? [] : Array.from({ length: Math.ceil(LETRAS.length / 5) }, (_, y) => linha(...[...LETRAS.slice(y * 5, y * 5 + 5)].map(letra)))), depoisDoJogo(v)],
+  });
+}
+export const TELAS_DE_JOGO = { tesouro: telaTesouro, palavra: telaPalavra, memoria: telaMemoria, blackjack: telaBlackjack };
 
 // ---------- avisos e privacidade ----------
 export function telaAvisos(avisos, pendente) {

@@ -345,3 +345,9 @@ Nomes de arquivos e tabelas, desenho exato dos temas e das molduras, quais fonte
 - Caça ao tesouro: mapa 5 × 5, 4 pás, pistas pela distância em passos. Simulação: quem segue as pistas ganha perto de 93%; no chute, 16%.
 - Blackjack: baralho novo por partida, o Robbie compra até 17, ás vale 1 ou 11.
 - Uma partida por jogo e por pessoa, guardada no banco. O baú e a carta virada nunca vão para a tela, para o texto alternativo nem para o arquivo de dados antes do fim.
+
+### Mais dois jogos (0.22.0)
+
+- Palavra secreta: 92 palavras em 6 assuntos, 23 botões de letra (sem K, W e Y), 6 balões no lugar do boneco da forca. A mesma palavra não sai duas vezes seguidas.
+- Jogo da memória: 16 cartas, 8 pares, 8 erros. Um par errado fica à vista até a próxima jogada. Simulação: quem lembra das últimas 4 cartas ganha perto de 64%.
+- O limite de 60 moedas por dia vale para os quatro jogos juntos.

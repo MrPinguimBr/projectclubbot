@@ -1,8 +1,8 @@
-// Imagens dos minigames: o menu, o mapa do tesouro e a mesa de blackjack.
+// Imagens dos minigames: o menu e uma imagem para cada jogo.
 // O Discord mostra a imagem com cerca de um terço do tamanho, então nenhuma letra tem menos de 32.
 import { createCanvas } from '@napi-rs/canvas';
-import { LADO, PAS, PISTAS, PREMIOS, nomeDaCasa } from '../jogos.js';
-import { bola, coracao, cx, estrela, pinta } from './artes.js';
+import { BALOES, ERROS_MEMORIA, JOGOS, LADO, LADO_MEMORIA, PAS, PISTAS, PREMIO_MAXIMO, nomeDaCasa } from '../jogos.js';
+import { ARTES, bola, coracao, cx, estrela, pinta } from './artes.js';
 import { carregarFontes, fonte } from './fontes.js';
 import { desenharIcone, numero } from './progresso.js';
 
@@ -115,30 +115,35 @@ export function desenharMenuDeJogos({ moedas, hoje, limite, jogos }) {
     escrever(c, numero(moedas), L - 60 - w + 96, 93, fonte('inter', 46, true), '#ffffff');
   });
 
-  const W = 724, H = 556, Y = 170;
-  const cartao = (x, fundo, cor, nome, frase, jogo, premio, arte) => {
-    com(c, () => { sombra(c, 24, 10); cx(c, x, Y, W, H, 30); pinta(c, fundo); });
-    com(c, () => { cx(c, x, Y, W, H, 30); c.clip(); arte(x + W / 2, Y + 150); });
-    escrever(c, nome, x + 44, Y + 344, fonte('cartaz', 82), cor);
-    escrever(c, frase, x + 46, Y + 412, fonte('inter', 34), cor);
-    comMoeda(c, 'Vale até', premio, '', x + 46, Y + 486, 38, cor);
+  const W = 724, H = 270, LADO_ARTE = 238;
+  const CARTOES = {
+    tesouro: [PAPEL, TINTA, '#8cc7cf', 'Siga as pistas até o baú.', (x, y) => ilha(c, x, y, 0.5)],
+    palavra: ['#1f6fb2', '#ffffff', '#9fd4f2', 'Descubra letra por letra.', (x, y) => {
+      balao(c, x - 50, y - 26, 0.62, 0); balao(c, x + 52, y - 40, 0.62, 1); balao(c, x, y - 58, 0.7, 2);
+      ['A', '?', 'B'].forEach((l, i) => { cx(c, x - 100 + i * 68, y + 48, 62, 66, 10); pinta(c, '#ffffff'); escrever(c, l, x - 69 + i * 68, y + 84, fonte('cartaz', 50), '#1f6fb2', 'center'); });
+    }],
+    memoria: ['#b93a5a', '#ffffff', '#f3a9a4', 'Ache os 8 pares.', (x, y) => {
+      [['coracao', -56, -54], [null, 56, -54], [null, -56, 54], ['coracao', 56, 54]].forEach(([f, dx, dy]) => cartaDaMemoria(c, f, x + dx - 48, y + dy - 48, 96));
+    }],
+    blackjack: [FELTRO, '#ffffff', '#1d8a62', 'Chegue perto de 21.', (x, y) => {
+      [['K', 'ouros', -0.2, -46], ['A', 'espadas', 0.14, 44]].forEach(([figura, n, giro, dx]) => com(c, () => { c.translate(x + dx, y); c.rotate(giro); c.scale(0.62, 0.62); desenharCarta(c, { figura, naipe: n }, -CW / 2, -CH / 2); }));
+    }],
+  };
+  Object.entries(JOGOS).forEach(([jogo, nome], i) => {
+    const [x, y] = [60 + (i % 2) * 756, 170 + Math.floor(i / 2) * 302];
+    const [fundo, cor, ceu, frase, arte] = CARTOES[jogo];
+    com(c, () => { sombra(c, 24, 10); cx(c, x, y, W, H, 28); pinta(c, fundo); });
+    com(c, () => { cx(c, x, y, W, H, 28); c.clip(); c.fillStyle = ceu; c.fillRect(x, y, LADO_ARTE, H); cx(c, x, y, LADO_ARTE, H); c.clip(); arte(x + LADO_ARTE / 2, y + H / 2); });
+    const m = x + LADO_ARTE + 30;
+    escrever(c, nome, m, y + 62, fonte('cartaz', 62), cor);
+    escrever(c, frase, m, y + 128, fonte('inter', 35), cor);
+    comMoeda(c, 'Até', PREMIO_MAXIMO[jogo], '', m, y + 212, 36, cor);
     const { aberta, vitorias } = jogos[jogo];
     const selo = aberta ? 'Continuar' : vitorias ? `${numero(vitorias)} ${vitorias === 1 ? 'vitória' : 'vitórias'}` : 'Novo';
-    c.font = fonte('inter', 35, true);
-    const w = c.measureText(selo).width + 56;
-    cx(c, x + W - 44 - w, Y + 454, w, 64, 32); pinta(c, cor);
-    escrever(c, selo, x + W - 44 - w / 2, Y + 487, fonte('inter', 35, true), fundo, 'center');
-  };
-  cartao(60, PAPEL, TINTA, 'Caça ao tesouro', `Siga as pistas e ache o baú com ${PAS} pás.`, 'tesouro', PREMIOS.tesouro + (PAS - 1) * PREMIOS.porPaSobrando, (x, y) => {
-    c.fillStyle = '#8cc7cf'; c.fillRect(x - 400, y - 200, 800, 332); ilha(c, x, y - 8, 1.1);
-  });
-  cartao(816, FELTRO, '#ffffff', 'Blackjack', 'Chegue perto de 21 e vença o Robbie.', 'blackjack', PREMIOS.vinteEUmDeCara, (x, y) => {
-    [['J', 'ouros', -0.24, -150], ['A', 'espadas', 0, 0], ['7', 'copas', 0.24, 150]].forEach(([figura, n, giro, dx]) => com(c, () => {
-      c.translate(x + dx, y + 20 + Math.abs(dx) * 0.16); c.rotate(giro); desenharCarta(c, { figura, naipe: n }, -CW / 2, -CH / 2 + 20);
-    }));
-    // A mesa esconde o pé das cartas e deixa o texto limpo.
-    c.fillStyle = FELTRO; c.fillRect(x - 400, y + 138, 800, 400);
-    c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(x - 400, y + 138, 800, 5);
+    c.font = fonte('inter', 33, true);
+    const w = c.measureText(selo).width + 44;
+    cx(c, x + W - 24 - w, y + 182, w, 60, 30); pinta(c, cor);
+    escrever(c, selo, x + W - 24 - w / 2, y + 213, fonte('inter', 33, true), fundo, 'center');
   });
 
   escrever(c, 'Perder não custa nada.', 60, 812, fonte('inter', 40, true), '#ffffff');
@@ -268,3 +273,118 @@ export function desenharBlackjack(v) {
   if (v.fim === 'ganhou') for (const [x, y, r] of [[px + 104, 470, 24], [px + pw - 104, 500, 28], [px + 120, 540, 18]]) com(c, () => { c.translate(x, y); estrela(c, r); pinta(c, OURO); });
   return tela.encode('png');
 }
+
+// ---------- jogo da memória ----------
+/** `figura` null é a carta virada para baixo. */
+function cartaDaMemoria(c, figura, x, y, t, { achada = false, acesa = false } = {}) {
+  com(c, () => { sombra(c, 10, 5); cx(c, x, y, t, t, t * 0.12); pinta(c, figura ? '#fffaf0' : '#2f3f7d'); });
+  if (figura) {
+    if (achada || acesa) { cx(c, x + 4, y + 4, t - 8, t - 8, t * 0.1); c.strokeStyle = achada ? '#2c8a4b' : '#ef7d22'; c.lineWidth = 9; c.stroke(); }
+    com(c, () => { c.translate(x + t / 2, y + t / 2); c.scale(t / 145, t / 145); ARTES[figura](c); });
+    return;
+  }
+  cx(c, x + t * 0.09, y + t * 0.09, t * 0.82, t * 0.82, t * 0.08); c.strokeStyle = '#8fa2e8'; c.lineWidth = Math.max(3, t * 0.025); c.stroke();
+  com(c, () => { c.translate(x + t / 2, y + t / 2); estrela(c, t * 0.24); pinta(c, '#8fa2e8'); });
+}
+
+export function desenharMemoria(v) {
+  const [tela, c] = folha();
+  c.fillStyle = '#b93a5a'; c.fillRect(0, 0, L, A);
+  c.fillStyle = 'rgba(255,255,255,.07)';
+  for (let x = 0; x < L; x += 160) c.fillRect(x, 0, 80, A);
+
+  const [X, Y, T] = [112, 100, 190];
+  com(c, () => { sombra(c, 24, 10); cx(c, 28, 24, 860, 852, 26); pinta(c, '#f7d9cf'); });
+  for (let i = 0; i < LADO_MEMORIA; i++) {
+    escrever(c, 'ABCD'[i], X + i * T + T / 2, 66, fonte('cartaz', 58), '#5c1a2c', 'center');
+    escrever(c, String(i + 1), 72, Y + i * T + T / 2 + 2, fonte('cartaz', 58), '#5c1a2c', 'center');
+  }
+  v.cartas.forEach((f, n) => cartaDaMemoria(c, f, X + (n % LADO_MEMORIA) * T + 7, Y + Math.floor(n / LADO_MEMORIA) * T + 5, T - 14, { achada: v.achadas.includes(n), acesa: v.viradas.includes(n) }));
+
+  const [px, pw] = [930, 622];
+  com(c, () => { sombra(c, 20, 8); cx(c, px, 24, pw, 852, 26); pinta(c, '#4a1424'); });
+  const m = px + 44;
+  escrever(c, 'Memória', m, 114, fonte('cartaz', 84), OURO);
+  const pares = v.achadas.length / 2;
+  escrever(c, `Pares: ${pares} de ${v.cartas.length / 2}`, m, 204, fonte('inter', 44, true), '#ffffff');
+
+  const errou = !v.fim && v.viradas.length === 2;
+  const acertou = !v.fim && !v.viradas.length && pares > 0;
+  const titulo = v.fim === 'ganhou' ? 'Achou todos!' : v.fim ? 'Não deu!' : errou ? 'Não é par' : acertou ? 'É um par!' : v.viradas.length ? 'E a outra?' : 'Vire uma carta';
+  cx(c, m, 268, pw - 88, 200, 20); pinta(c, 'rgba(255,255,255,.1)');
+  escrever(c, titulo, m + 32, 336, fonte('cartaz', 72), v.fim === 'ganhou' || acertou ? OURO : '#ffffff');
+  const premio = fraseDoPremio(v);
+  if (premio) comMoeda(c, 'Ganhou', premio[0], premio[1], m + 32, 414, 38, '#ffffff');
+  else escrever(c, v.fim === 'ganhou' ? 'O prêmio de hoje já acabou.' : v.fim ? 'Não custou nada.' : errou ? 'Guarde onde elas estão.' : v.viradas.length ? 'Ache a carta igual.' : 'Escolha pelo botão.', m + 32, 414, fonte('inter', 36), '#ffffff');
+
+  escrever(c, 'Chances', m, 540, fonte('inter', 40, true), '#ffffff');
+  for (let i = 0; i < ERROS_MEMORIA; i++) com(c, () => { c.translate(m + 40 + (i % 4) * 112, 624 + Math.floor(i / 4) * 92); c.globalAlpha = i < v.restam ? 1 : 0.2; coracao(c, 32); pinta(c, i < v.restam ? '#ff6b86' : '#ffffff'); });
+  escrever(c, 'Par errado custa uma chance.', m, 812, fonte('inter', 35), '#f2bfc6');
+  return tela.encode('png');
+}
+
+// ---------- palavra secreta ----------
+const CORES_DE_BALAO = ['#e8463f', '#ffd23f', '#3fa65a', '#f08a2c', '#d95aa5', '#7a5bd0'];
+function balao(c, x, y, e, i) {
+  com(c, () => {
+    c.translate(x, y); c.scale(e, e);
+    c.strokeStyle = 'rgba(20,50,80,.6)'; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(0, 74); c.bezierCurveTo(16, 100, -16, 124, 0, 156); c.stroke();
+    c.beginPath(); c.moveTo(0, 74); c.bezierCurveTo(-34, 58, -58, 20, -58, -12); c.arc(0, -12, 58, Math.PI, 0); c.bezierCurveTo(58, 20, 34, 58, 0, 74); c.closePath(); pinta(c, CORES_DE_BALAO[i % 6]);
+    c.beginPath(); c.moveTo(0, 68); c.lineTo(13, 88); c.lineTo(-13, 88); c.closePath(); c.fill();
+    c.beginPath(); c.ellipse(-24, -34, 9, 19, 0.5, 0, 7); pinta(c, 'rgba(255,255,255,.6)');
+  });
+}
+function estouro(c, x, y) {
+  com(c, () => {
+    c.translate(x, y - 6); c.strokeStyle = 'rgba(20,50,80,.4)'; c.lineWidth = 8; c.lineCap = 'round';
+    for (let k = 0; k < 8; k++) { c.rotate(Math.PI / 4); c.beginPath(); c.moveTo(0, 26); c.lineTo(0, 48); c.stroke(); }
+  });
+}
+
+export function desenharPalavra(v) {
+  const [tela, c] = folha();
+  const ceu = c.createLinearGradient(0, 0, 0, A);
+  ceu.addColorStop(0, '#7cc4ee'); ceu.addColorStop(1, '#d9f0fb');
+  c.fillStyle = ceu; c.fillRect(0, 0, L, A);
+  for (const [x, y, e] of [[210, 330, 1.1], [1420, 390, 1.2]]) com(c, () => {
+    c.translate(x, y); c.scale(e, e); c.fillStyle = '#d3ecfa';
+    for (const [dx, dy, r] of [[-70, 10, 38], [-22, -14, 54], [40, -4, 46], [84, 16, 32]]) { bola(c, dx, dy, r); c.fill(); }
+    c.fillRect(-70, 10, 154, 38);
+  });
+  const AZUL = '#143d63';
+  escrever(c, 'Palavra secreta', 64, 96, fonte('cartaz', 104), AZUL);
+  c.font = fonte('inter', 46, true);
+  const dica = `Dica: ${v.dica}`;
+  const w = c.measureText(dica).width + 64;
+  cx(c, 64, 174, w, 84, 42); pinta(c, AZUL);
+  escrever(c, dica, 96, 217, fonte('inter', 46, true), '#ffffff');
+  for (let i = 0; i < BALOES; i++) { const [x, y] = [L - 110 - (BALOES - 1 - i) * 132, 118 + (i % 2) * 34]; if (i < v.baloes) balao(c, x, y, 1, i); else estouro(c, x, y); }
+
+  // a palavra
+  const n = v.casas.length;
+  const passo = Math.min(150, (L - 128) / n);
+  const x0 = (L - passo * n) / 2;
+  v.casas.forEach((l, i) => {
+    const faltou = v.faltaram[i];
+    com(c, () => { sombra(c, 10, 6); cx(c, x0 + i * passo + 6, 372, passo - 12, 176, 18); pinta(c, l ? (faltou ? '#ffd9d4' : '#ffffff') : '#e6f3fb'); });
+    if (l) escrever(c, l, x0 + (i + 0.5) * passo, 468, fonte('cartaz', 112), faltou ? '#c23127' : AZUL, 'center');
+    else { cx(c, x0 + i * passo + 24, 516, passo - 48, 10, 5); pinta(c, AZUL); }
+  });
+
+  // rodapé
+  com(c, () => { sombra(c, 16, -2); c.fillStyle = AZUL; c.fillRect(0, 610, L, A - 610); });
+  const titulo = v.fim === 'ganhou' ? 'Acertou!' : v.fim ? 'Os balões acabaram!' : v.tentadas.length ? (v.tentadas.at(-1).certa ? `Tem ${v.tentadas.at(-1).letra}!` : `Não tem ${v.tentadas.at(-1).letra}`) : 'Escolha uma letra';
+  escrever(c, titulo, 64, 684, fonte('cartaz', 82), v.fim === 'ganhou' ? OURO : '#ffffff');
+  const premio = fraseDoPremio(v);
+  if (premio) comMoeda(c, 'Ganhou', premio[0], premio[1], 64, 790, 46, '#ffffff');
+  else if (v.fim) escrever(c, v.fim === 'ganhou' ? 'O prêmio de hoje já acabou.' : 'Não custou nada. Tente outra palavra.', 64, 790, fonte('inter', 42), '#ffffff');
+  else {
+    const erradas = v.tentadas.filter((x) => !x.certa).map((x) => x.letra);
+    escrever(c, erradas.length ? `Erradas: ${erradas.join('  ')}` : 'Cada letra errada estoura um balão.', 64, 772, fonte('inter', 44, true), '#ffffff');
+    escrever(c, 'O botão A vale para Á, Â e Ã. O C vale para Ç.', 64, 842, fonte('inter', 35), '#bfe0f5');
+  }
+  return tela.encode('png');
+}
+
+export const PARTIDAS = { tesouro: desenharTesouro, palavra: desenharPalavra, memoria: desenharMemoria, blackjack: desenharBlackjack };

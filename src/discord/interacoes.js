@@ -104,7 +104,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
     await i.editReply(t.telaItemDaLoja(item, estado, await galeria.item(i.user.id, item, estado), nota));
   }
   const minigames = async (i) => { const estado = await s.verMinigames(i.user.id); await i.editReply(t.telaMinigames(estado, await galeria.menuDeJogos(estado))); };
-  const partida = async (i, v) => i.editReply((v.jogo === 'tesouro' ? t.telaTesouro : t.telaBlackjack)(v, await galeria.partida(v)));
+  const partida = async (i, v) => i.editReply(t.TELAS_DE_JOGO[v.jogo](v, await galeria.partida(v)));
   const privacidade = async (i) => i.editReply(t.telaPrivacidade(await s.preferencias(i.user.id), await s.listarBloqueados(i.user.id), (await s.verNivel(i.user.id)).ligado));
 
   /** Botões em mensagens públicas abrem uma resposta só para quem clicou; nas privadas, atualizam a tela. */
@@ -355,6 +355,8 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
       abrir: async (i) => { await i.deferUpdate(); await minigames(i); },
       jogar: async (i, jogo) => { await i.deferUpdate(); await partida(i, await s.jogar(eu(i), jogo)); },
       cavar: async (i, numero, casa) => { await i.deferUpdate(); await partida(i, await s.cavar(eu(i), numero, casa)); },
+      letra: async (i, numero, letra) => { await i.deferUpdate(); await partida(i, await s.tentarLetra(eu(i), numero, letra)); },
+      virar: async (i, numero, casa, vez) => { await i.deferUpdate(); await partida(i, await s.virarCarta(eu(i), numero, casa, vez)); },
       pedir: async (i, numero, cartas) => { await i.deferUpdate(); await partida(i, await s.pedirCarta(eu(i), numero, cartas)); },
       parar: async (i, numero, cartas) => { await i.deferUpdate(); await partida(i, await s.pararCartas(eu(i), numero, cartas)); },
     },

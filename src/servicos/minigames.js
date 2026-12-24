@@ -2,8 +2,8 @@ import { randomInt } from 'node:crypto';
 import { ErroUsuario } from '../erros.js';
 import * as j from '../jogos.js';
 
-const NOVA = { tesouro: j.novoTesouro, blackjack: j.novoBlackjack };
-const VER = { tesouro: j.verTesouro, blackjack: j.verBlackjack };
+const NOVA = { tesouro: j.novoTesouro, palavra: j.novaPalavra, memoria: j.novaMemoria, blackjack: j.novoBlackjack };
+const VER = { tesouro: j.verTesouro, palavra: j.verPalavra, memoria: j.verMemoria, blackjack: j.verBlackjack };
 
 /** Partidas dos minigames. O segredo fica no banco; só `VER` decide o que sai daqui. */
 export function criarServicosDosMinigames(bd, { um, membro, exigirAtivo, somar, hoje, sortear = randomInt }) {
@@ -50,7 +50,7 @@ export function criarServicosDosMinigames(bd, { um, membro, exigirAtivo, somar, 
   }
 
   /** Continua a partida aberta; se não houver, começa outra. */
-  const jogar = (id, jogo) => jogada(id, jogo, (l) => (l.estado && !l.estado.fim ? l : { numero: l.numero + 1, estado: NOVA[jogo](sortear) }));
+  const jogar = (id, jogo) => jogada(id, jogo, (l) => (l.estado && !l.estado.fim ? l : { numero: l.numero + 1, estado: NOVA[jogo](sortear, l.estado) }));
 
   /** `numero` vem do botão: o de uma partida antiga não mexe na atual. */
   const mover = (id, jogo, numero, fn) => jogada(id, jogo, (l) => {
@@ -58,9 +58,12 @@ export function criarServicosDosMinigames(bd, { um, membro, exigirAtivo, somar, 
     return { numero: l.numero, estado: fn(l.estado) };
   });
   const cavar = (id, numero, casa) => mover(id, 'tesouro', numero, (e) => j.cavar(e, Number(casa)));
+  const tentarLetra = (id, numero, letra) => mover(id, 'palavra', numero, (e) => j.tentar(e, letra));
+  // `vez` é a jogada que a pessoa via: um clique repetido não esconde o par que acabou de aparecer.
+  const virarCarta = (id, numero, casa, vez) => mover(id, 'memoria', numero, (e) => (e.vez === Number(vez) ? j.virar(e, Number(casa)) : e));
   // O botão diz quantas cartas a pessoa via: dois cliques rápidos pedem uma carta só.
   const pedirCarta = (id, numero, cartas) => mover(id, 'blackjack', numero, (e) => (e.eu.length === Number(cartas) ? j.pedir(e) : e));
   const pararCartas = (id, numero, cartas) => mover(id, 'blackjack', numero, (e) => (e.eu.length === Number(cartas) ? j.parar(e) : e));
 
-  return { verMinigames, jogar, cavar, pedirCarta, pararCartas };
+  return { verMinigames, jogar, cavar, tentarLetra, virarCarta, pedirCarta, pararCartas };
 }

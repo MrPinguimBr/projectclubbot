@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as j from '../src/jogos.js';
+import { PALAVRAS } from '../src/palavras.js';
 import { ANA, BIA, DIA, STAFF, montar } from './apoio.js';
 
 const C = (figura, naipe = 0) => ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'].indexOf(figura) + naipe * 13;
@@ -73,4 +74,65 @@ test('dois cliques em Pedir carta trazem uma carta só; suspenso não joga', asy
   assert.equal((await s.verCarteira(ANA)).moedas, 0);
   await s.suspender(STAFF, ANA, 1, 'teste');
   await assert.rejects(s.jogar(ANA, 'blackjack'), /sem poder/);
+});
+
+test('palavras: todas cabem, sem repetir, e dão para escrever com os botões', () => {
+  const todas = Object.values(PALAVRAS).flat();
+  assert.equal(new Set(todas).size, todas.length);
+  for (const p of todas) {
+    assert.ok([...p].length >= 5 && [...p].length <= 11, p);
+    assert.ok([...j.semAcento(p)].every((l) => j.LETRAS.includes(l)), p);
+  }
+});
+
+test('palavra secreta: acentos, balões e segredo', () => {
+  let e = { palavra: 'refrão', dica: 'Música', tentadas: '', fim: null, premio: 0 };
+  assert.ok(!JSON.stringify(j.verPalavra(e)).includes('REFR'));
+  e = j.tentar(j.tentar(e, 'A'), 'Z');
+  assert.deepEqual(j.verPalavra(e).casas, [null, null, null, null, 'Ã', null]);
+  assert.equal(j.verPalavra(e).baloes, 5);
+  for (const ruim of ['A', 'K', '', 'AB', undefined, 'á']) assert.equal(j.tentar(e, ruim), e);
+  const ganhou = [...'REFO'].reduce(j.tentar, e);
+  assert.deepEqual([ganhou.fim, ganhou.premio], ['ganhou', 15]);
+  const perdeu = [...'BCDGH'].reduce(j.tentar, e);
+  assert.equal(perdeu.fim, 'perdeu');
+  assert.deepEqual(j.verPalavra(perdeu).faltaram, [true, true, true, true, false, true]);
+  assert.notEqual(j.novaPalavra(() => 0, j.novaPalavra(() => 0)).palavra, j.novaPalavra(() => 0).palavra);
+});
+
+test('memória: pares, erros, segredo e fim', () => {
+  const nova = () => j.novaMemoria((n) => n - 1); // sem embaralhar: 0 e 1 são par, 2 e 3 também...
+  let e = j.virar(nova(), 0);
+  assert.equal(j.verMemoria(e).cartas.filter(Boolean).length, 1);
+  assert.equal(j.virar(e, 0), e, 'a mesma carta duas vezes não conta');
+  e = j.virar(e, 2);
+  assert.deepEqual([e.erros, j.verMemoria(e).cartas.filter(Boolean).length], [1, 2]);
+  e = j.virar(e, 2);
+  assert.deepEqual(e.viradas, [2], 'a próxima jogada esconde o par errado');
+  e = j.virar(e, 3);
+  assert.deepEqual([e.achadas, e.viradas], [[2, 3], []]);
+  for (const ruim of [2, -1, 16, NaN]) assert.equal(j.virar(e, ruim), e);
+  for (const n of [0, 1, ...Array.from({ length: 12 }, (_, i) => i + 4)]) e = j.virar(e, n);
+  assert.deepEqual([e.fim, e.premio], ['ganhou', 17]);
+  let r = nova();
+  for (let k = 0; k < j.ERROS_MEMORIA; k++) { assert.equal(r.fim, null); r = j.virar(j.virar(r, 0), 2); }
+  assert.equal(r.fim, 'perdeu');
+  assert.ok(j.verMemoria(r).cartas.every(Boolean));
+});
+
+test('memória e palavra: cliques repetidos contam uma vez, e o prêmio cai na carteira', async (t) => {
+  const { s } = await montar(t, { sortear: (n) => n - 1 });
+  const v = await s.jogar(ANA, 'memoria');
+  await s.virarCarta(ANA, v.numero, 0, 0);
+  const dois = await Promise.all([s.virarCarta(ANA, v.numero, 2, 1), s.virarCarta(ANA, v.numero, 2, 1)]);
+  assert.ok(dois.every((x) => x.restam === 7 && x.viradas.length === 2));
+  let vez = 2, fim;
+  for (let n = 0; n < 16; n++) fim = await s.virarCarta(ANA, v.numero, n, vez++);
+  assert.deepEqual([fim.fim, fim.recebeu], ['ganhou', 17]);
+  const p = await s.jogar(ANA, 'palavra');
+  assert.ok(!('palavra' in p));
+  assert.ok(p.casas.every((l) => l === null));
+  for (const l of 'PRACA') fim = await s.tentarLetra(ANA, p.numero, l);
+  assert.deepEqual([fim.fim, fim.casas.join(''), fim.recebeu], ['ganhou', 'PRAÇA', 16]);
+  assert.equal((await s.verCarteira(ANA)).moedas, 33);
 });

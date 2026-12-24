@@ -476,7 +476,7 @@ test('minigames: menu, mapa com 25 casas e blackjack até o fim', async (t) => {
   const ids = (m) => todos(m.components.map((c) => c.toJSON?.() ?? c)).filter((c) => c.custom_id);
   const menu = await agir(ANA, { comando: 'minigames' });
   assert.equal(menu[0].so_eu, true);
-  assert.deepEqual(ids(fim(menu)).map((b) => b.custom_id), ['jog:jogar:tesouro', 'jog:jogar:blackjack']);
+  assert.deepEqual(ids(fim(menu)).map((b) => b.custom_id), ['jog:jogar:tesouro', 'jog:jogar:palavra', 'jog:jogar:memoria', 'jog:jogar:blackjack']);
 
   let tela = fim(await agir(ANA, { id: 'jog:jogar:tesouro' }));
   assert.equal(ids(tela).filter((b) => b.custom_id.startsWith('jog:cavar:')).length, 25);
@@ -496,4 +496,18 @@ test('minigames: menu, mapa com 25 casas e blackjack até o fim', async (t) => {
   assert.doesNotMatch(tela.alt, /carta virada/);
   assert.equal((await s.verMinigames(ANA)).jogos.blackjack.jogadas, 1);
   assert.ok(ehV2(fim(await agir(ANA, { id: 'jog:abrir' }))));
+});
+
+test('minigames: palavra secreta e memória jogadas pelos botões até o fim', async (t) => {
+  const { agir, s } = await palco(t);
+  const ids = (m) => todos(m.components.map((c) => c.toJSON?.() ?? c)).filter((c) => c.custom_id);
+  for (const [jogo, prefixo, quantos] of [['palavra', 'jog:letra:', 23], ['memoria', 'jog:virar:', 16]]) {
+    let tela = (await agir(ANA, { id: `jog:jogar:${jogo}` })).filter((x) => x.tipo === 'edit').at(-1);
+    assert.equal(ids(tela).filter((b) => b.custom_id.startsWith(prefixo)).length, quantos);
+    for (let k = 0; k < 80 && !ids(tela).some((b) => b.custom_id === `jog:jogar:${jogo}`); k++) {
+      const livres = ids(tela).filter((b) => b.custom_id.startsWith(prefixo) && !b.disabled);
+      tela = (await agir(ANA, { id: livres[(k * 7) % livres.length].custom_id })).filter((x) => x.tipo === 'edit').at(-1);
+    }
+    assert.equal((await s.verMinigames(ANA)).jogos[jogo].jogadas, 1, jogo);
+  }
 });
