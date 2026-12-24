@@ -1,5 +1,7 @@
 // Nível, barra de XP, moedas e gemas.
-import { bola, pinta } from './artes.js';
+import { readFileSync } from 'node:fs';
+import { loadImage } from '@napi-rs/canvas';
+import { encaixe } from './enfeites.js';
 import { fonte } from './fontes.js';
 
 export const ALTURA_FAIXA = 88;
@@ -7,23 +9,18 @@ export const ALTURA_FAIXA = 88;
 /** 1.234 inteiro; a partir de 100 mil, abreviado: 1,2 mi. */
 export const numero = (n) => (n < 100_000 ? n.toLocaleString('pt-BR') : new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 }).format(n));
 
-function moeda(c) {
-  bola(c, 0, 0, 44); pinta(c, '#b9770e'); bola(c, 0, -3, 42); pinta(c, '#ffc933'); bola(c, 0, -3, 32); pinta(c, '#f0a91b'); bola(c, 0, -3, 28); pinta(c, '#ffd95c');
-  c.fillStyle = '#b9770e'; c.beginPath(); c.roundRect(-6, -21, 12, 36, 4); c.fill();
-}
-function gema(c) {
-  const faces = [
-    ['#2bb8e6', [-44, -10, -24, -36, -14, -10]], ['#8fe9ff', [-24, -36, 0, -36, -14, -10]], ['#5fd6f7', [0, -36, 14, -10, -14, -10]], ['#8fe9ff', [0, -36, 24, -36, 14, -10]], ['#2bb8e6', [24, -36, 44, -10, 14, -10]],
-    ['#1a94c4', [-44, -10, -14, -10, 0, 42]], ['#43c8ee', [-14, -10, 14, -10, 0, 42]], ['#1580ad', [14, -10, 44, -10, 0, 42]],
-  ];
-  for (const [cor, p] of faces) { c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); c.strokeStyle = cor; c.lineWidth = 1.5; c.lineJoin = 'round'; c.stroke(); pinta(c, cor); }
-}
-/** Desenha a moeda ou a gema centralizada em (x, y), com o tamanho t. */
+// Artes do dono do servidor. Para trocar, substitua os arquivos em src/render/icones.
+const icone = (nome) => loadImage(readFileSync(new URL(`./icones/${nome}.png`, import.meta.url)));
+const ICONES = { moedas: await icone('moedas'), gemas: await icone('gemas') };
+
+/** Desenha a moeda ou a gema inteira, centralizada em (x, y), dentro de um quadrado de lado t. */
 export function desenharIcone(c, qual, x, y, t) {
+  const img = ICONES[qual];
+  const { w, h } = encaixe(img, t, t);
   c.save();
-  c.translate(x, y);
-  c.scale(t / 96, t / 96);
-  (qual === 'moedas' ? moeda : gema)(c);
+  c.imageSmoothingEnabled = true;
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(img, x - w / 2, y - h / 2, w, h);
   c.restore();
 }
 

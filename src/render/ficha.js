@@ -112,8 +112,8 @@ export function desenharFicha(c, { ficha: q, foto: q2 }, d, foto) {
     c.fillStyle = p.cores.texto;
     c.textAlign = 'left';
     c.font = fonte(p.fonteTexto, 18);
-    if (icone) desenharIcone(c, rotulo, M + 28, y + 4, 22);
-    c.fillText(rotulo, M + (icone ? 46 : 18), y + 4);
+    if (icone) desenharIcone(c, rotulo, M + 30, y + 4, 26);
+    c.fillText(rotulo, M + (icone ? 50 : 18), y + 4);
     c.textAlign = 'right';
     c.fillStyle = p.cores.titulo;
     c.font = fonte(p.fonteTexto, 20, true);
