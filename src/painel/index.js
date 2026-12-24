@@ -17,7 +17,7 @@ const daFonte = (pacote, arquivo) => readFileSync(path.join(path.dirname(require
 const ARQUIVOS = {
   '/estilo.css': ['text/css; charset=utf-8', publico('estilo.css')],
   '/painel.js': ['text/javascript; charset=utf-8', publico('painel.js')],
-  '/fontes/titulo.woff2': ['font/woff2', daFonte('bangers', 'bangers-latin-400-normal.woff2')],
+  '/fontes/titulo.woff2': ['font/woff2', daFonte('fira-sans', 'fira-sans-latin-900-normal.woff2')],
   '/fontes/texto.woff2': ['font/woff2', daFonte('inter', 'inter-latin-400-normal.woff2')],
   '/fontes/forte.woff2': ['font/woff2', daFonte('inter', 'inter-latin-700-normal.woff2')],
 };

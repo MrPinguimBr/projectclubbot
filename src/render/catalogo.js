@@ -11,7 +11,7 @@ export const FONTES = {
   caderno: { nome: 'Caderno', pacote: 'caveat', peso: 700, escala: 1.25 },
   futuro: { nome: 'Futuro', pacote: 'orbitron', peso: 700, escala: 0.88 },
   maquina: { nome: 'Máquina de escrever', pacote: 'special-elite', escala: 0.98 },
-  cartaz: { nome: 'Cartaz', pacote: 'bangers', escala: 1.12 },
+  cartaz: { nome: 'Cartaz', pacote: 'fira-sans', base: 900, escala: 0.94 },
 };
 
 export const PADROES = {

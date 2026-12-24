@@ -1,6 +1,6 @@
 {
   "name": "projectclubbot",
-  "version": "0.22.0",
+  "version": "0.22.1",
   "private": true,
   "description": "Bot do Project Club: perfis personalizados no estilo das redes sociais antigas",
   "type": "module",
@@ -20,9 +20,9 @@
     "@discordjs/voice": "^0.19.2",
     "@electric-sql/pglite": "^0.6.4",
     "@expo-google-fonts/noto-color-emoji": "^0.4.8",
-    "@fontsource/bangers": "^5.3.1",
     "@fontsource/caveat": "^5.3.1",
     "@fontsource/comic-neue": "^5.3.1",
+    "@fontsource/fira-sans": "^5.3.1",
     "@fontsource/inter": "^5.3.2",
     "@fontsource/lora": "^5.3.1",
     "@fontsource/orbitron": "^5.3.1",

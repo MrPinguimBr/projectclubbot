@@ -14,7 +14,7 @@ export function carregarFontes() {
   registrar(require.resolve('@expo-google-fonts/noto-color-emoji/400Regular/NotoColorEmoji_400Regular.ttf'), 'PC Emoji');
   for (const [id, f] of Object.entries(FONTES)) {
     const pasta = path.join(path.dirname(require.resolve(`@fontsource/${f.pacote}/package.json`)), 'files');
-    for (const [sufixo, peso] of [['', 400], ...(f.peso ? [['-forte', f.peso]] : [])]) {
+    for (const [sufixo, peso] of [['', f.base ?? 400], ...(f.peso ? [['-forte', f.peso]] : [])]) {
       registrar(path.join(pasta, `${f.pacote}-latin-${peso}-normal.woff2`), `PC ${id}${sufixo}`);
       try {
         registrar(path.join(pasta, `${f.pacote}-latin-ext-${peso}-normal.woff2`), `PC ${id}${sufixo} ext`);

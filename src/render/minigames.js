@@ -135,7 +135,7 @@ export function desenharMenuDeJogos({ moedas, hoje, limite, jogos }) {
     com(c, () => { sombra(c, 24, 10); cx(c, x, y, W, H, 28); pinta(c, fundo); });
     com(c, () => { cx(c, x, y, W, H, 28); c.clip(); c.fillStyle = ceu; c.fillRect(x, y, LADO_ARTE, H); cx(c, x, y, LADO_ARTE, H); c.clip(); arte(x + LADO_ARTE / 2, y + H / 2); });
     const m = x + LADO_ARTE + 30;
-    escrever(c, nome, m, y + 62, fonte('cartaz', 62), cor);
+    escrever(c, nome, m, y + 62, fonte('cartaz', 57), cor);
     escrever(c, frase, m, y + 128, fonte('inter', 35), cor);
     comMoeda(c, 'Até', PREMIO_MAXIMO[jogo], '', m, y + 212, 36, cor);
     const { aberta, vitorias } = jogos[jogo];
@@ -257,7 +257,7 @@ export function desenharBlackjack(v) {
   com(c, () => { sombra(c, 20, 8); cx(c, px, 90, pw, 720, 28); pinta(c, '#0c3a2a'); });
   const m = px + pw / 2;
   for (const [i, n] of ['espadas', 'copas', 'paus', 'ouros'].entries()) { bola(c, m - 135 + i * 90, 168, 38); pinta(c, '#fffdf6'); naipe(c, n, m - 135 + i * 90, 168, 20); }
-  escrever(c, 'Blackjack', m, 278, fonte('cartaz', 92), OURO, 'center');
+  escrever(c, 'Blackjack', m, 278, fonte('cartaz', 84), OURO, 'center');
   escrever(c, v.fim ? FIM[v.fim] : 'Sua vez', m, 398, fonte('cartaz', 66), '#ffffff', 'center');
   const premio = fraseDoPremio(v);
   if (premio) {
@@ -353,7 +353,7 @@ export function desenharPalavra(v) {
     c.fillRect(-70, 10, 154, 38);
   });
   const AZUL = '#143d63';
-  escrever(c, 'Palavra secreta', 64, 96, fonte('cartaz', 104), AZUL);
+  escrever(c, 'Palavra secreta', 64, 96, fonte('cartaz', 97), AZUL);
   c.font = fonte('inter', 46, true);
   const dica = `Dica: ${v.dica}`;
   const w = c.measureText(dica).width + 64;

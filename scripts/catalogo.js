@@ -167,13 +167,13 @@ writeFileSync(`${pasta}/index.html`, `<!DOCTYPE html>
 <html lang=pt-BR><head><meta charset=utf-8><meta name=viewport content="width=device-width">
 <title>Catálogo do Robbie</title>
 <meta name="claude:search" content="Catálogo do Robbie, um bot de Discord com perfis no estilo das redes sociais antigas. Lista comandos, botões e limites e mostra desenhados os temas, as conquistas e as peças usadas para montar temas. Tem busca por nome. Visual azul-petróleo, amarelo e rosa. Também chamado de lista de comandos ou wiki do bot.">
-<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;700&display=swap">
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@900&family=Inter:wght@400;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#071f21);--ink:light-dark(#0c2b2e,#e4f6f4);--sub:light-dark(#3d5f62,#a5c9c7);--sol:light-dark(#ffd23f,#ffd23f);--rosa:light-dark(#c01f64,#ff86b7);--fio:light-dark(#bcd9d7,#1f4a4d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:Bangers,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0;letter-spacing:.02em}h2{font-size:clamp(32px,4.5vw,44px)}h3{font-size:18px;margin:0}
+h1,h2{font-family:'Fira Sans',sans-serif;font-weight:900;line-height:1.05;margin:0;letter-spacing:-.01em}h2{font-size:clamp(32px,4.5vw,44px)}h3{font-size:18px;margin:0}
 ul{list-style:none;margin:0;padding:0}p{margin:0}img{display:block;max-width:100%}
 header,nav,main,footer{padding-inline:max(16px,calc(50vw - 620px),4vw)}
 :focus-visible{outline:3px solid var(--rosa);outline-offset:2px}
