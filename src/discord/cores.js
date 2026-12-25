@@ -27,6 +27,9 @@ export function criarCores({ s }) {
             name: nomeDoCargo(c), colors: { primaryColor: c.cor, ...(degrade ? { secondaryColor: c.segunda } : {}) },
             permissions: [], hoist: false, mentionable: false, reason: 'Cores do /cores',
           });
+          // Cargo novo nasce no fim da lista. Vai para junto das outras cores, senão um cargo colorido de cima esconderia a dele.
+          const altura = Math.max(0, ...Object.keys(CORES).map((x) => existentes.get(guardados[x])).filter((r) => r?.editable && r.id !== cargo.id).map((r) => r.position));
+          if (altura > cargo.position) await cargo.setPosition(altura).catch((erro) => console.error('[cores] não consegui mover o cargo:', erro.message));
         }
         cargos[id] = cargo;
         if (guardados[id] !== cargo.id) { guardados[id] = cargo.id; mudou = true; await s.guardarCargosDeCor(guardados); }

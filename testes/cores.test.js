@@ -23,20 +23,20 @@ function pessoa(g, valor) {
   return i;
 }
 
-test('cria os 10 cargos uma vez, sem permissão, e refaz o que for apagado', async (t) => {
+test('cria os 13 cargos uma vez, sem permissão, e refaz o que for apagado', async (t) => {
   const { s } = await montar(t);
   const c = criarCores({ s });
   const g = novo();
   await Promise.all([c.prepararCargos(g), c.prepararCargos(g), c.prepararCargos(g)]);
-  assert.equal(g.criados.length, 10);
+  assert.equal(g.criados.length, 13);
   assert.ok(g.criados.every((d) => d.permissions.length === 0 && !d.hoist && !d.mentionable && d.colors.primaryColor && !d.colors.secondaryColor));
   g.lista.delete((await s.lerCargosDeCor()).uva);
   assert.equal((await c.prepararCargos(g)).mudou, true);
-  assert.equal(g.criados.length, 11);
+  assert.equal(g.criados.length, 14);
   assert.equal((await c.prepararCargos(g)).mudou, false);
   await s.guardarCargosDeCor({});
   await criarCores({ s }).prepararCargos(g);
-  assert.equal(g.criados.length, 11, 'reaproveita os que já existem');
+  assert.equal(g.criados.length, 14, 'reaproveita os que já existem');
 });
 
 test('não adota um cargo de mesmo nome que dê poder', async (t) => {
@@ -85,4 +85,19 @@ test('explica o que falta: permissão ou posição do cargo', async (t) => {
   await c.prepararCargos(g);
   g.lista.forEach((r) => { r.editable = false; });
   await assert.rejects(c.escolher(pessoa(g, 'uva')), /acima do meu cargo/);
+});
+
+test('cor nova vai para junto das que já existem, e uma falha ao mover não atrapalha', async (t) => {
+  const { s } = await montar(t);
+  const g = novo();
+  const c = criarCores({ s });
+  const { cargos } = await c.prepararCargos(g);
+  for (const r of Object.values(cargos)) r.position = 8;
+  const movidos = [];
+  const criar = g.roles.create;
+  g.roles.create = async (d) => { const r = await criar(d); r.setPosition = async (p) => { movidos.push([r.name, p]); if (r.name.includes('Noel')) throw new Error('sem permissão'); r.position = p; }; return r; };
+  for (const id of ['noel', 'pinheiro', 'panetone']) g.lista.delete(cargos[id].id);
+  const depois = await c.prepararCargos(g);
+  assert.deepEqual(movidos, [['🎅 Noel', 8], ['🎄 Pinheiro', 8], ['🍞 Panetone', 8]]);
+  assert.ok(depois.cargos.noel && depois.cargos.panetone.position === 8);
 });

@@ -1,6 +1,6 @@
 {
   "name": "projectclubbot",
-  "version": "0.26.0",
+  "version": "0.26.1",
   "private": true,
   "description": "Bot do Project Club: perfis personalizados no estilo das redes sociais antigas",
   "type": "module",
