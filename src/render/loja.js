@@ -14,10 +14,10 @@ export const A = 900;
 const TINTA = '#3b2014';
 const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
 
-function parede(c) {
-  c.fillStyle = '#fbe7bf'; c.fillRect(0, 0, L, A);
+function parede(c, h = A) {
+  c.fillStyle = '#fbe7bf'; c.fillRect(0, 0, L, h);
   c.fillStyle = '#f7dca9';
-  for (let x = 0; x < L; x += 80) c.fillRect(x, 0, 40, A);
+  for (let x = 0; x < L; x += 80) c.fillRect(x, 0, 40, h);
 }
 
 /** Toldo listrado com a placa e o saldo. */
@@ -70,6 +70,7 @@ function etiqueta(c, x, y, item, meu, k = 1) {
   c.save();
   c.font = fonte('inter', 30 * k, true);
   c.textBaseline = 'middle';
+  c.textAlign = 'left';
   const icone = meu ? 0 : 44 * k;
   const w = c.measureText(texto).width + icone + 40 * k;
   const h = 54 * k;
@@ -107,9 +108,10 @@ function lata(c, x, y, w, cor) {
 /** previas: { 'tema:id': png do perfil da pessoa nesse tema } */
 export async function desenharVitrine({ moedas, gemas, compras, previas }) {
   carregarFontes();
-  const tela = createCanvas(L, A);
+  const alto = 1264;
+  const tela = createCanvas(L, alto);
   const c = tela.getContext('2d');
-  parede(c);
+  parede(c, alto);
 
   // ---------- prateleira dos temas ----------
   const temas = itensDaLoja('tema');
@@ -136,30 +138,62 @@ export async function desenharVitrine({ moedas, gemas, compras, previas }) {
     etiqueta(c, meio + lw + 100, yT + 67, item, compras.includes(item), 0.86);
   }
 
-  // ---------- prateleira das cores ----------
-  const cores = itensDaLoja('cor');
-  const yC = 780;
-  madeira(c, yC, A - yC);
-  const pc = (L - 96) / cores.length;
-  cores.forEach((item, i) => {
-    const cor = CORES[item.split(':')[1]];
-    const x = 48 + pc * (i + 0.5);
-    lata(c, x - 66, yC + 4, 112, hex(cor.cor));
+  // ---------- prateleiras das cores: as de sempre e as de época ----------
+  const cores = itensDaLoja('cor').map((item) => ({ item, cor: CORES[item.split(':')[1]] }));
+  const nomeDaCor = (nome, x, y, larg) => {
+    let t = 25;
+    while (t > 18 && (c.font = fonte('inter', t, true)) && c.measureText(nome).width > larg) t--;
+    c.fillText(encurtar(c, nome, larg), x, y);
+  };
+  const deSempre = cores.filter((x) => !x.cor.epoca);
+  const y1 = 780;
+  madeira(c, y1, 74);
+  const p1 = (L - 96) / deSempre.length;
+  deSempre.forEach(({ item, cor }, i) => {
+    const x = 48 + p1 * (i + 0.5);
+    lata(c, x - 66, y1 + 4, 112, hex(cor.cor));
     c.textAlign = 'left';
     c.fillStyle = TINTA;
-    let t = 25;
-    while (t > 18 && (c.font = fonte('inter', t, true)) && c.measureText(cor.nome).width > pc - 152) t--;
-    c.fillText(encurtar(c, cor.nome, pc - 152), x + 6, yC - 88);
+    nomeDaCor(cor.nome, x + 6, y1 - 88, p1 / 2 - 12);
     c.font = fonte('inter', 20);
-    c.fillText('cor do nome', x + 6, yC - 58);
-    etiqueta(c, x, yC + 36, item, compras.includes(item), 0.78);
+    c.fillText('cor do nome', x + 6, y1 - 58);
+    etiqueta(c, x, y1 + 37, item, compras.includes(item), 0.78);
+  });
+
+  // Uma placa para cada festa, com as latas dela embaixo.
+  const festas = Object.entries(Object.groupBy(cores.filter((x) => x.cor.epoca), (x) => x.cor.epoca));
+  const y2 = 1096;
+  madeira(c, y2, alto - y2);
+  const p2 = (L - 60) / festas.length;
+  festas.forEach(([festa, lista], f) => {
+    const x0 = 30 + p2 * f;
+    c.save();
+    c.font = fonte('cartaz', 34);
+    c.textAlign = 'center';
+    const w = c.measureText(festa).width + 56;
+    c.shadowColor = 'rgba(59,32,20,.4)'; c.shadowBlur = 8; c.shadowOffsetY = 4;
+    cx(c, x0 + p2 / 2 - w / 2, 874, w, 52, 10); pinta(c, TINTA);
+    c.shadowColor = 'transparent';
+    c.fillStyle = '#ffd23f';
+    c.fillText(festa, x0 + p2 / 2, 901);
+    c.restore();
+    if (f) { c.fillStyle = 'rgba(59,32,20,.22)'; c.fillRect(x0 - 2, 884, 4, y2 - 896); }
+    const passo = (p2 - 24) / lista.length;
+    lista.forEach(({ item, cor }, i) => {
+      const x = x0 + 12 + passo * (i + 0.5);
+      lata(c, x, y2 + 4, 106, hex(cor.cor));
+      c.textAlign = 'center';
+      c.fillStyle = '#ffffff';
+      nomeDaCor(cor.nome, x, y2 + 34, passo - 10);
+      etiqueta(c, x, y2 + 80, item, compras.includes(item), 0.78);
+    });
   });
 
   // ---------- como ganhar ----------
   c.fillStyle = '#ffffff';
   c.textAlign = 'center';
   c.font = fonte('inter', 23);
-  c.fillText(`Nível novo: ${GANHOS.moedasPorNivel} moedas  ·  A cada ${GANHOS.niveisPorGema} níveis: 1 gema  ·  Conquista: ${GANHOS.gemasPorConquista} gema  ·  Bônus do dia: ${GANHOS.bonusDoDia} moedas`, L / 2, A - 26);
+  c.fillText(`Nível novo: ${GANHOS.moedasPorNivel} moedas  ·  A cada ${GANHOS.niveisPorGema} níveis: 1 gema  ·  Conquista: ${GANHOS.gemasPorConquista} gema  ·  Bônus do dia: ${GANHOS.bonusDoDia} moedas`, L / 2, alto - 26);
   toldo(c, { moedas, gemas });
   return tela.encode('png');
 }

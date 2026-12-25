@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Collection, PermissionsBitField } from 'discord.js';
 import { CORES } from '../src/cores.js';
+import { PRECOS } from '../src/loja.js';
 import { criarCores } from '../src/discord/cores.js';
 import { ANA, montar } from './apoio.js';
 
@@ -23,20 +24,20 @@ function pessoa(g, valor) {
   return i;
 }
 
-test('cria os 13 cargos uma vez, sem permissão, e refaz o que for apagado', async (t) => {
+test('cria os 19 cargos uma vez, sem permissão, e refaz o que for apagado', async (t) => {
   const { s } = await montar(t);
   const c = criarCores({ s });
   const g = novo();
   await Promise.all([c.prepararCargos(g), c.prepararCargos(g), c.prepararCargos(g)]);
-  assert.equal(g.criados.length, 13);
+  assert.equal(g.criados.length, 19);
   assert.ok(g.criados.every((d) => d.permissions.length === 0 && !d.hoist && !d.mentionable && d.colors.primaryColor && !d.colors.secondaryColor));
   g.lista.delete((await s.lerCargosDeCor()).uva);
   assert.equal((await c.prepararCargos(g)).mudou, true);
-  assert.equal(g.criados.length, 14);
+  assert.equal(g.criados.length, 20);
   assert.equal((await c.prepararCargos(g)).mudou, false);
   await s.guardarCargosDeCor({});
   await criarCores({ s }).prepararCargos(g);
-  assert.equal(g.criados.length, 14, 'reaproveita os que já existem');
+  assert.equal(g.criados.length, 20, 'reaproveita os que já existem');
 });
 
 test('não adota um cargo de mesmo nome que dê poder', async (t) => {
@@ -100,4 +101,9 @@ test('cor nova vai para junto das que já existem, e uma falha ao mover não atr
   const depois = await c.prepararCargos(g);
   assert.deepEqual(movidos, [['🎅 Noel', 8], ['🎄 Pinheiro', 8], ['🍞 Panetone', 8]]);
   assert.ok(depois.cargos.noel && depois.cargos.panetone.position === 8);
+});
+
+test('toda cor de época está à venda, e o menu do Discord comporta todas', () => {
+  for (const [id, c] of Object.entries(CORES)) if (c.epoca) assert.ok(PRECOS[`cor:${id}`], id);
+  assert.ok(Object.keys(CORES).length + 1 <= 25);
 });

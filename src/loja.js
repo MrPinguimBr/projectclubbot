@@ -11,6 +11,15 @@ export const PRECOS = {
   'cor:gelo': { moedas: 150 },
   'cor:rubi': { gemas: 2 },
   'cor:ouro': { gemas: 2 },
+  'cor:noel': { moedas: 150 },
+  'cor:pinheiro': { moedas: 150 },
+  'cor:panetone': { moedas: 150 },
+  'cor:champanhe': { moedas: 150 },
+  'cor:fogos': { moedas: 150 },
+  'cor:meianoite': { moedas: 150 },
+  'cor:abobora': { moedas: 150 },
+  'cor:fantasma': { moedas: 150 },
+  'cor:zumbi': { moedas: 150 },
 };
 export const GANHOS = { moedasPorNivel: 100, niveisPorGema: 5, gemasPorConquista: 1, bonusDoDia: 20 };
 
