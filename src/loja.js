@@ -17,9 +17,6 @@ export const PRECOS = {
   'cor:champanhe': { moedas: 150 },
   'cor:fogos': { moedas: 150 },
   'cor:meianoite': { moedas: 150 },
-  'cor:abobora': { moedas: 150 },
-  'cor:fantasma': { moedas: 150 },
-  'cor:zumbi': { moedas: 150 },
 };
 export const GANHOS = { moedasPorNivel: 100, niveisPorGema: 5, gemasPorConquista: 1, bonusDoDia: 20 };
 

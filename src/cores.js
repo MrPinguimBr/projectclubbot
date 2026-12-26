@@ -16,7 +16,4 @@ export const CORES = {
   champanhe: { nome: 'Champanhe', emoji: '🥂', cor: 0xf3e0ae, segunda: 0xffffff, epoca: 'Ano Novo' },
   fogos: { nome: 'Fogos', emoji: '🎆', cor: 0xff45c0, segunda: 0x4fc3ff, epoca: 'Ano Novo' },
   meianoite: { nome: 'Meia-noite', emoji: '🌃', cor: 0x6b7cff, segunda: 0xffe08a, epoca: 'Ano Novo' },
-  abobora: { nome: 'Abóbora', emoji: '🎃', cor: 0xe8640c, segunda: 0x9a4dff, epoca: 'Halloween' },
-  fantasma: { nome: 'Fantasma', emoji: '👻', cor: 0xd5cdf2, segunda: 0xffffff, epoca: 'Halloween' },
-  zumbi: { nome: 'Zumbi', emoji: '🧟', cor: 0x9db14a, segunda: 0x5f8f6b, epoca: 'Halloween' },
 };

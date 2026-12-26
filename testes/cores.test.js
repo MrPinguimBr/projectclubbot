@@ -24,20 +24,20 @@ function pessoa(g, valor) {
   return i;
 }
 
-test('cria os 19 cargos uma vez, sem permissão, e refaz o que for apagado', async (t) => {
+test('cria os 16 cargos uma vez, sem permissão, e refaz o que for apagado', async (t) => {
   const { s } = await montar(t);
   const c = criarCores({ s });
   const g = novo();
   await Promise.all([c.prepararCargos(g), c.prepararCargos(g), c.prepararCargos(g)]);
-  assert.equal(g.criados.length, 19);
+  assert.equal(g.criados.length, 16);
   assert.ok(g.criados.every((d) => d.permissions.length === 0 && !d.hoist && !d.mentionable && d.colors.primaryColor && !d.colors.secondaryColor));
   g.lista.delete((await s.lerCargosDeCor()).uva);
   assert.equal((await c.prepararCargos(g)).mudou, true);
-  assert.equal(g.criados.length, 20);
+  assert.equal(g.criados.length, 17);
   assert.equal((await c.prepararCargos(g)).mudou, false);
   await s.guardarCargosDeCor({});
   await criarCores({ s }).prepararCargos(g);
-  assert.equal(g.criados.length, 20, 'reaproveita os que já existem');
+  assert.equal(g.criados.length, 17, 'reaproveita os que já existem');
 });
 
 test('não adota um cargo de mesmo nome que dê poder', async (t) => {
@@ -106,4 +106,22 @@ test('cor nova vai para junto das que já existem, e uma falha ao mover não atr
 test('toda cor de época está à venda, e o menu do Discord comporta todas', () => {
   for (const [id, c] of Object.entries(CORES)) if (c.epoca) assert.ok(PRECOS[`cor:${id}`], id);
   assert.ok(Object.keys(CORES).length + 1 <= 25);
+});
+
+test('cor que saiu do bot: apaga só o cargo dela, e tenta de novo se não conseguir', async (t) => {
+  const { s } = await montar(t);
+  const g = novo();
+  const c = criarCores({ s });
+  await c.prepararCargos(g);
+  const apagados = [];
+  const velho = (name, d) => { const r = g.cargo({ name, ...d }); r.delete = async () => { apagados.push(name); g.lista.delete(r.id); }; return r; };
+  const [zumbi, alto, poder, alheio] = [velho('🧟 Zumbi'), velho('👻 Fantasma', { editable: false }), velho('Staff', { permissions: ['BanMembers'] }), velho('🎃 Abóbora')];
+  await s.guardarCargosDeCor({ ...await s.lerCargosDeCor(), zumbi: zumbi.id, fantasma: alto.id, x: poder.id });
+  assert.equal((await c.prepararCargos(g)).mudou, true);
+  assert.deepEqual(apagados, ['🧟 Zumbi']);
+  assert.ok(g.lista.has(poder.id) && g.lista.has(alheio.id), 'não mexe em cargo com poder nem no que não é dele');
+  alto.editable = true;
+  await c.prepararCargos(g);
+  assert.deepEqual(apagados, ['🧟 Zumbi', '👻 Fantasma']);
+  assert.deepEqual(Object.keys(await s.lerCargosDeCor()).sort(), Object.keys(CORES).sort());
 });

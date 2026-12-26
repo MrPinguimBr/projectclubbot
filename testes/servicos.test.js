@@ -429,3 +429,13 @@ test('tema que saiu da loja: devolve o que foi pago, avisa e o perfil volta ao t
   const p = await s.perfil(ANA);
   assert.deepEqual([p.tema, p.ouvindo, p.blocos[0].id], ['janela', undefined, 'clubes']);
 });
+
+test('cores de Halloween: quem comprou recebe as moedas de volta, uma vez', async (t) => {
+  const { s, bd } = await montar(t);
+  await s.mudarCarteira(STAFF, ANA, { moedas: 10 });
+  await bd.q(`insert into compras (membro, item, moedas, gemas, comprado_em) values ($1, 'cor:zumbi', 150, 0, now()), ($1, 'cor:abobora', 150, 0, now()), ($1, 'cor:noel', 150, 0, now())`, [ANA]);
+  for (let k = 0; k < 2; k++) await bd.tx((q) => q.exec(readFileSync(new URL('../src/banco/migracoes/015_sem_halloween.sql', import.meta.url), 'utf8')));
+  assert.equal((await s.verCarteira(ANA)).moedas, 310);
+  assert.deepEqual(await s.comprasDe(ANA), ['cor:noel']);
+  assert.equal((await s.listarAvisos(ANA)).filter((a) => /Halloween.*300 moedas/.test(a.texto)).length, 1);
+});

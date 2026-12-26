@@ -34,6 +34,17 @@ export function criarCores({ s }) {
         cargos[id] = cargo;
         if (guardados[id] !== cargo.id) { guardados[id] = cargo.id; mudou = true; await s.guardarCargosDeCor(guardados); }
       }
+      // Cor que saiu do bot: apaga o cargo que ele criou, senão quem usa fica preso nela. Só pelo ID guardado, e nunca um cargo com poder.
+      for (const id of Object.keys(guardados).filter((x) => !Object.hasOwn(CORES, x))) {
+        const velho = existentes.get(guardados[id]);
+        if (velho && velho.permissions.bitfield === 0n && !Object.values(cargos).some((c) => c.id === velho.id)) {
+          if (!pode || !velho.editable) { console.error(`[cores] não consegui apagar o cargo ${velho.name}: ele está acima do meu ou me falta permissão.`); continue; }
+          try { await velho.delete('Essa cor saiu do /cores'); } catch (erro) { console.error('[cores]', velho.name, erro.message); continue; }
+        }
+        delete guardados[id];
+        mudou = true;
+        await s.guardarCargosDeCor(guardados);
+      }
       return { cargos, mudou };
     });
     vez = feito.catch(() => {});
