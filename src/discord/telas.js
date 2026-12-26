@@ -6,6 +6,7 @@ import {
 } from 'discord.js';
 import { CORES } from '../cores.js';
 import { GANHOS, PRECOS, itensDaLoja, nomeDoItem, quantia } from '../loja.js';
+import { DIARIO, MEGA, RARIDADES, SEQUENCIA } from '../baus.js';
 import { FIGURAS_MEMORIA, JOGOS, LADO, LADO_MEMORIA, LETRAS, PISTAS, PREMIO_MAXIMO, nomeDaCarta, nomeDaCasa } from '../jogos.js';
 import { IMAGENS, LIMITES } from '../perfil.js';
 import { BLOCOS, CONQUISTAS, FONTES, MOLDURAS, TEMAS } from '../render/catalogo.js';
@@ -279,6 +280,31 @@ export function telaItemDaLoja(item, estado, png, nota) {
   });
 }
 
+// ---------- baú diário ----------
+const faixa = ([a, b], nome) => (a === b ? quantia({ [nome]: a }) : `${a.toLocaleString('pt-BR')} a ${quantia({ [nome]: b })}`);
+const tabelaDeBaus = (tabela) => Object.entries(tabela).map(([id, b]) => `• **${RARIDADES[id].nome}** (${b.peso}%): ${faixa(b.moedas, 'moedas')}${b.chance === 100 ? ` e ${faixa(b.gemas, 'gemas')}` : `, com ${b.chance}% de chance de vir ${faixa(b.gemas, 'gemas')}`}`).join('\n');
+export const AJUDA_DOS_BAUS = [
+  `**Baú diário**\nUm por dia, de graça. A raridade é sorteada na hora de abrir.\n${tabelaDeBaus(DIARIO)}`,
+  `**Mega-baú**\nAbra o baú diário ${SEQUENCIA} dias seguidos para ganhar um. Se pular um dia, a contagem recomeça. O mega-baú que você já ganhou fica guardado até você abrir.\n${tabelaDeBaus(MEGA)}`,
+  'O dia vira à meia-noite, no horário de Brasília.',
+].join('\n\n');
+
+export function telaBau(estado, momento, bau, png) {
+  const qual = bau && `${bau.mega ? 'Mega-baú' : 'Baú'} ${RARIDADES[bau.raridade].nome.toLowerCase()}`;
+  const trilha = `Trilha: ${estado.feitos} de ${SEQUENCIA} dias.${estado.megas ? ` Mega-baús para abrir: ${estado.megas}.` : ''}`;
+  const botoes = momento === 'suspense' ? [] : [
+    ...(estado.podeAbrir ? [botao('bau:abrir', 'Abrir o baú de hoje', Success)] : []),
+    ...(estado.megas ? [botao(`bau:mega:${estado.megasAbertos}`, estado.megas === 1 ? 'Abrir o mega-baú' : `Abrir mega-baú (${estado.megas})`, Danger)] : []),
+    botao('bau:ajuda', 'Chances e prêmios'),
+  ];
+  return quadro({
+    cor: bau ? parseInt(RARIDADES[bau.raridade].cor.slice(1), 16) : 0x1b2145, png, nome: 'bau.png',
+    descricao: `${momento === 'pronto' ? 'O baú de hoje está esperando.' : momento === 'suspense' ? `${qual}, abrindo.` : `${qual} aberto: ${quantia(bau)}.`} ${trilha}`,
+    texto: momento === 'suspense' || estado.podeAbrir ? undefined : `Próximo baú ${quando(estado.vira)}`,
+    linhas: botoes.length ? [linha(...botoes)] : [],
+  });
+}
+
 // ---------- missões ----------
 export const AJUDA_DAS_MISSOES = [
   '**Como funcionam as missões**',
@@ -404,7 +430,7 @@ export function telaPrivacidade(m, bloqueados, xpLigado = true) {
       `**Resumo por mensagem direta:** ${m.dm_ligada ? 'ligado, no máximo um por dia.' : 'desligado.'}`,
       `**Níveis e XP:** ${xpLigado ? 'ligado. Conto quantas mensagens você manda e seus minutos em call.' : 'desligado. Não conto nada seu.'}`,
       '',
-      'Eu guardo seu ID, nome, perfil, imagens, recados, depoimentos, amigos, clube, conquistas, XP, moedas, gemas, compras, partidas dos minigames, missões, bloqueios, visitas (30 dias) e avisos (60 dias). Não leio o texto das conversas. Se você sair, seu perfil some na hora e é apagado em 30 dias.',
+      'Eu guardo seu ID, nome, perfil, imagens, recados, depoimentos, amigos, clube, conquistas, XP, moedas, gemas, compras, partidas dos minigames, missões, baús, bloqueios, visitas (30 dias) e avisos (60 dias). Não leio o texto das conversas. Se você sair, seu perfil some na hora e é apagado em 30 dias.',
       'Denúncias e ações da staff ficam por 180 dias, mesmo que você apague os seus dados.',
     ].join('\n'),
     components: [

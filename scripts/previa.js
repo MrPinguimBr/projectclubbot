@@ -100,6 +100,18 @@ if (!cheio) {
   writeFileSync('previas/clube-cheio.png', await desenharClube({ nome: 'W'.repeat(32), foto: clubes[3].foto, pessoas: gente(57) }));
   writeFileSync('previas/clube-vazio.png', await desenharClube({ ...clubes[1], pessoas: [] }));
   writeFileSync('previas/suporte.png', await desenharBalcao());
+  const { desenharBau } = await import('../src/render/baus.js');
+  const { RARIDADES } = await import('../src/baus.js');
+  const doBau = { moedas: 1240, gemas: 3, podeAbrir: false, feitos: 3, megas: 0 };
+  writeFileSync('previas/bau.png', await desenharBau({ ...doBau, podeAbrir: true, feitos: 2 }, 'pronto'));
+  for (const [n, raridade] of Object.keys(RARIDADES).entries()) {
+    const bau = { raridade, moedas: [32, 55, 98, 164, 320, 875][n], gemas: [0, 1, 1, 2, 3, 7][n] };
+    writeFileSync(`previas/bau-${raridade}-fechado.png`, await desenharBau(doBau, 'suspense', bau));
+    writeFileSync(`previas/bau-${raridade}.png`, await desenharBau(doBau, 'aberto', bau));
+  }
+  const cheia = { ...doBau, feitos: 5, megas: 1 };
+  writeFileSync('previas/bau-mega-fechado.png', await desenharBau(cheia, 'suspense', { raridade: 'mitico', mega: true }));
+  writeFileSync('previas/bau-mega.png', await desenharBau({ ...cheia, megas: 0 }, 'aberto', { raridade: 'ultralendario', moedas: 1500, gemas: 10, mega: true }));
   const { diariasDe, semanaisDe, comunitariaDe } = await import('../src/missoes.js');
   const grupo = (lista, partes, gemas) => ({ gemas, fechou: partes.every((p) => p === 1), lista: lista.map((q, n) => ({ ...q, feita: partes[n] === 1, valor: Math.floor(q.alvo * partes[n]) })) });
   const comum = { ajuda: 10, moedas: 100, gemas: 1, meta: 1280, texto: comunitariaDe('2026-12-21').texto(1280) };

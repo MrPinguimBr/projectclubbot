@@ -379,3 +379,10 @@ Nomes de arquivos e tabelas, desenho exato dos temas e das molduras, quais fonte
 - O fundo não é uma peça solta do tema: ele passa pelo mesmo tratamento do banner (tom, retícula, linhas de monitor), ganha a cor do tema por cima (`veu`, em `src/render/catalogo.js`) e a estampa. Ao trocar de tema, a mesma foto muda de cara.
 - No Mensageiro, vira papel de parede da conversa. No Teatro, vira o cenário do palco.
 - A foto própria aparece no perfil da pessoa e na lista de amigos dos outros. Nos clubes e na loja, continua a do Discord.
+
+## Baú diário (0.28.0)
+
+- `/bau-diario`: um baú por dia, de graça, em seis raridades. O prêmio cai na carteira antes de a tela mostrar o baú fechado e, 1,8 segundo depois, aberto.
+- 5 dias seguidos rendem um mega-baú, com raridade própria e prêmios maiores. Ele fica guardado. Pular um dia volta a trilha ao começo.
+- As chances aparecem na própria tela e em **Chances e prêmios**. Baú não se compra.
+- As artes são do dono do servidor, reduzidas para 640 por 640.

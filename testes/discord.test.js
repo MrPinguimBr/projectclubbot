@@ -17,7 +17,7 @@ async function palco(t, extra = {}) {
   const base = await montar(t);
   const paraStaff = [];
   if (extra.discord) extra = { ...extra, suporte: criarSuporte({ s: base.s, acharCanal: extra.discord.acharCanal, avisarStaff: async (m) => paraStaff.push(conferir(m)) }) };
-  const tratar = criarInteracoes({
+  const tratar = criarInteracoes({ suspense: 0,
     s: base.s, galeria: criarGaleria(base.s, { buscar: async () => { throw new Error('sem rede'); }, desenhar: async () => createCanvas(16, 9).toBuffer('image/png'), ...extra }),
     config: { guildId: GUILD, staffRoleId: CARGO }, avisarStaff: async (m) => paraStaff.push(conferir(m)), ...extra,
   });
@@ -26,7 +26,7 @@ async function palco(t, extra = {}) {
     const saidas = [];
     const pessoa = (uid) => ({ id: uid, displayName: { [ANA]: 'Ana', [BIA]: 'Bia' }[uid] ?? 'Staff', user: { bot: false }, joinedAt: new Date('2025-01-01'), displayAvatarURL: () => 'https://cdn.discordapp.com/a.png' });
     // As telas de clubes, da loja e dos minigames são V2; o perfil, que abre um clube, não.
-    const telaV2 = !publica && /^(clu|loj|jog|mis):/.test(id ?? '');
+    const telaV2 = !publica && /^(clu|loj|jog|mis|bau):/.test(id ?? '');
     const i = {
       customId: id, commandName: comando, values: valores, guildId: GUILD, guild: { ownerId: STAFF, ...extra.discord?.servidor }, user: { id: quem }, deferred: false, replied: false,
       member: { ...pessoa(quem), roles: { cache: new Map(quem === STAFF ? [[CARGO, 1]] : []) } }, memberPermissions: new PermissionsBitField(),
@@ -80,7 +80,7 @@ const ehPremio = (r) => r.content?.startsWith('🏅');
 const ultimo = (s) => s.filter((r) => !ehPremio(r)).at(-1);
 
 test('os comandos são válidos e sem nomes repetidos', () => {
-  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 21);
+  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 22);
 });
 
 test('texto de membro não vira link disfarçado nem marcação', () => {
@@ -586,4 +586,29 @@ test('imagem de quem é novo espera a staff; até lá vale a do Discord', async 
   assert.deepEqual([(await s.dadosDoDesenho(NOVO)).papel, (await s.dadosDoDesenho(BIA)).top8[0].foto], [null, null]);
   await s.aprovarImagem(STAFF, id);
   assert.ok((await s.dadosDoDesenho(NOVO)).papel && (await s.dadosDoDesenho(BIA)).top8[0].foto);
+});
+
+test('baú diário: abre com suspense, não abre de novo e entrega o mega', async (t) => {
+  const { agir, s, bd } = await palco(t);
+  const ids = (m) => todos(m.components.map((c) => c.toJSON?.() ?? c)).filter((c) => c.custom_id).map((c) => c.custom_id);
+  const telas = (saidas) => saidas.filter((x) => x.tipo === 'edit');
+  const inicio = await agir(ANA, { comando: 'bau-diario' });
+  assert.equal(inicio[0].so_eu, true);
+  assert.deepEqual(ids(telas(inicio).at(-1)), ['bau:abrir', 'bau:ajuda']);
+  const abriu = telas(await agir(ANA, { id: 'bau:abrir' }));
+  assert.equal(abriu.length, 2);
+  assert.match(abriu[0].alt, /abrindo/);
+  assert.deepEqual(ids(abriu[0]), [], 'sem botões durante o suspense');
+  assert.match(abriu[1].alt, /aberto: \d+ moedas/);
+  assert.deepEqual(ids(abriu[1]), ['bau:ajuda']);
+  const antes = await s.verCarteira(ANA);
+  assert.equal(telas(await agir(ANA, { id: 'bau:abrir' })).length, 1, 'clique repetido só mostra o de hoje');
+  assert.deepEqual(await s.verCarteira(ANA), antes);
+  await bd.q('update baus set megas = 2 where membro = $1', [ANA]);
+  assert.ok(ids(telas(await agir(ANA, { comando: 'bau-diario' })).at(-1)).includes('bau:mega:0'));
+  const mega = telas(await agir(ANA, { id: 'bau:mega:0' }));
+  assert.match(mega[1].alt, /Mega-baú .* aberto/);
+  assert.ok(ids(mega[1]).includes('bau:mega:1'));
+  const ajuda = (await agir(ANA, { id: 'bau:ajuda' })).find((x) => x.tipo === 'edit').content;
+  assert.ok(ajuda.length <= 2000 && /Ultralendário\*\* \(1%\)/.test(ajuda));
 });

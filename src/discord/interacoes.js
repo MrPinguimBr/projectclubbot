@@ -12,7 +12,7 @@ const SO_EU = MessageFlags.Ephemeral;
  * Liga os cliques e comandos às regras.
  * Todo clique é tratado como pedido de quem clicou: o texto do botão nunca prova permissão.
  */
-export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, musica, suporte, entrada, estrelas, cores = criarCores({ s }), buscar = fetch }) {
+export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, musica, suporte, entrada, estrelas, cores = criarCores({ s }), buscar = fetch, suspense = 1800 }) {
   const ficha = (membro) => ({
     id: membro.id, nome: membro.displayName, avatar: membro.displayAvatarURL({ extension: 'png', size: 256, forceStatic: true }), entrouEm: membro.joinedAt,
   });
@@ -106,6 +106,21 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
     const estado = await s.abrirLoja(i.user.id);
     await i.editReply(t.telaItemDaLoja(item, estado, await galeria.item(i.user.id, item, estado), nota));
   }
+  /** Mostra o baú: o que acabou de abrir, o de hoje ou o que está esperando. */
+  async function telaDoBau(i, momento, bau) {
+    const estado = await s.verBau(i.user.id);
+    // O saldo de antes, para não contar o prêmio antes da hora.
+    if (momento === 'suspense') { estado.moedas -= bau.moedas; estado.gemas -= bau.gemas; }
+    const [qual, x] = momento ? [momento, bau] : estado.ultimo ? ['aberto', estado.ultimo] : ['pronto', null];
+    await i.editReply(t.telaBau(estado, qual, x, await galeria.bau(estado, qual, x)));
+  }
+  /** Fechado primeiro, aberto depois. O prêmio já está na carteira antes da primeira tela. */
+  async function abrirComSuspense(i, bau) {
+    if (!bau) return telaDoBau(i); // clique repetido
+    await telaDoBau(i, 'suspense', bau);
+    await new Promise((r) => { setTimeout(r, suspense); });
+    await telaDoBau(i, 'aberto', bau);
+  }
   const minigames = async (i) => { const estado = await s.verMinigames(i.user.id); await i.editReply(t.telaMinigames(estado, await galeria.menuDeJogos(estado))); };
   const missoes = async (i) => { const estado = await s.verMissoes(i.user.id); await i.editReply(t.telaMissoes(estado, await galeria.missoes(estado))); };
   async function partida(i, v) {
@@ -137,6 +152,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
     async ranking(i) { await i.deferReply(); await i.editReply(t.telaRanking(await s.ranking(), await s.verNivel(i.user.id), i.user.id)); },
     cores: (i) => cores.abrir(i),
     loja: async (i) => { await i.deferReply({ flags: SO_EU }); await loja(i); },
+    'bau-diario': async (i) => { await i.deferReply({ flags: SO_EU }); await telaDoBau(i); },
     missoes: async (i) => { await i.deferReply({ flags: SO_EU }); await missoes(i); },
     minigames: async (i) => { await i.deferReply({ flags: SO_EU }); await minigames(i); },
     ...musica?.comandos,
@@ -375,6 +391,11 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
         await s.editar(eu(i), (p) => aplicarTema(p, id));
         return editor(i, { aba: 'tema', nota: `${nomeDoItem(`tema:${id}`)} aplicado. Clique em Salvar para todo mundo ver.` });
       },
+    },
+    bau: {
+      abrir: async (i) => { await i.deferUpdate(); await abrirComSuspense(i, await s.abrirBau(eu(i))); },
+      mega: async (i, abertos) => { await i.deferUpdate(); const bau = await s.abrirMega(eu(i), abertos); await abrirComSuspense(i, bau && { ...bau, mega: true }); },
+      ajuda: async (i) => { await i.deferReply({ flags: SO_EU }); await dizer(i, t.AJUDA_DOS_BAUS); },
     },
     mis: {
       abrir: async (i) => { await i.deferUpdate(); await missoes(i); },

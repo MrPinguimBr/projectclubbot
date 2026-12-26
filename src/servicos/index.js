@@ -4,6 +4,7 @@ import { criarColecao } from './colecao.js';
 import { criarServicosDoSuporte } from './suporte.js';
 import { criarServicosDaCarteira } from './carteira.js';
 import { criarServicosDeNiveis } from './niveis.js';
+import { criarServicosDosBaus } from './baus.js';
 import { criarServicosDosMinigames } from './minigames.js';
 import { criarServicosDasMissoes } from './missoes.js';
 import { criarServicosDoPainel } from './painel.js';
@@ -88,6 +89,7 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
   const projectNet = criarServicosDoProjectNet(bd, { um, agora, registrar: (...a) => registrar(...a) });
   const suporte = criarServicosDoSuporte(bd, { um, agora, registrar: (...a) => registrar(...a) });
   const carteira = criarServicosDaCarteira(bd, { um, membro, avisar, exigirAtivo, agora, hoje, registrar: (...a) => registrar(...a) });
+  const baus = criarServicosDosBaus(bd, { um, membro, exigirAtivo, hoje, sortear, somar: carteira.somar });
   const minigames = criarServicosDosMinigames(bd, { um, membro, exigirAtivo, hoje, sortear, somar: carteira.somar });
   const missoes = criarServicosDasMissoes(bd, { um, membro, avisar, hoje, agora, somar: carteira.somar });
   const colecao = criarColecao(bd, { agora, um, membro, exigirAtivo, avisar, somar: carteira.somar });
@@ -503,6 +505,7 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
       carteira: await carteira.verCarteira(id),
       compras: await t('select item, moedas, gemas, comprado_em from compras where membro = $1 order by comprado_em'),
       // O estado de uma partida aberta mostraria a resposta.
+      baus: await t('select ultimo_dia, sequencia, abertos, ultimo, megas, megas_abertos, ultimo_mega from baus where membro = $1'),
       minigames: await t('select jogo, jogadas, vitorias from partidas where membro = $1 order by jogo'),
       missoes: await t('select periodo, metrica, valor from missoes_progresso where membro = $1 order by periodo, metrica'),
       premiosDeMissoes: await t('select periodo, missao, ganho_em from missoes_premios where membro = $1 order by ganho_em'),
@@ -625,7 +628,7 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
   }
 
   return {
-    ...colecao, ...painel, ...projectNet, ...suporte, ...niveis, ...carteira, ...minigames, ...missoes, lerCargosDeCor, guardarCargosDeCor, lerEntrada, definirEntrada, lerEstrelas, definirEstrelas, guardarBanner, limparPerfil,
+    ...colecao, ...painel, ...projectNet, ...suporte, ...niveis, ...carteira, ...minigames, ...missoes, ...baus, lerCargosDeCor, guardarCargosDeCor, lerEntrada, definirEntrada, lerEstrelas, definirEstrelas, guardarBanner, limparPerfil,
     garantirMembro, atualizarMembro, saiu, exigirAtivo, perfil, rascunho, editar, publicar, descartar, desfazer, dadosDoDesenho,
     guardarImagem, aprovarImagem, removerImagem, enviarRecado, listarRecados, lerItem, apagarRecado,
     enviarDepoimento, listarDepoimentos, proximoPendente, aceitarDepoimento, apagarDepoimento,

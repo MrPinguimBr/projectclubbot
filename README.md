@@ -50,6 +50,7 @@ O banco fica na pasta `dados/`. Não precisa instalar PostgreSQL.
 | `/clubes` | Mostra os clubes, entra, troca e sai. O dono do servidor também cria, edita e apaga |
 | `/cores` | Escolhe a cor do nome no servidor, por cargo |
 | `/loja` | Vende temas e cores por moedas e gemas, com prévia |
+| `/bau-diario` | Um baú por dia, com moedas e gemas, e um mega-baú a cada 5 dias seguidos |
 | `/missoes` | Missões do dia, da semana e da comunidade |
 | `/minigames` | Caça ao tesouro, palavra secreta, jogo da memória e blackjack, valendo moedas |
 | `/tocar` | Toca uma música na sua call: nome, link do Audius ou um MP3 |
@@ -98,6 +99,8 @@ São 402 desenhos, guardados em `src/projectnet` e vistos um a um antes de entra
 
 **Moedas e gemas:** aparecem no perfil. Cada nível rende 100 moedas, cada 5 níveis rendem 1 gema, cada conquista rende 1 gema e o bônus do dia, em `/loja`, dá 20 moedas. O dono também dá ou tira no painel web, em **Membros**. Preços e ganhos ficam em `src/loja.js`.
 
+**Baú diário:** `/bau-diario` abre um baú por dia, de graça, em seis raridades. Abrir 5 dias seguidos rende um mega-baú, que também sorteia raridade e fica guardado até a pessoa abrir. Pular um dia recomeça a contagem. Chances e prêmios ficam em `src/baus.js`, e as artes em `src/render/baus`.
+
 **Missões:** `/missoes` mostra 5 diárias, 4 semanais e 1 da comunidade. Todas pagam moedas. Fechar as 5 do dia dá 1 gema, e as 4 da semana, 2 gemas. Elas se revezam sozinhas: as diárias mudam à meia-noite e as semanais na segunda-feira, no horário de Brasília. O prêmio cai sem precisar resgatar. Mensagens e call contam igual ao XP, então quem desligou o XP não avança nessas duas.
 
 Na missão da comunidade, a meta cresce com quantas pessoas participaram na semana anterior. Cada pessoa conta até um quarto da meta, então ninguém cumpre sozinho, e quem fez a parte mínima ganha 100 moedas e 1 gema. Missões, metas e prêmios ficam em `src/missoes.js`.
@@ -125,6 +128,7 @@ npm run previa    # desenha os temas na pasta previas/
 | `src/servicos` | Regras do bot, sem nada do Discord |
 | `src/loja.js`, `src/cores.js` | O que a loja vende, preços, ganhos e as cores |
 | `src/estrelas.js` | Níveis de cada cargo de estrelas |
+| `src/baus.js` | Raridades, chances e prêmios dos baús |
 | `src/missoes.js` | Missões, metas e prêmios |
 | `src/jogos.js`, `src/palavras.js` | Regras, prêmios e limite dos minigames, e as palavras |
 | `src/render` | Desenho do perfil; `catalogo.js` tem os temas e as peças para criar outros |
