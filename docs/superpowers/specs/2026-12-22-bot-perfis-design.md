@@ -386,3 +386,12 @@ Nomes de arquivos e tabelas, desenho exato dos temas e das molduras, quais fonte
 - 5 dias seguidos rendem um mega-baú, com raridade própria e prêmios maiores. Ele fica guardado. Pular um dia volta a trilha ao começo.
 - As chances aparecem na própria tela e em **Chances e prêmios**. Baú não se compra.
 - As artes são do dono do servidor, reduzidas para 640 por 640.
+
+## Penguin Times (0.29.0)
+
+- `/jornal criar` e `/jornal corrigir`: só o dono do servidor (ou `DONO_ID`), conferido em cada clique. Existe um rascunho por vez, e ele fica salvo.
+- Sete partes, todas opcionais, em até duas páginas. O verso só existe com matéria do verso ou segredos; sem ele, as piadas vão para a capa.
+- A organização segue os jornais do Club Penguin que o dono mandou de referência. O desenho, o nome e o pinguim são próprios: nada do logo nem dos personagens originais.
+- O número da edição é dado ao postar. Se o envio falhar, ela volta a ser rascunho e o número não é gasto.
+- A mensagem não marca ninguém e tem o botão **Ler em texto**, que responde só para quem clicou.
+- As fotos ficam em `jornal_imagens`, separadas das imagens de perfil, e a foto trocada é apagada na hora.

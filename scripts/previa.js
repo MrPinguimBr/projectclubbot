@@ -2,7 +2,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { TEMAS } from '../src/render/catalogo.js';
 import { aplicarTema, perfilPadrao } from '../src/perfil.js';
-import { createCanvas } from '@napi-rs/canvas';
+import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { carregarFontes, fonte } from '../src/render/fontes.js';
 import { itensDaLoja } from '../src/loja.js';
 import { desenharClube, desenharMural } from '../src/render/clubes.js';
@@ -100,6 +100,15 @@ if (!cheio) {
   writeFileSync('previas/clube-cheio.png', await desenharClube({ nome: 'W'.repeat(32), foto: clubes[3].foto, pessoas: gente(57) }));
   writeFileSync('previas/clube-vazio.png', await desenharClube({ ...clubes[1], pessoas: [] }));
   writeFileSync('previas/suporte.png', await desenharBalcao());
+  const { desenharJornal } = await import('../src/render/jornal.js');
+  const { EDICAO, fotosDeExemplo } = await import('./jornal-exemplo.js');
+  const jornal = await desenharJornal({ dados: EDICAO, numero: 1, data: new Date('2026-12-26T12:00:00-03:00') }, await fotosDeExemplo());
+  for (const [n, jpg] of jornal.entries()) {
+    const img = await loadImage(jpg);
+    const c = createCanvas(img.width, img.height);
+    c.getContext('2d').drawImage(img, 0, 0);
+    writeFileSync(`previas/jornal-${['capa', 'verso'][n]}.png`, c.toBuffer('image/png'));
+  }
   const { desenharBau } = await import('../src/render/baus.js');
   const { RARIDADES } = await import('../src/baus.js');
   const doBau = { moedas: 1240, gemas: 3, podeAbrir: false, feitos: 3, megas: 0 };

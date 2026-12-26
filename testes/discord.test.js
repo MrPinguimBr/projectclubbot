@@ -26,7 +26,7 @@ async function palco(t, extra = {}) {
     const saidas = [];
     const pessoa = (uid) => ({ id: uid, displayName: { [ANA]: 'Ana', [BIA]: 'Bia' }[uid] ?? 'Staff', user: { bot: false }, joinedAt: new Date('2025-01-01'), displayAvatarURL: () => 'https://cdn.discordapp.com/a.png' });
     // As telas de clubes, da loja e dos minigames são V2; o perfil, que abre um clube, não.
-    const telaV2 = !publica && /^(clu|loj|jog|mis|bau):/.test(id ?? '');
+    const telaV2 = !publica && /^(clu|loj|jog|mis|bau|jor):/.test(id ?? '');
     const i = {
       customId: id, commandName: comando, values: valores, guildId: GUILD, guild: { ownerId: STAFF, ...extra.discord?.servidor }, user: { id: quem }, deferred: false, replied: false,
       member: { ...pessoa(quem), roles: { cache: new Map(quem === STAFF ? [[CARGO, 1]] : []) } }, memberPermissions: new PermissionsBitField(),
@@ -80,7 +80,7 @@ const ehPremio = (r) => r.content?.startsWith('🏅');
 const ultimo = (s) => s.filter((r) => !ehPremio(r)).at(-1);
 
 test('os comandos são válidos e sem nomes repetidos', () => {
-  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 22);
+  assert.equal(new Set(COMANDOS.map((c) => c.name)).size, 23);
 });
 
 test('texto de membro não vira link disfarçado nem marcação', () => {
@@ -611,4 +611,74 @@ test('baú diário: abre com suspense, não abre de novo e entrega o mega', asyn
   assert.ok(ids(mega[1]).includes('bau:mega:1'));
   const ajuda = (await agir(ANA, { id: 'bau:ajuda' })).find((x) => x.tipo === 'edit').content;
   assert.ok(ajuda.length <= 2000 && /Ultralendário\*\* \(1%\)/.test(ajuda));
+});
+
+test('jornal: só o dono cria, posta e corrige; todo mundo lê em texto', async (t) => {
+  const discord = discordDeMentira({ nomes: ['noticias', 'geral'] });
+  const [canal, geral] = discord.canais;
+  discord.servidor.channels.fetch = discord.acharCanal;
+  const foto = createCanvas(40, 30).toBuffer('image/png');
+  const folhas = [];
+  const { agir, s } = await palco(t, { discord, buscar: async () => new Response(foto) });
+  const id = (await s.rascunhoDoJornal()).id;
+  const capa = { titulo: 'Manchete <@1>', autor: 'Eu', texto: 'Texto *da* capa', legenda: 'Uma foto' };
+  for (const x of [{ comando: 'jornal', sub: 'criar' }, { id: `jor:parte:${id}:capa` }, { id: `jor:salvar:${id}:capa`, campos: capa }, { id: `jor:tirar:${id}`, valores: ['capa'] },
+    { id: `jor:canal:${id}`, valores: [canal.id] }, { id: `jor:postar:${id}` }, { id: `jor:atualizar:${id}` }, { id: `jor:descartar:${id}` }, { id: `jor:apagar:${id}` }, { id: `jor:abrir:${id}` }]) {
+    assert.match(ultimo(await agir(ANA, x)).content, /Só o dono/, x.id ?? x.comando);
+  }
+  const vazio = await agir(STAFF, { comando: 'jornal', sub: 'criar' });
+  assert.equal(vazio[0].so_eu, true);
+  assert.match(ultimo(vazio).texto, /Rascunho da edição nº 1/);
+  const form = ultimo(await agir(STAFF, { id: `jor:parte:${id}:capa` }));
+  assert.deepEqual([form.tipo, form.components.length], ['form', 5]);
+  for (const parte of ['materia', 'coluna', 'eventos', 'verso', 'segredos', 'piadas']) assert.equal(ultimo(await agir(STAFF, { id: `jor:parte:${id}:${parte}` })).tipo, 'form');
+  await agir(STAFF, { id: `jor:salvar:${id}:capa`, campos: capa, arquivo: { size: 100, url: 'https://cdn.discordapp.com/a.png' } });
+  const cheio = ultimo(await agir(STAFF, { id: `jor:salvar:${id}:segredos`, campos: { titulo: 'Psiu', texto: 'Nada' } }));
+  assert.equal(cheio.files.length, 2);
+  assert.match(JSON.stringify(ultimo(await agir(STAFF, { id: `jor:parte:${id}:capa` }))), /Manchete <@1>.*manter a foto/);
+  assert.match(ultimo(await agir(STAFF, { id: `jor:postar:${id}` })).content, /Escolha primeiro o canal/);
+  await agir(STAFF, { id: `jor:canal:${id}`, valores: [canal.id] });
+  assert.match((await agir(STAFF, { id: `jor:postar:${id}` })).find((r) => r.tipo === 'edit').texto, /Jornal postado/);
+  const [post] = canal.enviadas;
+  assert.deepEqual([post.files.length, post.allowedMentions, canal.enviadas.length], [2, { parse: [] }, 1]);
+  assert.match(post.alt, /edição nº 1, capa: Manchete/);
+
+  const lido = await agir(BIA, { id: `jor:texto:${id}`, publica: true });
+  assert.equal(lido[0].so_eu, true);
+  assert.match(lido[1].texto, /Manchete \\<@1>[\s\S]*Texto \\\*da\\\* capa[\s\S]*Segredos: Psiu/);
+
+  canal.messages.edit = async (m, tela) => { folhas.push([m, conferir(tela)]); };
+  assert.match(ultimo(await agir(STAFF, { comando: 'jornal', sub: 'corrigir', opcoes: { numero: 1 } })).texto, /Corrigindo a edição nº 1/);
+  await agir(STAFF, { id: `jor:tirar:${id}`, valores: ['segredos'] });
+  // Escolher outro canal não perde a mensagem que já saiu.
+  await agir(STAFF, { id: `jor:canal:${id}`, valores: [geral.id] });
+  assert.match(ultimo(await agir(STAFF, { id: `jor:atualizar:${id}` })).texto, /Jornal atualizado/);
+  assert.equal(folhas[0][1].files.length, 1);
+  canal.messages.edit = async () => { throw Object.assign(new Error('Unknown'), { code: 10008 }); };
+  assert.match(ultimo(await agir(STAFF, { id: `jor:atualizar:${id}` })).content, /foi apagada/);
+  assert.match(ultimo(await agir(STAFF, { comando: 'jornal', sub: 'corrigir', opcoes: { numero: 7 } })).content, /não existe/);
+
+  const novo = await s.rascunhoDoJornal();
+  assert.equal(novo.destino, canal.id);
+  assert.match(ultimo(await agir(STAFF, { id: `jor:descartar:${novo.id}` })).texto, /Descartar o rascunho/);
+  assert.match(ultimo(await agir(STAFF, { id: `jor:apagar:${novo.id}` })).texto, /Rascunho descartado/);
+});
+
+test('jornal: sem permissão no canal, explica o que falta e o número não é gasto', async (t) => {
+  const discord = discordDeMentira({ pode: ['ViewChannel'], nomes: ['noticias'] });
+  discord.servidor.channels.fetch = discord.acharCanal;
+  const { agir, s } = await palco(t, { discord });
+  const { id } = await s.rascunhoDoJornal();
+  assert.match(ultimo(await agir(STAFF, { id: `jor:canal:${id}`, valores: [discord.canais[0].id] })).content, /Enviar mensagens, Anexar arquivos/);
+  assert.equal((await s.rascunhoDoJornal()).numero, 1);
+});
+
+test('jornal cheio até o limite cabe nas telas e no texto', async (t) => {
+  const { agir, s } = await palco(t);
+  const { id } = await s.rascunhoDoJornal();
+  const { PARTES } = await import('../src/jornal.js');
+  for (const [parte, p] of Object.entries(PARTES)) await s.escreverNoJornal(id, parte, Object.fromEntries(Object.entries(p.campos).map(([k, x]) => [k, '*'.repeat(x.max)])), parte === 'piadas' ? null : Buffer.from('x'));
+  assert.equal(ultimo(await agir(STAFF, { comando: 'jornal', sub: 'criar' })).files.length, 2);
+  for (const parte of Object.keys(PARTES)) await agir(STAFF, { id: `jor:parte:${id}:${parte}` });
+  assert.ok((await agir(BIA, { id: `jor:texto:${id}`, publica: true })).length > 2);
 });

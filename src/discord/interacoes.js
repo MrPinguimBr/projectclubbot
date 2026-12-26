@@ -1,4 +1,5 @@
 import { AttachmentBuilder, MessageFlags, PermissionFlagsBits } from 'discord.js';
+import { criarJornal } from './jornal.js';
 import { criarCores } from './cores.js';
 import { ErroUsuario } from '../erros.js';
 import { CABER_CLUBE, MAX_BYTES, baixarDoDiscord, prepararImagem } from '../imagens/index.js';
@@ -19,8 +20,9 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
   const ehStaff = (i) => i.member.roles.cache.has(config.staffRoleId) || i.memberPermissions.has(PermissionFlagsBits.ManageGuild);
   const exigirStaff = (i) => { if (!ehStaff(i)) throw new ErroUsuario('Só a staff pode fazer isso.'); };
 
-  /** Por enquanto, só o dono do servidor (ou DONO_ID) cuida dos clubes. */
-  const cuidaDosClubes = (i) => i.user.id === (config.donoId ?? i.guild.ownerId);
+  /** O dono do servidor (ou DONO_ID). Por enquanto, só ele cuida dos clubes e do jornal. */
+  const ehDono = (i) => i.user.id === (config.donoId ?? i.guild.ownerId);
+  const cuidaDosClubes = ehDono;
   const exigirClubes = (i) => { if (!cuidaDosClubes(i)) throw new ErroUsuario('Por enquanto, só o dono do servidor cria e edita clubes.'); };
 
   async function alvo(i, { obrigatorio = true } = {}) {
@@ -152,6 +154,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
     async ranking(i) { await i.deferReply(); await i.editReply(t.telaRanking(await s.ranking(), await s.verNivel(i.user.id), i.user.id)); },
     cores: (i) => cores.abrir(i),
     loja: async (i) => { await i.deferReply({ flags: SO_EU }); await loja(i); },
+    jornal: (i) => jornal.comando(i),
     'bau-diario': async (i) => { await i.deferReply({ flags: SO_EU }); await telaDoBau(i); },
     missoes: async (i) => { await i.deferReply({ flags: SO_EU }); await missoes(i); },
     minigames: async (i) => { await i.deferReply({ flags: SO_EU }); await minigames(i); },
@@ -213,6 +216,8 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
     if (arquivo.size > MAX_BYTES) throw new ErroUsuario('A imagem passa de 8 MB. Envie uma menor.');
     return prepararImagem(await baixarDoDiscord(arquivo.url, { buscar }), opcoes);
   }
+
+  const jornal = criarJornal({ s, galeria, lerEnvio, exigirDono: (i) => { if (!ehDono(i)) throw new ErroUsuario('Só o dono do servidor cria e edita o Penguin Times.'); } });
 
   const ed = {
     abrir: async (i) => { await preparar(i); await s.exigirAtivo(eu(i)); await atualizarBanner(i, eu(i)); await editor(i); },
@@ -397,6 +402,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
       mega: async (i, abertos) => { await i.deferUpdate(); const bau = await s.abrirMega(eu(i), abertos); await abrirComSuspense(i, bau && { ...bau, mega: true }); },
       ajuda: async (i) => { await i.deferReply({ flags: SO_EU }); await dizer(i, t.AJUDA_DOS_BAUS); },
     },
+    jor: jornal.rotas,
     mis: {
       abrir: async (i) => { await i.deferUpdate(); await missoes(i); },
       ajuda: async (i) => { await i.deferReply({ flags: SO_EU }); await dizer(i, t.AJUDA_DAS_MISSOES); },

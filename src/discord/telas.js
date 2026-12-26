@@ -1,11 +1,13 @@
 // Monta o que aparece na tela. Não lê o banco nem decide permissões.
 import {
-  ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, EmbedBuilder, FileUploadBuilder, LabelBuilder, MediaGalleryBuilder, MessageFlags,
+  ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, ChannelSelectMenuBuilder, ChannelType, ContainerBuilder, EmbedBuilder, FileUploadBuilder, LabelBuilder, MediaGalleryBuilder, MessageFlags,
   ModalBuilder, TextDisplayBuilder,
   StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, UserSelectMenuBuilder, escapeMarkdown,
 } from 'discord.js';
 import { CORES } from '../cores.js';
+import { ErroUsuario } from '../erros.js';
 import { GANHOS, PRECOS, itensDaLoja, nomeDoItem, quantia } from '../loja.js';
+import { PARTES, dataPorExtenso, lerConversa, lerEventos, paginas, temAlgo } from '../jornal.js';
 import { DIARIO, MEGA, RARIDADES, SEQUENCIA } from '../baus.js';
 import { FIGURAS_MEMORIA, JOGOS, LADO, LADO_MEMORIA, LETRAS, PISTAS, PREMIO_MAXIMO, nomeDaCarta, nomeDaCasa } from '../jogos.js';
 import { IMAGENS, LIMITES } from '../perfil.js';
@@ -512,3 +514,92 @@ export const telaTickets = (lista) => ({
     ? cortar(`**${lista.length} ${lista.length === 1 ? 'atendimento aberto' : 'atendimentos abertos'}**\n${lista.slice(0, 15).map((x) => `- ${x.topico ? `<#${x.topico}>` : numeroDoTicket(x.id)} · ${ASSUNTOS[x.assunto]} · ${quando(x.criado_em)} · ${x.atendente ? `com <@${x.atendente}>` : '**esperando**'}`).join('\n')}${lista.length > 15 ? `\n…e mais ${lista.length - 15}.` : ''}`, 2000)
     : 'Nenhum atendimento aberto.',
 });
+
+// ---------- Penguin Times ----------
+const PRETO = 0x23262b;
+export const camposDoJornal = (parte) => {
+  if (!Object.hasOwn(PARTES, parte)) throw new ErroUsuario('Essa parte do jornal não existe.');
+  return Object.keys(PARTES[parte].campos);
+};
+export const parteTemFoto = (parte) => Boolean(PARTES[parte]?.foto);
+
+export function formDoJornal(j, parte) {
+  const campos = camposDoJornal(parte);
+  const p = PARTES[parte];
+  const atual = j.dados[parte];
+  return new ModalBuilder().setCustomId(`jor:salvar:${j.id}:${parte}`).setTitle(p.nome).addLabelComponents(
+    ...campos.map((k) => {
+      const x = p.campos[k];
+      const l = campo(k, x.nome, { max: x.max, longo: x.longo, obrigatorio: x.obrigatorio, valor: atual?.[k], dica: parte === 'eventos' && k === 'texto' ? 'Separe com barras: quando | nome | detalhe' : undefined });
+      if (x.exemplo) l.data.component.setPlaceholder(cortar(x.exemplo, 100));
+      return l;
+    }),
+    ...(p.foto ? [new LabelBuilder().setLabel(p.foto).setDescription(atual?.foto ? 'Deixe vazio para manter a foto atual. Até 8 MB.' : 'Opcional. PNG, JPG ou WebP, até 8 MB.')
+      .setFileUploadComponent(new FileUploadBuilder().setCustomId('arquivo').setMinValues(0).setMaxValues(1).setRequired(false))] : []),
+  );
+}
+
+const nomeDaPagina = (n) => ['capa.jpg', 'verso.jpg'][n];
+function folhasDoJornal(j, imagens) {
+  const c = new ContainerBuilder().setAccentColor(PRETO);
+  paginas(j.dados).forEach((f, n) => {
+    const manchetes = [...f.principal, ...f.lateral].map((id) => j.dados[id].titulo || PARTES[id].nome).join('; ');
+    c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems((x) => x.setURL(`attachment://${nomeDaPagina(n)}`)
+      .setDescription(cortar(`Penguin Times, edição nº ${j.numero}, ${n ? 'verso' : 'capa'}: ${manchetes || 'ainda vazio'}`, 1000))));
+  });
+  return { c, files: imagens.map((img, n) => new AttachmentBuilder(img, { name: nomeDaPagina(n) })) };
+}
+
+/** A mensagem que todo mundo vê. */
+export function telaDoJornal(j, imagens) {
+  const { c, files } = folhasDoJornal(j, imagens);
+  c.addActionRowComponents(linha(botao(`jor:texto:${j.id}`, 'Ler em texto')));
+  return { flags: MessageFlags.IsComponentsV2, components: [c], files, allowedMentions: { parse: [] } };
+}
+
+export function telaEditorDoJornal(j, imagens, nota) {
+  const { c, files } = folhasDoJornal(j, imagens);
+  const ids = Object.keys(PARTES);
+  const feitas = ids.filter((id) => j.dados[id]);
+  const partes = ids.map((id) => botao(`jor:parte:${j.id}:${id}`, PARTES[id].nome, j.dados[id] ? Success : undefined));
+  c.addTextDisplayComponents(new TextDisplayBuilder().setContent([
+    `**${j.postado ? `Corrigindo a edição nº ${j.numero}` : `Rascunho da edição nº ${j.numero}`}**`,
+    nota ?? (feitas.length ? 'Clique em uma parte para escrever ou mudar. As verdes já estão no jornal.' : 'Clique em uma parte para começar. O que ficar vazio não aparece.'),
+    ...(j.postado && !nota ? ['O jornal postado só muda quando você clicar em **Atualizar o jornal**.'] : []),
+  ].join('\n')));
+  c.addActionRowComponents(linha(...partes.slice(0, 4)), linha(...partes.slice(4)));
+  if (feitas.length) {
+    c.addActionRowComponents(linha(menu(`jor:tirar:${j.id}`, 'Tirar alguma coisa', feitas.flatMap((id) => [
+      [id, `Tirar: ${PARTES[id].nome}`], ...(j.dados[id].foto ? [[`${id}.foto`, `Tirar só a foto: ${PARTES[id].nome}`]] : []),
+    ]))));
+  }
+  const canal = new ChannelSelectMenuBuilder().setCustomId(`jor:canal:${j.id}`).setPlaceholder('Onde postar').setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement);
+  if (j.destino) canal.setDefaultChannels(j.destino);
+  c.addActionRowComponents(linha(canal), linha(
+    ...(j.postado ? [botao(`jor:atualizar:${j.id}`, 'Atualizar o jornal', Primary, !feitas.length || !j.mensagem)] : []),
+    botao(`jor:postar:${j.id}`, j.postado ? 'Postar de novo' : 'Postar', j.postado ? undefined : Primary, !feitas.length || !j.destino),
+    ...(j.postado ? [] : [botao(`jor:descartar:${j.id}`, 'Descartar', Danger)]),
+  ));
+  return { flags: MessageFlags.IsComponentsV2, components: [c], files, attachments: [] };
+}
+export const telaDescartarJornal = (j) => quadro({ cor: PRETO, texto: `Descartar o rascunho da edição nº ${j.numero}? Os textos e as fotos serão apagados.`,
+  linhas: [linha(botao(`jor:apagar:${j.id}`, 'Descartar', Danger), botao(`jor:abrir:${j.id}`, 'Voltar'))] });
+export const telaAvisoDoJornal = (texto) => quadro({ cor: PRETO, texto });
+
+/** O jornal inteiro em texto, para leitor de tela ou letra pequena. Pode passar de uma mensagem. */
+export function telasDoTextoDoJornal(j) {
+  const conversa = (x) => lerConversa(x).map((g) => [g.pergunta && `**${seguro(g.pergunta)}**`, g.resposta && seguro(g.resposta)].filter(Boolean).join('\n')).join('\n\n');
+  const partes = paginas(j.dados).flatMap((f) => [...f.principal, ...f.lateral]).map((id) => {
+    const d = j.dados[id];
+    const corpo = id === 'eventos'
+      ? [...lerEventos(d.texto).map((e) => `- ${[e.quando, e.titulo, e.detalhe].filter(Boolean).map(seguro).join(': ')}`), ...(d.faixa ? ['', seguro(d.faixa)] : [])].join('\n')
+      : ['coluna', 'piadas'].includes(id) ? conversa(d.texto) : seguro(d.texto);
+    const titulo = d.titulo ? `${id === 'segredos' ? 'Segredos: ' : ''}${d.titulo}` : PARTES[id].nome;
+    return [`### ${seguro(titulo)}`, d.autor && `Por ${seguro(d.autor)}`, d.foto && d.legenda && `Foto: ${seguro(d.legenda)}`, corpo].filter(Boolean).join('\n');
+  });
+  const blocos = [`## Penguin Times, edição nº ${j.numero}\n${dataPorExtenso(j.data)}`];
+  for (const p of temAlgo(j.dados) ? partes : ['Esta edição está vazia.']) {
+    if (blocos.at(-1).length + p.length > 2800) blocos.push(p); else blocos[blocos.length - 1] += `\n\n${p}`;
+  }
+  return blocos.map((texto) => quadro({ cor: PRETO, texto }));
+}

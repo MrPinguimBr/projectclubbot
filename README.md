@@ -51,6 +51,7 @@ O banco fica na pasta `dados/`. Não precisa instalar PostgreSQL.
 | `/cores` | Escolhe a cor do nome no servidor, por cargo |
 | `/loja` | Vende temas e cores por moedas e gemas, com prévia |
 | `/bau-diario` | Um baú por dia, com moedas e gemas, e um mega-baú a cada 5 dias seguidos |
+| `/jornal criar`, `/jornal corrigir` | Só o dono: monta, posta e corrige o Penguin Times |
 | `/missoes` | Missões do dia, da semana e da comunidade |
 | `/minigames` | Caça ao tesouro, palavra secreta, jogo da memória e blackjack, valendo moedas |
 | `/tocar` | Toca uma música na sua call: nome, link do Audius ou um MP3 |
@@ -101,6 +102,8 @@ São 402 desenhos, guardados em `src/projectnet` e vistos um a um antes de entra
 
 **Baú diário:** `/bau-diario` abre um baú por dia, de graça, em seis raridades. Abrir 5 dias seguidos rende um mega-baú, que também sorteia raridade e fica guardado até a pessoa abrir. Pular um dia recomeça a contagem. Chances e prêmios ficam em `src/baus.js`, e as artes em `src/render/baus`.
 
+**Penguin Times:** `/jornal criar` abre um editor que só o dono do servidor (ou `DONO_ID`) usa. Cada botão é uma parte do jornal: manchete, segunda matéria, coluna lateral, próximos eventos, matéria do verso, segredos e piadas. O que ficar vazio não aparece. Escolha o canal em **Onde postar** e clique em **Postar**; o robô precisa de Ver canal, Enviar mensagens e Anexar arquivos ali. O número e a data entram sozinhos. `/jornal corrigir` muda uma edição que já saiu, na mesma mensagem. Partes e limites ficam em `src/jornal.js`.
+
 **Missões:** `/missoes` mostra 5 diárias, 4 semanais e 1 da comunidade. Todas pagam moedas. Fechar as 5 do dia dá 1 gema, e as 4 da semana, 2 gemas. Elas se revezam sozinhas: as diárias mudam à meia-noite e as semanais na segunda-feira, no horário de Brasília. O prêmio cai sem precisar resgatar. Mensagens e call contam igual ao XP, então quem desligou o XP não avança nessas duas.
 
 Na missão da comunidade, a meta cresce com quantas pessoas participaram na semana anterior. Cada pessoa conta até um quarto da meta, então ninguém cumpre sozinho, e quem fez a parte mínima ganha 100 moedas e 1 gema. Missões, metas e prêmios ficam em `src/missoes.js`.
@@ -129,6 +132,7 @@ npm run previa    # desenha os temas na pasta previas/
 | `src/loja.js`, `src/cores.js` | O que a loja vende, preços, ganhos e as cores |
 | `src/estrelas.js` | Níveis de cada cargo de estrelas |
 | `src/baus.js` | Raridades, chances e prêmios dos baús |
+| `src/jornal.js` | Partes e limites do Penguin Times |
 | `src/missoes.js` | Missões, metas e prêmios |
 | `src/jogos.js`, `src/palavras.js` | Regras, prêmios e limite dos minigames, e as palavras |
 | `src/render` | Desenho do perfil; `catalogo.js` tem os temas e as peças para criar outros |

@@ -35,6 +35,11 @@ export const COMANDOS = [
     .addSubcommand((s) => s.setName('liberar').setDescription('Encerra uma suspensão').addUserOption((o) => pessoa(o)).addStringOption(motivo))
     .addSubcommand((s) => s.setName('palavras').setDescription('Edita a lista de palavras proibidas'))
     .addSubcommand((s) => s.setName('registro').setDescription('Mostra as últimas ações da staff')),
+  cmd('jornal', 'Cria e corrige o Penguin Times')
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .addSubcommand((s) => s.setName('criar').setDescription('Abre o editor da próxima edição'))
+    .addSubcommand((s) => s.setName('corrigir').setDescription('Muda uma edição que já saiu')
+      .addIntegerOption((o) => o.setName('numero').setDescription('Número da edição').setMinValue(1).setRequired(true))),
   cmd('entrada', 'Cargos que todo mundo recebe ao entrar')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
     .addSubcommand((s) => s.setName('ligar').setDescription('Escolhe os cargos e já dá para quem não tem')
