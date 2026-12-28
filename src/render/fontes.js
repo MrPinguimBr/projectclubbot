@@ -32,3 +32,16 @@ export function fonte(id, tamanho, forte = false) {
   const nome = `PC ${id}${forte && f.peso ? '-forte' : ''}`;
   return `${Math.round(tamanho * f.escala)}px "${nome}", "${nome} ext", "PC inter", "PC Emoji", sans-serif`;
 }
+
+let doTitulo = null;
+let envios = 0;
+/** Fonte enviada pelo dono para as boas-vindas. Fica no banco: fontes pagas não podem ir para o GitHub. */
+export function usarFonteDoTitulo(bytes) {
+  const tipo = bytes.length > 12 ? bytes.toString('latin1', 0, 4) : '';
+  if (!['\0\x01\0\0', 'OTTO', 'true', 'wOFF', 'wOF2'].includes(tipo)) return false;
+  const nome = `PC titulo ${++envios}`; // um nome novo por envio, senão a antiga continuaria valendo
+  if (!GlobalFonts.register(bytes, nome)) return false;
+  doTitulo = nome;
+  return true;
+}
+export const fonteDoTitulo = (tamanho) => (doTitulo ? `${tamanho}px "${doTitulo}", ` : '') + fonte('cartaz', tamanho).replace(/^\d+px /, doTitulo ? '' : '$&');

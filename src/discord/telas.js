@@ -4,6 +4,7 @@ import {
   ModalBuilder, TextDisplayBuilder,
   StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, UserSelectMenuBuilder, escapeMarkdown,
 } from 'discord.js';
+import { MAX_TEXTO, TEXTO_PADRAO } from '../boasvindas.js';
 import { CORES } from '../cores.js';
 import { ErroUsuario } from '../erros.js';
 import { GANHOS, PRECOS, itensDaLoja, nomeDoItem, quantia } from '../loja.js';
@@ -603,3 +604,32 @@ export function telasDoTextoDoJornal(j) {
   }
   return blocos.map((texto) => quadro({ cor: PRETO, texto }));
 }
+
+// ---------- staff e boas-vindas ----------
+const NEVE = 0x2f6f9f;
+export const telaBoasVindas = (img, nome, texto) => quadro({ cor: NEVE, png: img, nome: 'boas-vindas.jpg', descricao: `Boas-vindas, ${nome}!`, texto });
+
+export const telaPainelDaStaff = ({ canal }) => quadro({
+  cor: PRETO,
+  texto: [
+    '## Painel da staff',
+    '`.painel` mostra esta tela',
+    '`.boasvindas` mostra o seu cartão, como exemplo',
+    '`.boasvindas @pessoa` dá as boas-vindas a alguém aqui no canal',
+    '`.boasvindas ligar` recebe sozinho quem entrar, no canal em que você escrever',
+    '`.boasvindas desligar` para de receber',
+    '',
+    `**Boas-vindas automáticas:** ${canal ? `ligadas em <#${canal}>` : 'desligadas'}`,
+    'Só a staff usa os comandos e os botões. O que os botões mostram aparece só para quem clicou.',
+  ].join('\n'),
+  linhas: [
+    linha(botao('sta:testar', 'Ver o cartão', Primary), botao('sta:ligar', 'Ligar neste canal', Success), botao('sta:desligar', 'Desligar', Danger, !canal)),
+    linha(botao('sta:texto', 'Mudar a mensagem'), botao('sta:fonte', 'Trocar a fonte')),
+    linha(botao('sta:atendimentos', 'Atendimentos abertos'), botao('sta:registro', 'Registro da staff')),
+  ],
+});
+export const formBoasVindas = (texto) => formulario('sta:salvartexto', 'Mensagem de boas-vindas',
+  campo('texto', 'Mensagem (vazia volta à padrão)', { max: MAX_TEXTO, longo: true, valor: texto || TEXTO_PADRAO, dica: 'Pode usar {pessoa}, {servidor}, {numero} e {regras}.' }));
+export const formFonte = () => new ModalBuilder().setCustomId('sta:salvarfonte').setTitle('Fonte do cartão').addLabelComponents(
+  new LabelBuilder().setLabel('Arquivo da fonte').setDescription('TTF, OTF, WOFF ou WOFF2, até 3 MB. Fica só no banco do bot.')
+    .setFileUploadComponent(new FileUploadBuilder().setCustomId('arquivo').setMinValues(1).setMaxValues(1).setRequired(true)));

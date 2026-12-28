@@ -24,11 +24,11 @@ async function palco(t, extra = {}) {
   /** Simula um clique, formulário ou comando e devolve tudo o que o bot respondeu. */
   async function agir(quem, { id, valores, campos, comando, membro, arquivo, publica = false, sub, opcoes = {}, membros, banner = null }) {
     const saidas = [];
-    const pessoa = (uid) => ({ id: uid, displayName: { [ANA]: 'Ana', [BIA]: 'Bia' }[uid] ?? 'Staff', user: { bot: false }, joinedAt: new Date('2025-01-01'), displayAvatarURL: () => 'https://cdn.discordapp.com/a.png' });
+    const pessoa = (uid) => ({ id: uid, guild: extra.discord?.servidor, displayName: { [ANA]: 'Ana', [BIA]: 'Bia' }[uid] ?? 'Staff', user: { bot: false }, joinedAt: new Date('2025-01-01'), displayAvatarURL: () => 'https://cdn.discordapp.com/a.png' });
     // As telas de clubes, da loja e dos minigames são V2; o perfil, que abre um clube, não.
-    const telaV2 = !publica && /^(clu|loj|jog|mis|bau|jor):/.test(id ?? '');
+    const telaV2 = !publica && /^(clu|loj|jog|mis|bau|jor|sta):/.test(id ?? '');
     const i = {
-      customId: id, commandName: comando, values: valores, guildId: GUILD, guild: { ownerId: STAFF, ...extra.discord?.servidor }, user: { id: quem }, deferred: false, replied: false,
+      customId: id, commandName: comando, values: valores, guildId: GUILD, guild: { ownerId: STAFF, ...extra.discord?.servidor }, user: { id: quem }, deferred: false, replied: false, channel: extra.discord?.canais?.[0],
       member: { ...pessoa(quem), roles: { cache: new Map(quem === STAFF ? [[CARGO, 1]] : []) } }, memberPermissions: new PermissionsBitField(),
       members: new Map((membros ?? []).map((m) => [m, pessoa(m)])), users: new Map(),
       message: id ? { flags: new MessageFlagsBitField((publica ? 0 : MessageFlags.Ephemeral) | (telaV2 ? MessageFlags.IsComponentsV2 : 0)), content: 'original' } : undefined,
@@ -681,4 +681,25 @@ test('jornal cheio até o limite cabe nas telas e no texto', async (t) => {
   assert.equal(ultimo(await agir(STAFF, { comando: 'jornal', sub: 'criar' })).files.length, 2);
   for (const parte of Object.keys(PARTES)) await agir(STAFF, { id: `jor:parte:${id}:${parte}` });
   assert.ok((await agir(BIA, { id: `jor:texto:${id}`, publica: true })).length > 2);
+});
+
+test('painel da staff: cada botão confere quem clicou, e a fonte é só do dono', async (t) => {
+  const discord = discordDeMentira({ nomes: ['entrada'] });
+  Object.assign(discord.servidor, { name: 'Project Club', memberCount: 3 });
+  const { agir, s } = await palco(t, { discord, buscar: async () => new Response(Buffer.from('nada de fonte')) });
+  for (const b of ['testar', 'ligar', 'desligar', 'texto', 'fonte', 'atendimentos', 'registro']) assert.match(ultimo(await agir(ANA, { id: `sta:${b}` })).content, /Só a staff/, b);
+  assert.match(ultimo(await agir(STAFF, { comando: 'mod', sub: 'painel' })).texto, /Painel da staff/);
+  const ligou = await agir(STAFF, { id: 'sta:ligar' });
+  assert.match(ligou.find((r) => r.tipo === 'edit').texto, /ligadas em <#500>/);
+  assert.equal((await s.lerBoasVindas()).canal, '500');
+  const teste = await agir(STAFF, { id: 'sta:testar', publica: true });
+  assert.equal(teste[0].so_eu, true);
+  assert.match(teste[1].alt, /Boas-vindas, Staff/);
+  assert.equal(ultimo(await agir(STAFF, { id: 'sta:texto' })).tipo, 'form');
+  assert.equal(ultimo(await agir(STAFF, { id: 'sta:salvartexto', publica: true, campos: { texto: 'Olá!' } })).texto, 'Olá!');
+  assert.equal(ultimo(await agir(STAFF, { id: 'sta:fonte' })).tipo, 'form');
+  assert.match(ultimo(await agir(STAFF, { id: 'sta:salvarfonte', publica: true, arquivo: { size: 9, url: 'https://cdn.discordapp.com/f.ttf' } })).content, /Não consegui abrir essa fonte/);
+  assert.equal(await s.lerArquivo('fonte-do-titulo'), null);
+  assert.match(ultimo(await agir(STAFF, { id: 'sta:atendimentos', publica: true })).content, /Nenhum atendimento/);
+  assert.match(ultimo(await agir(STAFF, { id: 'sta:registro', publica: true })).content, /mudou o texto/);
 });

@@ -7,7 +7,7 @@ Bot de Discord com perfis personalizados no estilo das redes sociais antigas: te
 ## 1. Criar o bot no Discord
 
 1. Abra o [Discord Developer Portal](https://discord.com/developers/applications) e crie um aplicativo.
-2. Em **Bot**, gere o token e ligue **Server Members Intent**. Ele serve para dar os cargos de entrada e esconder o perfil de quem sai.
+2. Em **Bot**, gere o token e ligue **Server Members Intent**. Ele serve para dar os cargos de entrada, receber quem chega e esconder o perfil de quem sai. Ligue também **Message Content Intent**, para os comandos com ponto da staff. Sem ele, o resto funciona igual.
 3. Desligue **Public Bot**. O bot é só do Project Club.
 4. Convide o bot trocando `ID_DO_APP` neste endereço:
 
@@ -96,13 +96,17 @@ São 402 desenhos, guardados em `src/projectnet` e vistos um a um antes de entra
 
 **Música:** o bot precisa de **Conectar** e **Falar** na call, e de **Inserir links** no chat. As músicas vêm do [Audius](https://audius.co), que libera o uso em outros aplicativos, ou de um MP3 de até 25 MB enviado no comando. O YouTube e o YouTube Music não entram: os termos deles não permitem. Só quem está na call controla a música. O bot sai 1 minuto depois de ficar sozinho, ou 3 minutos depois de a fila acabar.
 
-**XP:** de 15 a 25 por mensagem, no máximo uma vez por minuto, e 10 por minuto em call. A call só conta com outra pessoa junto, com o som ligado e fora do canal de ausentes. O bot conta as mensagens sem receber o texto delas. O nível e a barra aparecem no perfil. Cada pessoa pode desligar em `/privacidade`.
+**XP:** de 15 a 25 por mensagem, no máximo uma vez por minuto, e 10 por minuto em call. A call só conta com outra pessoa junto, com o som ligado e fora do canal de ausentes. O bot não guarda o texto das mensagens: só procura os comandos com ponto da staff. O nível e a barra aparecem no perfil. Cada pessoa pode desligar em `/privacidade`.
 
 **Moedas e gemas:** aparecem no perfil. Cada nível rende 100 moedas, cada 5 níveis rendem 1 gema, cada conquista rende 1 gema e o bônus do dia, em `/loja`, dá 20 moedas. O dono também dá ou tira no painel web, em **Membros**. Preços e ganhos ficam em `src/loja.js`.
 
 **Baú diário:** `/bau-diario` abre um baú por dia, de graça, em seis raridades. Abrir 5 dias seguidos rende um mega-baú, que também sorteia raridade e fica guardado até a pessoa abrir. Pular um dia recomeça a contagem. Chances e prêmios ficam em `src/baus.js`, e as artes em `src/render/baus`.
 
 **Penguin Times:** `/jornal criar` abre um editor que só o dono do servidor (ou `DONO_ID`) usa. Cada botão é uma parte do jornal: manchete, segunda matéria, coluna lateral, próximos eventos, matéria do verso, segredos e piadas. O que ficar vazio não aparece. Escolha o canal em **Onde postar** e clique em **Postar**; o robô precisa de Ver canal, Enviar mensagens e Anexar arquivos ali. O número e a data entram sozinhos. `/jornal corrigir` muda uma edição que já saiu, na mesma mensagem. Partes e limites ficam em `src/jornal.js`.
+
+**Comandos com ponto (staff):** `.painel` mostra os comandos e os botões. `.boasvindas @pessoa` manda o cartão no canal, `.boasvindas ligar` recebe sozinho quem entrar, no canal em que for escrito, e `.boasvindas desligar` para. Quem não é da staff não recebe resposta. Sem o **Message Content Intent**, use `/mod painel` ou marque o robô antes: `@Robbie .painel`.
+
+A mensagem muda em **Mudar a mensagem** e aceita `{pessoa}`, `{servidor}`, `{numero}` e `{regras}`. O dono troca a fonte do cartão em **Trocar a fonte**. O arquivo fica no banco, fora do GitHub, porque fontes pagas não podem ser distribuídas aqui. O fundo é `src/render/fundos/boasvindas.webp`.
 
 **Missões:** `/missoes` mostra 5 diárias, 4 semanais e 1 da comunidade. Todas pagam moedas. Fechar as 5 do dia dá 1 gema, e as 4 da semana, 2 gemas. Elas se revezam sozinhas: as diárias mudam à meia-noite e as semanais na segunda-feira, no horário de Brasília. O prêmio cai sem precisar resgatar. Mensagens e call contam igual ao XP, então quem desligou o XP não avança nessas duas.
 
@@ -133,6 +137,7 @@ npm run previa    # desenha os temas na pasta previas/
 | `src/estrelas.js` | Níveis de cada cargo de estrelas |
 | `src/baus.js` | Raridades, chances e prêmios dos baús |
 | `src/jornal.js` | Partes e limites do Penguin Times |
+| `src/boasvindas.js` | Texto padrão das boas-vindas |
 | `src/missoes.js` | Missões, metas e prêmios |
 | `src/jogos.js`, `src/palavras.js` | Regras, prêmios e limite dos minigames, e as palavras |
 | `src/render` | Desenho do perfil; `catalogo.js` tem os temas e as peças para criar outros |

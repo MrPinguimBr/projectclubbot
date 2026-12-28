@@ -13,6 +13,7 @@ import { criarEntrada } from './discord/entrada.js';
 import { criarEstrelas } from './discord/estrelas.js';
 import { criarContador } from './discord/niveis.js';
 import { criarProjectNet } from './discord/projectnet.js';
+import { criarStaff, leConteudo } from './discord/staff.js';
 import { criarSuporte } from './discord/suporte.js';
 import { criarPainel } from './painel/index.js';
 import { carregarFontes } from './render/fontes.js';
@@ -33,8 +34,10 @@ export async function iniciar() {
   const bd = await abrirBanco(config.banco);
   const s = criarServicos(bd);
 
+  // Os comandos com ponto precisam ler a mensagem. Sem a permissão, o resto do bot funciona igual.
+  const comConteudo = await leConteudo(config.token);
   const cliente = new Client({
-    intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildVoiceStates],
+    intents: [...(comConteudo ? [GatewayIntentBits.MessageContent] : []), GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildVoiceStates],
     // Nada escrito por membros consegue marcar alguém.
     allowedMentions: { parse: [] },
   });
@@ -62,7 +65,9 @@ export async function iniciar() {
   const cores = criarCores({ s });
   const entrada = criarEntrada({ s });
   const suporte = criarSuporte({ s, avisarStaff, acharCanal: (id) => cliente.channels.fetch(id) });
-  const tratar = criarInteracoes({ s, galeria, config, avisarStaff, projectNet, musica, cores, suporte, entrada, estrelas });
+  const staff = criarStaff({ s, galeria, config });
+  await staff.carregarFonte().catch((erro) => console.error('[staff] fonte:', erro.message));
+  const tratar = criarInteracoes({ staff, s, galeria, config, avisarStaff, projectNet, musica, cores, suporte, entrada, estrelas });
 
   const painel = criarPainel({
     s, galeria, ...config.painel,
@@ -78,10 +83,11 @@ export async function iniciar() {
   const ficha = (m) => ({ id: m.id, nome: m.displayName, avatar: m.displayAvatarURL({ extension: 'png', size: 256, forceStatic: true }) });
 
   cliente.on(Events.InteractionCreate, tratar);
-  cliente.on(Events.MessageCreate, (m) => contador.mensagem(m));
+  cliente.on(Events.MessageCreate, (m) => { contador.mensagem(m); staff.mensagem(m); });
   cliente.on(Events.VoiceStateUpdate, (_, v) => { if (v.guild.id === config.guildId) musica.conferirSala(v.guild.members.me?.voice.channel ?? null); });
   cliente.on(Events.GuildMemberRemove, seguroDeErro('saída', async (m) => { if (doServidor(m)) await s.saiu(m.id); }));
   cliente.on(Events.GuildMemberAdd, seguroDeErro('entrada', async (m) => { if (doServidor(m)) { await s.atualizarMembro(ficha(m)); await entrada.receber(m); await estrelas.voltar(m); } }));
+  cliente.on(Events.GuildMemberAdd, seguroDeErro('boas-vindas', async (m) => { if (doServidor(m)) await staff.receber(m); }));
   cliente.on(Events.GuildMemberUpdate, seguroDeErro('mudança', async (antes, m) => {
     if (!doServidor(m)) return;
     await s.atualizarMembro(ficha(m));
@@ -110,6 +116,7 @@ export async function iniciar() {
       const servidor = await cliente.guilds.fetch(config.guildId);
       await servidor.commands.set(COMANDOS);
       console.log(`Pronto! ${cliente.user.tag} está em ${servidor.name}. Versão ${versao}, comandos: ${COMANDOS.map((c) => c.name).join(', ')}.`);
+      if (!comConteudo) console.log('[staff] comandos com ponto desligados: ligue "Message Content Intent" no Developer Portal, na aba Bot, e reinicie. Até lá, marque o bot antes (@Robbie .painel) ou use /mod painel.');
       // Sem a permissão, só as cores ficam fora: o bot continua.
       await cores.prepararCargos(servidor).then(({ mudou }) => { if (mudou) console.log('[cores] cargos prontos no servidor.'); }).catch((erro) => console.error('[cores]', erro.message));
       // Quem entrou com o bot desligado. Não espera terminar: em servidor grande, demora.

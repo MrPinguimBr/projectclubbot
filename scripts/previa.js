@@ -100,14 +100,22 @@ if (!cheio) {
   writeFileSync('previas/clube-cheio.png', await desenharClube({ nome: 'W'.repeat(32), foto: clubes[3].foto, pessoas: gente(57) }));
   writeFileSync('previas/clube-vazio.png', await desenharClube({ ...clubes[1], pessoas: [] }));
   writeFileSync('previas/suporte.png', await desenharBalcao());
+  const { desenharBoasVindas } = await import('../src/render/boasvindas.js');
+  const { usarFonteDoTitulo } = await import('../src/render/fontes.js');
+  // A fonte do dono fica fora do GitHub: FONTE_DO_TITULO=caminho mostra a prévia com ela.
+  if (process.env.FONTE_DO_TITULO) usarFonteDoTitulo(readFileSync(process.env.FONTE_DO_TITULO));
   const { desenharJornal } = await import('../src/render/jornal.js');
   const { EDICAO, fotosDeExemplo } = await import('./jornal-exemplo.js');
   const jornal = await desenharJornal({ dados: EDICAO, numero: 1, data: new Date('2026-12-26T12:00:00-03:00') }, await fotosDeExemplo());
-  for (const [n, jpg] of jornal.entries()) {
+  const pessoa = createCanvas(256, 256);
+  const lapis = pessoa.getContext('2d');
+  for (const [cor, x, y, r] of [['#f6c64a', 128, 128, 256], ['#e8703a', 128, 150, 78], ['#fff', 102, 132, 22], ['#fff', 154, 132, 22], ['#111', 106, 135, 10], ['#111', 150, 135, 10]]) { lapis.fillStyle = cor; lapis.beginPath(); lapis.arc(x, y, r, 0, 7); lapis.fill(); }
+  const soltas = [['boasvindas', await desenharBoasVindas({ nome: 'Pinguim', avatar: pessoa.toBuffer('image/png') })], ...jornal.map((jpg, n) => [`jornal-${['capa', 'verso'][n]}`, jpg])];
+  for (const [nome, jpg] of soltas) {
     const img = await loadImage(jpg);
     const c = createCanvas(img.width, img.height);
     c.getContext('2d').drawImage(img, 0, 0);
-    writeFileSync(`previas/jornal-${['capa', 'verso'][n]}.png`, c.toBuffer('image/png'));
+    writeFileSync(`previas/${nome}.png`, c.toBuffer('image/png'));
   }
   const { desenharBau } = await import('../src/render/baus.js');
   const { RARIDADES } = await import('../src/baus.js');

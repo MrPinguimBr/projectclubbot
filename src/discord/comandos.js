@@ -33,6 +33,7 @@ export const COMANDOS = [
         .addChoices({ name: '1 dia', value: 1 }, { name: '7 dias', value: 7 }, { name: '30 dias', value: 30 }, { name: 'Até a staff liberar', value: 0 }))
       .addStringOption(motivo))
     .addSubcommand((s) => s.setName('liberar').setDescription('Encerra uma suspensão').addUserOption((o) => pessoa(o)).addStringOption(motivo))
+    .addSubcommand((s) => s.setName('painel').setDescription('Mostra os comandos com ponto e as boas-vindas'))
     .addSubcommand((s) => s.setName('palavras').setDescription('Edita a lista de palavras proibidas'))
     .addSubcommand((s) => s.setName('registro').setDescription('Mostra as últimas ações da staff')),
   cmd('jornal', 'Cria e corrige o Penguin Times')

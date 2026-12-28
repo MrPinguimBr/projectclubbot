@@ -1,4 +1,5 @@
 import { AttachmentBuilder, MessageFlags, PermissionFlagsBits } from 'discord.js';
+import { criarStaff } from './staff.js';
 import { criarJornal } from './jornal.js';
 import { criarCores } from './cores.js';
 import { ErroUsuario } from '../erros.js';
@@ -13,7 +14,7 @@ const SO_EU = MessageFlags.Ephemeral;
  * Liga os cliques e comandos às regras.
  * Todo clique é tratado como pedido de quem clicou: o texto do botão nunca prova permissão.
  */
-export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, musica, suporte, entrada, estrelas, cores = criarCores({ s }), buscar = fetch, suspense = 1800 }) {
+export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, musica, suporte, entrada, estrelas, cores = criarCores({ s }), buscar = fetch, staff = criarStaff({ s, galeria, config, buscar }), suspense = 1800 }) {
   const ficha = (membro) => ({
     id: membro.id, nome: membro.displayName, avatar: membro.displayAvatarURL({ extension: 'png', size: 256, forceStatic: true }), entrouEm: membro.joinedAt,
   });
@@ -189,6 +190,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
       const sub = i.options.getSubcommand();
       if (sub === 'palavras') return i.showModal(t.formPalavras(await s.palavras()));
       await i.deferReply({ flags: SO_EU });
+      if (sub === 'painel') return i.editReply(await staff.painel());
       if (sub === 'registro') return i.editReply(t.telaRegistro(await s.lerRegistro()));
       // Vale também para quem já saiu do servidor.
       const id = i.options.getUser('membro').id;
@@ -403,6 +405,7 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
       ajuda: async (i) => { await i.deferReply({ flags: SO_EU }); await dizer(i, t.AJUDA_DOS_BAUS); },
     },
     jor: jornal.rotas,
+    sta: staff.rotas,
     mis: {
       abrir: async (i) => { await i.deferUpdate(); await missoes(i); },
       ajuda: async (i) => { await i.deferReply({ flags: SO_EU }); await dizer(i, t.AJUDA_DAS_MISSOES); },

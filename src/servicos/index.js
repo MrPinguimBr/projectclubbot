@@ -5,6 +5,7 @@ import { criarServicosDoSuporte } from './suporte.js';
 import { criarServicosDaCarteira } from './carteira.js';
 import { criarServicosDeNiveis } from './niveis.js';
 import { criarServicosDosBaus } from './baus.js';
+import { criarServicosDasBoasVindas } from './boasvindas.js';
 import { criarServicosDoJornal } from './jornais.js';
 import { criarServicosDosMinigames } from './minigames.js';
 import { criarServicosDasMissoes } from './missoes.js';
@@ -91,6 +92,7 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
   const suporte = criarServicosDoSuporte(bd, { um, agora, registrar: (...a) => registrar(...a) });
   const carteira = criarServicosDaCarteira(bd, { um, membro, avisar, exigirAtivo, agora, hoje, registrar: (...a) => registrar(...a) });
   const baus = criarServicosDosBaus(bd, { um, membro, exigirAtivo, hoje, sortear, somar: carteira.somar });
+  const boasVindas = criarServicosDasBoasVindas(bd, { um, registrar: (...a) => registrar(...a) });
   const jornal = criarServicosDoJornal(bd, { um, agora, registrar: (...a) => registrar(...a) });
   const minigames = criarServicosDosMinigames(bd, { um, membro, exigirAtivo, hoje, sortear, somar: carteira.somar });
   const missoes = criarServicosDasMissoes(bd, { um, membro, avisar, hoje, agora, somar: carteira.somar });
@@ -630,7 +632,7 @@ export function criarServicos(bd, { agora = () => new Date(), sortear } = {}) {
   }
 
   return {
-    ...colecao, ...painel, ...projectNet, ...suporte, ...niveis, ...carteira, ...minigames, ...missoes, ...baus, ...jornal, lerCargosDeCor, guardarCargosDeCor, lerEntrada, definirEntrada, lerEstrelas, definirEstrelas, guardarBanner, limparPerfil,
+    ...colecao, ...painel, ...projectNet, ...suporte, ...niveis, ...carteira, ...minigames, ...missoes, ...baus, ...jornal, ...boasVindas, lerCargosDeCor, guardarCargosDeCor, lerEntrada, definirEntrada, lerEstrelas, definirEstrelas, guardarBanner, limparPerfil,
     garantirMembro, atualizarMembro, saiu, exigirAtivo, perfil, rascunho, editar, publicar, descartar, desfazer, dadosDoDesenho,
     guardarImagem, aprovarImagem, removerImagem, enviarRecado, listarRecados, lerItem, apagarRecado,
     enviarDepoimento, listarDepoimentos, proximoPendente, aceitarDepoimento, apagarDepoimento,

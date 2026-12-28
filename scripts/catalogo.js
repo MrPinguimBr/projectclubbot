@@ -96,7 +96,7 @@ const reduzir = async (nome) => {
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   writeFileSync(`${pasta}/img/tela-${nome}.webp`, await c.encode('webp', 86));
 };
-const TELAS = { 'jornal-capa': 'Penguin Times: capa', 'jornal-verso': 'Penguin Times: verso', 'fundo-janela': 'Fundo próprio na Janela 2002', 'fundo-madrugada': 'Fundo próprio na Madrugada online', 'fundo-mensageiro': 'Fundo próprio no Mensageiro', 'fundo-teatro': 'Fundo próprio no Teatro de Papel', loja: 'Vitrine da loja', 'loja-cor': 'Uma cor no balcão', clubes: 'Mural dos clubes', clube: 'Página de um clube', suporte: 'Painel do suporte', bau: 'Baú diário', 'bau-comum': 'Baú comum', 'bau-raro': 'Baú raro', 'bau-epico': 'Baú épico', 'bau-mitico': 'Baú mítico', 'bau-lendario': 'Baú lendário', 'bau-ultralendario': 'Baú ultralendário', 'bau-mega': 'Mega-baú', missoes: 'Quadro de missões', minigames: 'Menu dos minigames', tesouro: 'Caça ao tesouro', palavra: 'Palavra secreta', memoria: 'Jogo da memória', blackjack: 'Blackjack' };
+const TELAS = { boasvindas: 'Cartão de boas-vindas', 'jornal-capa': 'Penguin Times: capa', 'jornal-verso': 'Penguin Times: verso', 'fundo-janela': 'Fundo próprio na Janela 2002', 'fundo-madrugada': 'Fundo próprio na Madrugada online', 'fundo-mensageiro': 'Fundo próprio no Mensageiro', 'fundo-teatro': 'Fundo próprio no Teatro de Papel', loja: 'Vitrine da loja', 'loja-cor': 'Uma cor no balcão', clubes: 'Mural dos clubes', clube: 'Página de um clube', suporte: 'Painel do suporte', bau: 'Baú diário', 'bau-comum': 'Baú comum', 'bau-raro': 'Baú raro', 'bau-epico': 'Baú épico', 'bau-mitico': 'Baú mítico', 'bau-lendario': 'Baú lendário', 'bau-ultralendario': 'Baú ultralendário', 'bau-mega': 'Mega-baú', missoes: 'Quadro de missões', minigames: 'Menu dos minigames', tesouro: 'Caça ao tesouro', palavra: 'Palavra secreta', memoria: 'Jogo da memória', blackjack: 'Blackjack' };
 for (const nome of Object.keys(TELAS)) await reduzir(nome);
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -134,6 +134,7 @@ const DETALHE = {
   'suporte lista': 'Mostra o assunto, há quanto tempo está aberto e quem está cuidando.',
   'mod suspender': 'Por 1, 7 ou 30 dias, ou até a staff liberar. A pessoa vê o motivo.',
   'mod liberar': 'Encerra a suspensão antes do prazo.',
+  'mod painel': 'O mesmo de .painel, visto só por quem abriu. Comandos com ponto, só para a staff: .painel; .boasvindas, com @pessoa para receber alguém no canal; .boasvindas ligar e .boasvindas desligar para receber sozinho quem entra.',
   'mod palavras': 'Vale a palavra inteira, com ou sem acento.',
   'mod registro': 'Mostra as últimas 15 ações, com quem fez e por quê.',
 };
@@ -156,6 +157,7 @@ const BOTOES = [
   ['No baú diário', 'Abrir o baú de hoje, Abrir o mega-baú e Chances e prêmios'],
   ['Nas missões', 'Minigames, Loja, Como funciona e Atualizar'],
   ['Nos minigames', 'As 25 casas do mapa; as 23 letras; as 16 cartas da memória; Pedir carta e Parar; Jogar de novo e Minigames'],
+  ['No painel da staff', 'Ver o cartão, Ligar neste canal, Desligar, Mudar a mensagem, Trocar a fonte (só o dono), Atendimentos abertos e Registro da staff'],
   ['No canal da staff', 'Aprovar ou Remover imagem; Remover, Ignorar ou Suspender em uma denúncia'],
 ];
 const LIM = [

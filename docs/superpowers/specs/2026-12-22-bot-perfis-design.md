@@ -257,7 +257,7 @@ Clicar com o botão direito em alguém também oferece **Ver perfil** em Apps.
 
 ### Dados das pessoas
 
-- O bot guarda ID do Discord, conteúdo do perfil, recados, depoimentos, preferências e visitas. Ele não lê as conversas do servidor.
+- O bot guarda ID do Discord, conteúdo do perfil, recados, depoimentos, preferências e visitas. Ele não guarda as conversas do servidor. Desde a 0.30.0, com o Message Content Intent ligado, lê a mensagem só para reconhecer os comandos com ponto da staff.
 - Visitas detalhadas são apagadas após 30 dias; o total continua.
 - `/privacidade` permite baixar e apagar tudo. Apagar remove também os textos que a pessoa escreveu em outros perfis.
 - Quem sai do servidor tem o perfil escondido na hora e apagado após 30 dias. Se voltar antes, recupera tudo.
@@ -395,3 +395,11 @@ Nomes de arquivos e tabelas, desenho exato dos temas e das molduras, quais fonte
 - O número da edição é dado ao postar. Se o envio falhar, ela volta a ser rascunho e o número não é gasto.
 - A mensagem não marca ninguém e tem o botão **Ler em texto**, que responde só para quem clicou.
 - As fotos ficam em `jornal_imagens`, separadas das imagens de perfil, e a foto trocada é apagada na hora.
+
+## Boas-vindas e comandos com ponto (0.30.0)
+
+- `.boasvindas`: cartão com o fundo enviado pelo dono, a foto da pessoa e "Boas-Vindas". Começa desligado; `.boasvindas ligar` escolhe o canal.
+- `.painel` e `/mod painel`: a mesma tela, com botões. Cada clique confere de novo se a pessoa é da staff.
+- Antes de entrar, o bot pergunta ao Discord se o Message Content Intent está ligado e só então o pede. Pedir sem estar ligado impediria o bot de entrar.
+- Sair e voltar em menos de 10 minutos não repete o cartão. Bots não recebem.
+- A fonte do cartão é enviada pelo dono e fica no banco. Sem ela, vale a Fira Sans Black.
