@@ -201,6 +201,8 @@ export function criarInteracoes({ s, galeria, config, avisarStaff, projectNet, m
     },
   };
 
+  staff.usarBarras?.(comandos);
+
   // ---------- editor ----------
   const eu = (i) => i.user.id;
   const mudar = (aba, fn) => async (i, ...args) => {

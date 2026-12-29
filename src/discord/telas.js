@@ -1,7 +1,7 @@
 // Monta o que aparece na tela. Não lê o banco nem decide permissões.
 import {
   ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, ChannelSelectMenuBuilder, ChannelType, ContainerBuilder, EmbedBuilder, FileUploadBuilder, LabelBuilder, MediaGalleryBuilder, MessageFlags,
-  ModalBuilder, TextDisplayBuilder,
+  ModalBuilder, RoleSelectMenuBuilder, TextDisplayBuilder,
   StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, UserSelectMenuBuilder, escapeMarkdown,
 } from 'discord.js';
 import { MAX_TEXTO, TEXTO_PADRAO } from '../boasvindas.js';
@@ -609,24 +609,39 @@ export function telasDoTextoDoJornal(j) {
 const NEVE = 0x2f6f9f;
 export const telaBoasVindas = (img, nome, texto) => quadro({ cor: NEVE, png: img, nome: 'boas-vindas.jpg', descricao: `Boas-vindas, ${nome}!`, texto });
 
-export const telaPainelDaStaff = ({ canal }) => quadro({
-  cor: PRETO,
-  texto: [
-    '## Painel da staff',
-    '`.painel` mostra esta tela',
-    '`.boasvindas` mostra o seu cartão, como exemplo',
-    '`.boasvindas @pessoa` dá as boas-vindas a alguém aqui no canal',
-    '`.boasvindas ligar` recebe sozinho quem entrar, no canal em que você escrever',
-    '`.boasvindas desligar` para de receber',
-    '',
-    `**Boas-vindas automáticas:** ${canal ? `ligadas em <#${canal}>` : 'desligadas'}`,
-    'Só a staff usa os comandos e os botões. O que os botões mostram aparece só para quem clicou.',
-  ].join('\n'),
-  linhas: [
-    linha(botao('sta:testar', 'Ver o cartão', Primary), botao('sta:ligar', 'Ligar neste canal', Success), botao('sta:desligar', 'Desligar', Danger, !canal)),
-    linha(botao('sta:texto', 'Mudar a mensagem'), botao('sta:fonte', 'Trocar a fonte')),
-    linha(botao('sta:atendimentos', 'Atendimentos abertos'), botao('sta:registro', 'Registro da staff')),
-  ],
+/** Cada grupo traz os comandos com ponto e os botões que fazem o mesmo. Uma mensagem V2 aceita até 40 peças. */
+export function telaPainelDaStaff({ boas, suporte, clubnet, entrada, estrelas }) {
+  const em = (canal) => (canal ? `ligado em <#${canal}>` : 'desligado');
+  const fazer = (nome, sub, rotulo, estilo) => botao(`sta:fazer:${nome}:${sub}`, rotulo, estilo);
+  const c = new ContainerBuilder().setAccentColor(PRETO);
+  const texto = (x) => c.addTextDisplayComponents(new TextDisplayBuilder().setContent(x));
+  texto('## Painel da staff\nEscreva o comando ou clique no botão. O que os botões respondem aparece só para quem clicou. `.painel` mostra esta tela.');
+  const grupos = [
+    [`**Boas-vindas** · ${boas ? `ligadas em <#${boas}>` : 'desligadas'}\n\`.boasvindas\` · \`.boasvindas @pessoa\` · \`.boasvindas ligar\` · \`.boasvindas desligar\``,
+      botao('sta:testar', 'Ver o cartão'), botao('sta:ligar', 'Ligar neste canal', Success), botao('sta:desligar', 'Desligar', Danger), botao('sta:texto', 'Mudar a mensagem'), botao('sta:fonte', 'Trocar a fonte')],
+    ['**Penguin Times** · só o dono\n`.jornal` · `.jornal corrigir 3`', botao('jor:criar', 'Abrir o editor', Primary)],
+    [`**Painel de atendimento** · ${em(suporte)}\n\`.suporte ligar\` · \`.suporte desligar\` · \`.suporte lista\``,
+      fazer('suporte', 'ligar', 'Ligar no canal de suporte', Success), fazer('suporte', 'desligar', 'Desligar', Danger), botao('sta:atendimentos', 'Atendimentos abertos')],
+    [`**ClubNet** · ${em(clubnet)}\n\`.clubnet ligar\` · \`.clubnet agora\` · \`.clubnet desligar\``,
+      fazer('clubnet', 'ligar', 'Ligar neste canal', Success), fazer('clubnet', 'agora', 'Mandar um agora'), fazer('clubnet', 'desligar', 'Desligar', Danger)],
+    [`**Cargos de entrada** · ${entrada.length ? entrada.map((id) => `<@&${id}>`).join(' e ') : 'desligados'}\n\`.entrada ligar\` · \`.entrada conferir\` · \`.entrada desligar\``,
+      botao('sta:cargos', 'Escolher os cargos', Success), fazer('entrada', 'conferir', 'Conferir'), fazer('entrada', 'desligar', 'Desligar', Danger)],
+    [`**Cargos de estrelas** · ${estrelas ? `ligados, com ${estrelas} ${estrelas === 1 ? 'cargo' : 'cargos'}` : 'desligados'}\n\`.estrelas ligar\` · \`.estrelas nivel cargo 10\` · \`.estrelas lista\` · \`.estrelas desligar\``,
+      fazer('estrelas', 'ligar', 'Ligar', Success), fazer('estrelas', 'lista', 'Ver a lista'), fazer('estrelas', 'desligar', 'Desligar', Danger)],
+    ['**Moderação**\n`.suspender @pessoa 7 motivo` · `.liberar @pessoa motivo` · `.palavras` · `.registro`',
+      botao('sta:palavras', 'Palavras proibidas'), botao('sta:registro', 'Registro da staff')],
+  ];
+  for (const [x, ...botoes] of grupos) { texto(x); c.addActionRowComponents(linha(...botoes)); }
+  return { flags: MessageFlags.IsComponentsV2, components: [c], files: [], attachments: [], allowedMentions: { parse: [] } };
+}
+export const telaAbrir = (id, rotulo) => ({ content: 'Clique para abrir. Só quem é da staff consegue, e só quem clicou vê.', components: [linha(botao(id, rotulo, Primary))] });
+export const telaAbrirJornal = (numero) => ({
+  content: numero ? `Corrigir a edição nº ${numero} do Penguin Times. O editor aparece só para você.` : 'Penguin Times: o editor aparece só para você.',
+  components: [linha(botao(numero ? `jor:corrigir:${numero}` : 'jor:criar', 'Abrir o editor', Primary))],
+});
+export const telaCargosDeEntrada = () => ({
+  content: 'Escolha 1 ou 2 cargos para quem entrar no servidor. Quem já está aqui e não tem recebe na hora.',
+  components: [linha(new RoleSelectMenuBuilder().setCustomId('sta:entrar').setPlaceholder('Cargos de entrada').setMinValues(1).setMaxValues(2))],
 });
 export const formBoasVindas = (texto) => formulario('sta:salvartexto', 'Mensagem de boas-vindas',
   campo('texto', 'Mensagem (vazia volta à padrão)', { max: MAX_TEXTO, longo: true, valor: texto || TEXTO_PADRAO, dica: 'Pode usar {pessoa}, {servidor}, {numero} e {regras}.' }));

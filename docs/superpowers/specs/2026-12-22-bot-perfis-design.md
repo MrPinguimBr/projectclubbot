@@ -403,3 +403,9 @@ Nomes de arquivos e tabelas, desenho exato dos temas e das molduras, quais fonte
 - Antes de entrar, o bot pergunta ao Discord se o Message Content Intent está ligado e só então o pede. Pedir sem estar ligado impediria o bot de entrar.
 - Sair e voltar em menos de 10 minutos não repete o cartão. Bots não recebem.
 - A fonte do cartão é enviada pelo dono e fica no banco. Sem ela, vale a Fira Sans Black.
+
+## Todos os comandos da staff com ponto (0.31.0)
+
+- `.jornal`, `.suporte`, `.clubnet`, `.entrada`, `.estrelas`, `.suspender`, `.liberar`, `.palavras` e `.registro` chamam o mesmo código do `/`, com as mesmas permissões.
+- Uma resposta a mensagem comum é pública. Por isso, o editor do jornal, as palavras, o registro e a lista de atendimentos abrem por um botão, só para quem clica.
+- `.painel` mostra o estado de cada função e tem botões que fazem o mesmo.

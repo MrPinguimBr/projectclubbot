@@ -687,7 +687,7 @@ test('painel da staff: cada botão confere quem clicou, e a fonte é só do dono
   const discord = discordDeMentira({ nomes: ['entrada'] });
   Object.assign(discord.servidor, { name: 'Project Club', memberCount: 3 });
   const { agir, s } = await palco(t, { discord, buscar: async () => new Response(Buffer.from('nada de fonte')) });
-  for (const b of ['testar', 'ligar', 'desligar', 'texto', 'fonte', 'atendimentos', 'registro']) assert.match(ultimo(await agir(ANA, { id: `sta:${b}` })).content, /Só a staff/, b);
+  for (const b of ['testar', 'ligar', 'desligar', 'texto', 'fonte', 'atendimentos', 'registro', 'palavras', 'cargos', 'entrar', 'fazer:suporte:ligar']) assert.match(ultimo(await agir(ANA, { id: `sta:${b}` })).content, /Só a staff/, b);
   assert.match(ultimo(await agir(STAFF, { comando: 'mod', sub: 'painel' })).texto, /Painel da staff/);
   const ligou = await agir(STAFF, { id: 'sta:ligar' });
   assert.match(ligou.find((r) => r.tipo === 'edit').texto, /ligadas em <#500>/);
@@ -702,4 +702,23 @@ test('painel da staff: cada botão confere quem clicou, e a fonte é só do dono
   assert.equal(await s.lerArquivo('fonte-do-titulo'), null);
   assert.match(ultimo(await agir(STAFF, { id: 'sta:atendimentos', publica: true })).content, /Nenhum atendimento/);
   assert.match(ultimo(await agir(STAFF, { id: 'sta:registro', publica: true })).content, /mudou o texto/);
+});
+
+test('painel da staff: os botões ligam o suporte, abrem o jornal e as palavras', async (t) => {
+  const discord = discordDeMentira();
+  const { agir, s } = await palco(t, { discord });
+  const { id } = discord.canais[0];
+  assert.match(ultimo(await agir(STAFF, { id: 'sta:fazer:suporte:ligar', publica: true })).content, new RegExp(`Suporte ligado em <#${id}>`));
+  assert.equal((await s.lerSuporte()).canal, id);
+  assert.match(ultimo(await agir(STAFF, { comando: 'mod', sub: 'painel' })).texto, new RegExp(`Painel de atendimento\\*\\* · ligado em <#${id}>`));
+  await agir(STAFF, { id: 'sta:fazer:suporte:desligar', publica: true });
+  assert.equal((await s.lerSuporte()).canal, null);
+  assert.match(ultimo(await agir(STAFF, { id: 'sta:fazer:mod:suspender' })).content, /versão antiga/);
+  assert.equal(ultimo(await agir(STAFF, { id: 'sta:palavras' })).tipo, 'form');
+  assert.match(ultimo(await agir(STAFF, { id: 'sta:cargos', publica: true })).content, /Escolha 1 ou 2 cargos/);
+  const jornal = await agir(STAFF, { id: 'jor:criar', publica: true });
+  assert.equal(jornal[0].so_eu, true);
+  assert.match(jornal[1].texto, /Rascunho da edição nº 1/);
+  assert.match(ultimo(await agir(STAFF, { id: 'jor:corrigir:4', publica: true })).content, /não existe/);
+  assert.match(ultimo(await agir(ANA, { id: 'jor:criar', publica: true })).content, /Só o dono/);
 });

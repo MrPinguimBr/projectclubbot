@@ -104,7 +104,9 @@ São 402 desenhos, guardados em `src/projectnet` e vistos um a um antes de entra
 
 **Penguin Times:** `/jornal criar` abre um editor que só o dono do servidor (ou `DONO_ID`) usa. Cada botão é uma parte do jornal: manchete, segunda matéria, coluna lateral, próximos eventos, matéria do verso, segredos e piadas. O que ficar vazio não aparece. Escolha o canal em **Onde postar** e clique em **Postar**; o robô precisa de Ver canal, Enviar mensagens e Anexar arquivos ali. O número e a data entram sozinhos. `/jornal corrigir` muda uma edição que já saiu, na mesma mensagem. Partes e limites ficam em `src/jornal.js`.
 
-**Comandos com ponto (staff):** `.painel` mostra os comandos e os botões. `.boasvindas @pessoa` manda o cartão no canal, `.boasvindas ligar` recebe sozinho quem entrar, no canal em que for escrito, e `.boasvindas desligar` para. Quem não é da staff não recebe resposta. Sem o **Message Content Intent**, use `/mod painel` ou marque o robô antes: `@Robbie .painel`.
+**Comandos com ponto (staff):** `.painel` mostra os comandos e os botões. `.boasvindas @pessoa` manda o cartão no canal, `.boasvindas ligar` recebe sozinho quem entrar, no canal em que for escrito, e `.boasvindas desligar` para. Quem não é da staff não recebe resposta.
+
+Também funcionam com ponto: `.jornal` e `.jornal corrigir 3`; `.suporte`, `.clubnet`, `.entrada` e `.estrelas`, com as mesmas opções do `/`; `.suspender @pessoa 7 motivo`, `.liberar @pessoa motivo`, `.palavras` e `.registro`. Valem as mesmas permissões. O que é só da staff ou do dono abre por um botão, para não aparecer no canal. Sem o **Message Content Intent**, use `/mod painel` ou marque o robô antes: `@Robbie .painel`.
 
 A mensagem muda em **Mudar a mensagem** e aceita `{pessoa}`, `{servidor}`, `{numero}` e `{regras}`. O dono troca a fonte do cartão em **Trocar a fonte**. O arquivo fica no banco, fora do GitHub, porque fontes pagas não podem ser distribuídas aqui. O fundo é `src/render/fundos/boasvindas.webp`.
 

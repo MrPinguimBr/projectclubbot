@@ -32,6 +32,9 @@ export function criarJornal({ s, galeria, exigirDono, lerEnvio }) {
       await editor(i, j.id);
     },
     rotas: {
+      // Vêm de mensagens públicas: o editor abre à parte, só para o dono.
+      criar: doDono(async (i) => { await i.deferReply({ flags: SO_EU }); await editor(i, (await s.rascunhoDoJornal()).id); }),
+      corrigir: doDono(async (i, numero) => { await i.deferReply({ flags: SO_EU }); await editor(i, (await s.jornalDeNumero(Number(numero))).id); }),
       parte: doDono(async (i, id, parte) => i.showModal(t.formDoJornal(await s.lerJornal(id), parte))),
       salvar: mudar(async (i, id, parte) => {
         const campos = t.camposDoJornal(parte);

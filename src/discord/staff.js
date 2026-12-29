@@ -24,13 +24,25 @@ export async function leConteudo(token, { rest = new REST({ timeout: 10_000, ret
 /** Lê ".comando resto", com ou sem o bot marcado antes. */
 export function lerPonto(texto) {
   const m = /^(?:<@!?\d+>\s*)?\.([\p{L}-]{2,30})(?:\s+([\s\S]*))?$/u.exec(texto.trim());
-  return m && { nome: simples(m[1]).replaceAll('-', ''), resto: simples(m[2] ?? '').trim() };
+  return m && { nome: simples(m[1]).replaceAll('-', ''), resto: simples(m[2] ?? '').trim(), bruto: (m[2] ?? '').trim() };
 }
+
+/** O que os botões do painel podem chamar. Cada comando ainda confere as próprias permissões. */
+const ACOES = { suporte: ['ligar', 'desligar'], clubnet: ['ligar', 'agora', 'desligar'], entrada: ['conferir', 'desligar'], estrelas: ['ligar', 'lista', 'desligar'] };
+const USO = {
+  jornal: 'Use `.jornal` para a próxima edição ou `.jornal corrigir 3` para mudar a nº 3.',
+  suporte: 'Use `.suporte ligar`, `.suporte desligar` ou `.suporte lista`. Para outro canal: `.suporte ligar #canal`.',
+  clubnet: 'Use `.clubnet ligar`, `.clubnet agora` ou `.clubnet desligar`. Para outro canal: `.clubnet ligar #canal`.',
+  entrada: 'Use `.entrada ligar`, `.entrada conferir` ou `.entrada desligar`.',
+  estrelas: 'Use `.estrelas ligar`, `.estrelas lista`, `.estrelas desligar` ou `.estrelas nivel cargo 10`, com o nome ou o ID do cargo.',
+  suspender: 'Use `.suspender @pessoa 7 motivo`. Os dias podem ser 1, 7, 30 ou 0, que vale até a staff liberar.',
+  liberar: 'Use `.liberar @pessoa motivo`.',
+};
 
 /** Comandos com ponto, painel da staff e boas-vindas. */
 export function criarStaff({ s, galeria, config, buscar = fetch, agora = Date.now }) {
   const ehStaff = (x) => Boolean(x.member?.roles.cache.has(config.staffRoleId) || (x.memberPermissions ?? x.member?.permissions)?.has(PermissionFlagsBits.ManageGuild));
-  const ehDono = (i) => i.user.id === (config.donoId ?? i.guild.ownerId);
+  const ehDono = (i) => (i.user ?? i.author).id === (config.donoId ?? i.guild.ownerId);
   const exigirStaff = (x) => { if (!ehStaff(x)) throw new ErroUsuario('Só a staff pode fazer isso.'); };
 
   // ---------- boas-vindas ----------
@@ -73,9 +85,43 @@ export function criarStaff({ s, galeria, config, buscar = fetch, agora = Date.no
     return true;
   }
 
+  // ---------- os mesmos comandos do "/" ----------
+  let barras = {};
+  /** `x` é uma mensagem ou um clique; `op` são as opções que a pessoa escolheria no "/". */
+  function rodar(nome, x, sub, op, { deferReply, editReply }) {
+    const ler = (k) => op[k] ?? null;
+    return barras[nome]({
+      user: x.user ?? x.author, member: x.member, guild: x.guild, guildId: x.guildId, channel: x.channel, client: x.client, memberPermissions: x.memberPermissions ?? x.member.permissions,
+      options: { getSubcommand: () => sub, getChannel: ler, getRole: ler, getInteger: ler, getString: ler, getUser: ler }, deferReply, editReply,
+    });
+  }
+  /** Responde à mensagem uma vez e depois só atualiza a resposta. */
+  function porMensagem(nome, msg, sub, op = {}) {
+    let resposta;
+    return rodar(nome, msg, sub, op, {
+      deferReply: async () => {},
+      editReply: async ({ content }) => {
+        if (resposta) await resposta.edit({ content, allowedMentions: { parse: [] } }); else resposta = await responder(msg, content);
+      },
+    });
+  }
+  const canalDeTexto = (canal) => { if (canal?.type !== ChannelType.GuildText) throw new ErroUsuario('Escolha um canal de texto comum.'); return canal; };
+  const canalCitado = (msg, resto) => { const id = /<#(\d+)>/.exec(resto)?.[1]; return id ? canalDeTexto(msg.guild.channels.cache.get(id)) : null; };
+  function acharCargo(servidor, texto) {
+    const id = /^(?:<@&)?(\d{17,20})>?$/.exec(texto)?.[1];
+    const achados = [...servidor.roles.cache.values()].filter((c) => (id ? c.id === id : simples(c.name).trim() === simples(texto)));
+    if (achados.length !== 1) throw new ErroUsuario(achados.length ? 'Mais de um cargo tem esse nome. Use o ID do cargo.' : `Não encontrei esse cargo. ${USO.estrelas}`);
+    return achados[0];
+  }
+  /** Mensagem comum todo mundo vê. O que é só da staff abre por um botão, para quem clicar. */
+  const comBotao = (msg, tela) => msg.reply({ ...tela, allowedMentions: { parse: [], repliedUser: false } });
+
   // ---------- comandos com ponto ----------
   const responder = (msg, content) => msg.reply({ content, allowedMentions: { parse: [], repliedUser: false } });
-  const painel = async () => t.telaPainelDaStaff(await s.lerBoasVindas());
+  async function painel() {
+    const [boas, suporte, clubnet, entrada, estrelas] = await Promise.all([s.lerBoasVindas(), s.lerSuporte(), s.lerProjectNet(), s.lerEntrada(), s.lerEstrelas()]);
+    return t.telaPainelDaStaff({ boas: boas.canal, suporte: suporte.canal, clubnet: clubnet.canal, entrada, estrelas: estrelas.length });
+  }
   const PONTOS = {
     async painel(msg) { const { attachments, ...tela } = await painel(); await msg.channel.send(tela); },
     async boasvindas(msg, resto) {
@@ -87,7 +133,53 @@ export function criarStaff({ s, galeria, config, buscar = fetch, agora = Date.no
       return msg.channel.send(paraMensagem(await cartao(m), m.id));
     },
   };
-  PONTOS.staff = PONTOS.painel;
+  Object.assign(PONTOS, {
+    staff: PONTOS.painel,
+    async jornal(msg, resto) {
+      if (!ehDono(msg)) throw new ErroUsuario('Só o dono do servidor cria e edita o Penguin Times.');
+      const numero = /^corrigir\s+(\d{1,6})$/.exec(resto)?.[1];
+      if (!numero && !['', 'criar', 'ligar'].includes(resto)) throw new ErroUsuario(USO.jornal);
+      await comBotao(msg, t.telaAbrirJornal(numero));
+    },
+    async suporte(msg, resto) {
+      const [sub] = resto.split(/\s+/);
+      if (sub === 'lista') return comBotao(msg, t.telaAbrir('sta:atendimentos', 'Atendimentos abertos'));
+      if (!ACOES.suporte.includes(sub)) throw new ErroUsuario(USO.suporte);
+      return porMensagem('suporte', msg, sub, { canal: canalCitado(msg, resto) });
+    },
+    async clubnet(msg, resto) {
+      const [sub] = resto.split(/\s+/);
+      if (!ACOES.clubnet.includes(sub)) throw new ErroUsuario(USO.clubnet);
+      return porMensagem('clubnet', msg, sub, sub === 'ligar' ? { canal: canalCitado(msg, resto) ?? canalDeTexto(msg.channel) } : {});
+    },
+    async entrada(msg, resto) {
+      if (resto === 'ligar') return comBotao(msg, t.telaCargosDeEntrada());
+      if (!ACOES.entrada.includes(resto)) throw new ErroUsuario(USO.entrada);
+      return porMensagem('entrada', msg, resto);
+    },
+    async estrelas(msg, resto, bruto) {
+      const nivel = /^n[ií]vel\s+(.+?)\s+(\d{1,4})$/iu.exec(bruto);
+      if (nivel) {
+        const n = Number(nivel[2]);
+        if (n < 1 || n > 1000) throw new ErroUsuario('O nível vai de 1 a 1000.');
+        return porMensagem('estrelas', msg, 'nivel', { cargo: acharCargo(msg.guild, nivel[1]), nivel: n });
+      }
+      if (!ACOES.estrelas.includes(resto)) throw new ErroUsuario(USO.estrelas);
+      return porMensagem('estrelas', msg, resto);
+    },
+    async suspender(msg, _resto, bruto) {
+      const m = /^(?:<@!?)?(\d{17,20})>?\s+(\d{1,2})\s*(?:dias?\b|d\b)?\s*([\s\S]+)$/i.exec(bruto);
+      if (!m) throw new ErroUsuario(USO.suspender);
+      return porMensagem('mod', msg, 'suspender', { membro: { id: m[1] }, dias: Number(m[2]), motivo: m[3] });
+    },
+    async liberar(msg, _resto, bruto) {
+      const m = /^(?:<@!?)?(\d{17,20})>?\s+([\s\S]+)$/.exec(bruto);
+      if (!m) throw new ErroUsuario(USO.liberar);
+      return porMensagem('mod', msg, 'liberar', { membro: { id: m[1] }, motivo: m[2] });
+    },
+    palavras: (msg) => comBotao(msg, t.telaAbrir('sta:palavras', 'Palavras proibidas')),
+    registro: (msg) => comBotao(msg, t.telaAbrir('sta:registro', 'Registro da staff')),
+  });
 
   /** Quem não é da staff não recebe resposta: para os outros, é só uma mensagem com ponto. */
   async function mensagem(msg) {
@@ -95,7 +187,7 @@ export function criarStaff({ s, galeria, config, buscar = fetch, agora = Date.no
     const p = lerPonto(msg.content);
     if (!p || !Object.hasOwn(PONTOS, p.nome) || !ehStaff(msg)) return;
     try {
-      await PONTOS[p.nome](msg, p.resto);
+      await PONTOS[p.nome](msg, p.resto, p.bruto);
     } catch (erro) {
       const conhecido = erro instanceof ErroUsuario;
       if (!conhecido) console.error('[staff]', p.nome, erro.message);
@@ -114,7 +206,18 @@ export function criarStaff({ s, galeria, config, buscar = fetch, agora = Date.no
     await i.followUp({ content: frase, flags: SO_EU });
   });
 
+  /** Roda um comando do "/" por um botão, com a resposta só para quem clicou, e atualiza o painel se ele for público. */
+  async function porBotao(i, nome, sub, op = {}) {
+    await rodar(nome, i, sub, op, { deferReply: () => i.deferReply({ flags: SO_EU }), editReply: (m) => i.editReply(m) });
+    if (i.customId.startsWith('sta:fazer') && !i.message?.flags.has(SO_EU)) {
+      const { attachments, ...tela } = await painel();
+      await i.message?.edit?.(tela).catch(() => {}); // o painel pode ter sido apagado
+    }
+  }
+
   return {
+    /** Os comandos do "/" são montados depois deste módulo. */
+    usarBarras(comandos) { barras = comandos; },
     receber, mensagem, painel,
     /** Volta a usar a fonte guardada quando o bot liga. */
     async carregarFonte() { const bytes = await s.lerArquivo(FONTE); return bytes ? usarFonteDoTitulo(bytes) : false; },
@@ -138,6 +241,17 @@ export function criarStaff({ s, galeria, config, buscar = fetch, agora = Date.no
         await s.guardarArquivo(FONTE, bytes);
         return cartao(i.member);
       }),
+      fazer: daStaff(async (i, nome, sub) => {
+        if (!Object.hasOwn(ACOES, nome) || !ACOES[nome].includes(sub)) throw new ErroUsuario('Esse botão é de uma versão antiga. Use .painel de novo.');
+        await porBotao(i, nome, sub, nome === 'clubnet' && sub === 'ligar' ? { canal: canalDeTexto(i.channel) } : {});
+      }),
+      cargos: daStaff(async (i) => { await i.deferReply({ flags: SO_EU }); await i.editReply(t.telaCargosDeEntrada()); }),
+      entrar: daStaff(async (i) => {
+        const [pinguim, divisoria] = i.values.map((id) => i.guild.roles.cache.get(id)).filter(Boolean);
+        if (!pinguim) throw new ErroUsuario('Esse cargo não existe mais. Escolha outro.');
+        await porBotao(i, 'entrada', 'ligar', { pinguim, divisoria });
+      }),
+      palavras: daStaff(async (i) => i.showModal(t.formPalavras(await s.palavras()))),
       atendimentos: aParte(async () => t.telaTickets(await s.ticketsAbertos())),
       registro: aParte(async () => t.telaRegistro(await s.lerRegistro())),
     },

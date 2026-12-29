@@ -134,7 +134,7 @@ const DETALHE = {
   'suporte lista': 'Mostra o assunto, há quanto tempo está aberto e quem está cuidando.',
   'mod suspender': 'Por 1, 7 ou 30 dias, ou até a staff liberar. A pessoa vê o motivo.',
   'mod liberar': 'Encerra a suspensão antes do prazo.',
-  'mod painel': 'O mesmo de .painel, visto só por quem abriu. Comandos com ponto, só para a staff: .painel; .boasvindas, com @pessoa para receber alguém no canal; .boasvindas ligar e .boasvindas desligar para receber sozinho quem entra.',
+  'mod painel': 'O mesmo de .painel, visto só por quem abriu. Comandos com ponto, só para a staff: .painel, .boasvindas (sozinho, com @pessoa, ligar ou desligar), .jornal, .jornal corrigir 3, .suporte, .clubnet, .entrada e .estrelas com as mesmas opções do /, .suspender @pessoa 7 motivo, .liberar @pessoa motivo, .palavras e .registro.',
   'mod palavras': 'Vale a palavra inteira, com ou sem acento.',
   'mod registro': 'Mostra as últimas 15 ações, com quem fez e por quê.',
 };
@@ -157,7 +157,7 @@ const BOTOES = [
   ['No baú diário', 'Abrir o baú de hoje, Abrir o mega-baú e Chances e prêmios'],
   ['Nas missões', 'Minigames, Loja, Como funciona e Atualizar'],
   ['Nos minigames', 'As 25 casas do mapa; as 23 letras; as 16 cartas da memória; Pedir carta e Parar; Jogar de novo e Minigames'],
-  ['No painel da staff', 'Ver o cartão, Ligar neste canal, Desligar, Mudar a mensagem, Trocar a fonte (só o dono), Atendimentos abertos e Registro da staff'],
+  ['No painel da staff', 'Boas-vindas, editor do jornal (só o dono), painel de atendimento, ClubNet, cargos de entrada, cargos de estrelas, palavras proibidas e registro'],
   ['No canal da staff', 'Aprovar ou Remover imagem; Remover, Ignorar ou Suspender em uma denúncia'],
 ];
 const LIM = [
